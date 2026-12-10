@@ -23,15 +23,13 @@ import javax.annotation.Nullable;
  * <p><b>NONE</b> carries no figure: {@link #move()}, {@link #thenMark()}, {@link #deltaGp()} and {@link #price()} are
  * null, the word is {@link GradeWords#NO_TRADES}, and the row prints the dash.
  */
-public final class GradedMove
-{
+public final class GradedMove {
 	/**
 	 * One side of the book as one figure saw it: its "now" (the median of its observations in the last 24 hours), the window day's
 	 * "then", the side's own move, how many observations "now" was taken over, and the side's newest print with its
 	 * time - "last sold 1,250 at 14:02". Immutable.
 	 */
-	public static final class Side
-	{
+	public static final class Side {
 		/** A side nothing is known of. */
 		static final Side EMPTY = new Side(null, null, null, 0, null, 0L);
 
@@ -47,9 +45,8 @@ public final class GradedMove
 		private final Long last;
 		private final long lastSeconds;
 
-		Side(@Nullable final Long now, @Nullable final Long then, @Nullable final Double move, final int observations,
-			@Nullable final Long last, final long lastSeconds)
-		{
+		Side(@Nullable Long now, @Nullable Long then, @Nullable Double move, int observations,
+			@Nullable Long last, long lastSeconds) {
 			this.now = now;
 			this.then = then;
 			this.move = move;
@@ -63,63 +60,38 @@ public final class GradedMove
 		 * figure, yesterday's side average. Null when there is none.
 		 */
 		@Nullable
-		public Long now()
-		{
-			return now;
-		}
+		public Long now() { return now; }
 
 		/** This side's "then": the window day's side average (volume at least one, inside the anchor), or null. */
 		@Nullable
-		public Long then()
-		{
-			return then;
-		}
+		public Long then() { return then; }
 
 		/** {@code now / then - 1}, or null when either end is missing. A ratio: 0.05 is +5 %. */
 		@Nullable
-		public Double move()
-		{
-			return move;
-		}
+		public Double move() { return move; }
 
 		/**
 		 * The newest print of this side in the {@code /latest} snapshot - what someone last paid (buy) or got (sell) -
 		 * whatever its age, or null when the feed had none. The open block's "last sold 1,250 at 14:02".
 		 */
 		@Nullable
-		public Long last()
-		{
-			return last;
-		}
+		public Long last() { return last; }
 
 		/** When {@link #last()} traded, unix seconds; 0 when there is no last print. */
-		public long lastSeconds()
-		{
-			return lastSeconds;
-		}
+		public long lastSeconds() { return lastSeconds; }
 
 		@Override
-		public boolean equals(final Object o)
-		{
-			if (this == o)
-			{
-				return true;
-			}
-			if (!(o instanceof Side))
-			{
-				return false;
-			}
-			final Side other = (Side) o;
+		public boolean equals(Object o) {
+			if (this == o) { return true; }
+			if (!(o instanceof Side)) { return false; }
+			Side other = (Side) o;
 			return observations == other.observations && lastSeconds == other.lastSeconds
 				&& Objects.equals(now, other.now) && Objects.equals(then, other.then)
 				&& Objects.equals(move, other.move) && Objects.equals(last, other.last);
 		}
 
 		@Override
-		public int hashCode()
-		{
-			return Objects.hash(now, then, move, observations, last, lastSeconds);
-		}
+		public int hashCode() { return Objects.hash(now, then, move, observations, last, lastSeconds); }
 	}
 
 	private final Grade grade;
@@ -157,11 +129,10 @@ public final class GradedMove
 	 * @param thenDay  the UTC day "then" is of; null for NONE
 	 * @param anchor   the plausibility anchor the figure was judged against; null when there was none
 	 */
-	GradedMove(@Nullable final Grade grade, @Nullable final String word, @Nullable final Double move,
-		@Nullable final Long thenMark, @Nullable final Long deltaGp, final boolean fallback, @Nullable final Side buy,
-		@Nullable final Side sell, @Nullable final LocalDate nowDay, @Nullable final LocalDate thenDay,
-		@Nullable final Long anchor)
-	{
+	GradedMove(@Nullable Grade grade, @Nullable String word, @Nullable Double move,
+		@Nullable Long thenMark, @Nullable Long deltaGp, boolean fallback, @Nullable Side buy,
+		@Nullable Side sell, @Nullable LocalDate nowDay, @Nullable LocalDate thenDay,
+		@Nullable Long anchor) {
 		this(grade, word, move, thenMark, deltaGp, fallback, buy, sell, nowDay, thenDay, anchor, null);
 	}
 
@@ -171,14 +142,13 @@ public final class GradedMove
 	 * @param spreadPct the current buy and sell pair's spread as a whole percentage of its middle when it is a CURRENT and
 	 *                  WIDE one (see {@link #spreadPercent()}); null otherwise, and for a figure with no figure at all
 	 */
-	GradedMove(@Nullable final Grade grade, @Nullable final String word, @Nullable final Double move,
-		@Nullable final Long thenMark, @Nullable final Long deltaGp, final boolean fallback, @Nullable final Side buy,
-		@Nullable final Side sell, @Nullable final LocalDate nowDay, @Nullable final LocalDate thenDay,
-		@Nullable final Long anchor, @Nullable final Long spreadPct)
-	{
+	GradedMove(@Nullable Grade grade, @Nullable String word, @Nullable Double move,
+		@Nullable Long thenMark, @Nullable Long deltaGp, boolean fallback, @Nullable Side buy,
+		@Nullable Side sell, @Nullable LocalDate nowDay, @Nullable LocalDate thenDay,
+		@Nullable Long anchor, @Nullable Long spreadPct) {
 		this.grade = grade == null ? Grade.NONE : grade;
 		this.word = word != null ? word : this.grade == Grade.NONE ? GradeWords.NO_TRADES : GradeWords.SOLID;
-		final boolean figure = this.grade != Grade.NONE && move != null && thenMark != null && deltaGp != null;
+		boolean figure = this.grade != Grade.NONE && move != null && thenMark != null && deltaGp != null;
 		this.move = figure ? move : null;
 		this.thenMark = figure ? thenMark : null;
 		this.deltaGp = figure ? deltaGp : null;
@@ -192,100 +162,63 @@ public final class GradedMove
 	}
 
 	/** Never null. */
-	public Grade grade()
-	{
-		return grade;
-	}
+	public Grade grade() { return grade; }
 
 	/**
 	 * The word the sidebar prints under a soft figure (L5): {@link GradeWords#SOLID} ("") for a solid one,
 	 * {@link GradeWords#NO_TRADES} for NONE, otherwise the first failing fact's word. Never null.
 	 */
-	public String word()
-	{
-		return word;
-	}
+	public String word() { return word; }
 
 	/** Whether there is a figure at all - SOLID or SOFT. */
-	public boolean hasFigure()
-	{
-		return grade != Grade.NONE;
-	}
+	public boolean hasFigure() { return grade != Grade.NONE; }
 
 	/** The figure as a ratio ({@code 0.05} is +5 %), or null for NONE. The row prints it x 100, truncated. */
 	@Nullable
-	public Double move()
-	{
-		return move;
-	}
+	public Double move() { return move; }
 
 	/**
 	 * The window day's mark - its two sides' averages, halved, when both are present and plausible, else the one -
 	 * which the figure moves from; null for NONE. The row's "then" (L2).
 	 */
 	@Nullable
-	public Long thenMark()
-	{
-		return thenMark;
-	}
+	public Long thenMark() { return thenMark; }
 
 	/** One item's gp move: {@code round(thenMark x move)}; null for NONE. */
 	@Nullable
-	public Long deltaGp()
-	{
-		return deltaGp;
-	}
+	public Long deltaGp() { return deltaGp; }
 
 	/**
 	 * The mark this figure puts one item at: {@code thenMark + deltaGp}, i.e. {@code thenMark x (1 + move)} rounded
 	 * (L4); null for NONE. On the 1d window this is the row's price; on the others it is that window's own "now".
 	 */
 	@Nullable
-	public Long price()
-	{
+	public Long price() {
 		return thenMark == null || deltaGp == null ? null : PortfolioMath.clampedAdd(thenMark, deltaGp);
 	}
 
 	/** Whether this is yesterday's move (no trade in the last 24 hours) rather than the last 24 hours' own; always SOFT. */
-	public boolean fallback()
-	{
-		return fallback;
-	}
+	public boolean fallback() { return fallback; }
 
 	/** The buy side - what buyers paid. Never null. */
-	public Side buy()
-	{
-		return buy;
-	}
+	public Side buy() { return buy; }
 
 	/** The sell side - what sellers got. Never null. */
-	public Side sell()
-	{
-		return sell;
-	}
+	public Side sell() { return sell; }
 
 	/**
 	 * Whether both sides moved and agree to within {@value GradeMath#SOLID_MAX_SIDE_GAP_POINTS} points - the open
 	 * block's "Both sides agree." False when either side has no move.
 	 */
-	public boolean sidesAgree()
-	{
-		return GradeMath.sidesAgree(buy.move(), sell.move());
-	}
+	public boolean sidesAgree() { return GradeMath.sidesAgree(buy.move(), sell.move()); }
 
 	/** The UTC day "now" is of: the live day for a measured figure, yesterday for a fallback; null for NONE. */
 	@Nullable
-	public LocalDate nowDay()
-	{
-		return nowDay;
-	}
+	public LocalDate nowDay() { return nowDay; }
 
 	/** The UTC day "then" is of - the window's traded day, or the day before yesterday for a 1d fallback; null for NONE. */
 	@Nullable
-	public LocalDate thenDay()
-	{
-		return thenDay;
-	}
+	public LocalDate thenDay() { return thenDay; }
 
 	/**
 	 * The number in {@link GradeWords#spread} ("spread 55%"): the current buy and sell pair's gap as a whole percentage of its middle,
@@ -295,23 +228,13 @@ public final class GradedMove
 	 * ("The buy and sell prices are 30% apart.").
 	 */
 	@Nullable
-	public Long spreadPercent()
-	{
-		return spreadPct;
-	}
+	public Long spreadPercent() { return spreadPct; }
 
 	@Override
-	public boolean equals(final Object o)
-	{
-		if (this == o)
-		{
-			return true;
-		}
-		if (!(o instanceof GradedMove))
-		{
-			return false;
-		}
-		final GradedMove other = (GradedMove) o;
+	public boolean equals(Object o) {
+		if (this == o) { return true; }
+		if (!(o instanceof GradedMove)) { return false; }
+		GradedMove other = (GradedMove) o;
 		return grade == other.grade && fallback == other.fallback && word.equals(other.word)
 			&& Objects.equals(move, other.move) && Objects.equals(thenMark, other.thenMark)
 			&& Objects.equals(deltaGp, other.deltaGp) && buy.equals(other.buy) && sell.equals(other.sell)
@@ -320,8 +243,7 @@ public final class GradedMove
 	}
 
 	@Override
-	public int hashCode()
-	{
+	public int hashCode() {
 		return Objects.hash(grade, word, move, thenMark, deltaGp, fallback, buy, sell, nowDay, thenDay, anchor, spreadPct);
 	}
 }

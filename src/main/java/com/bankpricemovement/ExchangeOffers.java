@@ -37,8 +37,7 @@ import net.runelite.api.Item;
  * pocket are not counted twice; if it does not, they are. The local look settles it (collect half, press Refresh,
  * compare), and no correction is applied here until it has.
  */
-public final class ExchangeOffers
-{
+public final class ExchangeOffers {
 	/** No offers at all - what a read with no client, no array or only empty slots answers. */
 	public static final ExchangeOffers EMPTY = new ExchangeOffers(new int[0], new GrandExchangeOfferState[0],
 		new int[0], new int[0], new long[0], new long[0]);
@@ -50,9 +49,8 @@ public final class ExchangeOffers
 	private final long[] prices;
 	private final long[] spent;
 
-	private ExchangeOffers(final int[] itemIds, final GrandExchangeOfferState[] states, final int[] totalQuantities,
-		final int[] quantitiesSold, final long[] prices, final long[] spent)
-	{
+	private ExchangeOffers(int[] itemIds, GrandExchangeOfferState[] states, int[] totalQuantities,
+		int[] quantitiesSold, long[] prices, long[] spent) {
 		this.itemIds = itemIds;
 		this.states = states;
 		this.totalQuantities = totalQuantities;
@@ -71,36 +69,25 @@ public final class ExchangeOffers
 	 *
 	 * @param offers the client's offers ({@code Client.getGrandExchangeOffers()}), any of whose slots may be null
 	 */
-	public static ExchangeOffers of(@Nullable final GrandExchangeOffer[] offers)
-	{
-		if (offers == null || offers.length == 0)
-		{
-			return EMPTY;
-		}
+	public static ExchangeOffers of(@Nullable GrandExchangeOffer[] offers) {
+		if (offers == null || offers.length == 0) { return EMPTY; }
 
 		final int n = offers.length;
-		final int[] itemIds = new int[n];
-		final GrandExchangeOfferState[] states = new GrandExchangeOfferState[n];
-		final int[] totals = new int[n];
-		final int[] sold = new int[n];
-		final long[] prices = new long[n];
-		final long[] spent = new long[n];
+		int[] itemIds = new int[n];
+		GrandExchangeOfferState[] states = new GrandExchangeOfferState[n];
+		int[] totals = new int[n];
+		int[] sold = new int[n];
+		long[] prices = new long[n];
+		long[] spent = new long[n];
 		boolean any = false;
-		for (int i = 0; i < n; i++)
-		{
+		for (int i = 0; i < n; i++) {
 			states[i] = GrandExchangeOfferState.EMPTY;
-			final GrandExchangeOffer offer = offers[i];
-			if (offer == null)
-			{
-				continue;
-			}
+			GrandExchangeOffer offer = offers[i];
+			if (offer == null) { continue; }
 
-			final GrandExchangeOfferState state = offer.getState();
-			final int itemId = offer.getItemId();
-			if (state == null || state == GrandExchangeOfferState.EMPTY || itemId <= 0)
-			{
-				continue;
-			}
+			GrandExchangeOfferState state = offer.getState();
+			int itemId = offer.getItemId();
+			if (state == null || state == GrandExchangeOfferState.EMPTY || itemId <= 0) { continue; }
 
 			any = true;
 			itemIds[i] = itemId;
@@ -121,15 +108,12 @@ public final class ExchangeOffers
 	 *
 	 * <p>A fresh array on every call, so a caller can keep it and nothing else sees it change.
 	 */
-	public Item[] items()
-	{
-		final Item[] out = new Item[itemIds.length];
+	public Item[] items() {
+		Item[] out = new Item[itemIds.length];
 		int count = 0;
-		for (int i = 0; i < itemIds.length; i++)
-		{
-			final int quantity = itemQuantity(i);
-			if (quantity > 0)
-			{
+		for (int i = 0; i < itemIds.length; i++) {
+			int quantity = itemQuantity(i);
+			if (quantity > 0) {
 				out[count++] = new Item(itemIds[i], quantity);
 			}
 		}
@@ -143,11 +127,9 @@ public final class ExchangeOffers
 	 * {@link PortfolioMath#clampedAdd}, so a figure this plugin cannot make sense of can only ever read low, never
 	 * wrap.
 	 */
-	public long cashGp()
-	{
+	public long cashGp() {
 		long sum = 0L;
-		for (int i = 0; i < itemIds.length; i++)
-		{
+		for (int i = 0; i < itemIds.length; i++) {
 			sum = PortfolioMath.clampedAdd(sum, slotCash(i));
 		}
 
@@ -155,19 +137,13 @@ public final class ExchangeOffers
 	}
 
 	/** True when the offers hold no item and no coin at all. */
-	public boolean isEmpty()
-	{
-		return cashGp() <= 0L && items().length == 0;
-	}
+	public boolean isEmpty() { return cashGp() <= 0L && items().length == 0; }
 
 	/** How many of the slots are not empty, for the debug lines. */
-	public int slotsInUse()
-	{
+	public int slotsInUse() {
 		int count = 0;
-		for (final GrandExchangeOfferState state : states)
-		{
-			if (state != GrandExchangeOfferState.EMPTY)
-			{
+		for (GrandExchangeOfferState state : states) {
+			if (state != GrandExchangeOfferState.EMPTY) {
 				count++;
 			}
 		}
@@ -176,10 +152,8 @@ public final class ExchangeOffers
 	}
 
 	/** The items slot {@code i} holds; 0 for an empty slot. */
-	private int itemQuantity(final int i)
-	{
-		switch (states[i])
-		{
+	private int itemQuantity(int i) {
+		switch (states[i]) {
 			case SELLING:
 			case SOLD:
 			case CANCELLED_SELL:
@@ -194,10 +168,8 @@ public final class ExchangeOffers
 	}
 
 	/** The coins slot {@code i} holds, never below zero; 0 for an empty slot. */
-	private long slotCash(final int i)
-	{
-		switch (states[i])
-		{
+	private long slotCash(int i) {
+		switch (states[i]) {
 			case SELLING:
 			case SOLD:
 			case CANCELLED_SELL:
@@ -212,30 +184,19 @@ public final class ExchangeOffers
 	}
 
 	/** {@code price x quantity}, clamped at {@link Long#MAX_VALUE} instead of wrapping. */
-	private static long asked(final long price, final int quantity)
-	{
-		if (price <= 0L || quantity <= 0)
-		{
-			return 0L;
-		}
+	private static long asked(long price, int quantity) {
+		if (price <= 0L || quantity <= 0) { return 0L; }
 
 		return quantity > Long.MAX_VALUE / price ? Long.MAX_VALUE : price * quantity;
 	}
 
 	@Override
-	public boolean equals(final Object o)
-	{
-		if (this == o)
-		{
-			return true;
-		}
+	public boolean equals(Object o) {
+		if (this == o) { return true; }
 
-		if (!(o instanceof ExchangeOffers))
-		{
-			return false;
-		}
+		if (!(o instanceof ExchangeOffers)) { return false; }
 
-		final ExchangeOffers other = (ExchangeOffers) o;
+		ExchangeOffers other = (ExchangeOffers) o;
 		return Arrays.equals(itemIds, other.itemIds)
 			&& Arrays.equals(states, other.states)
 			&& Arrays.equals(totalQuantities, other.totalQuantities)
@@ -245,8 +206,7 @@ public final class ExchangeOffers
 	}
 
 	@Override
-	public int hashCode()
-	{
+	public int hashCode() {
 		int h = Arrays.hashCode(itemIds);
 		h = 31 * h + Arrays.hashCode(states);
 		h = 31 * h + Arrays.hashCode(totalQuantities);

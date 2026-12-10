@@ -8,12 +8,10 @@ package com.bankpricemovement;
  * {@code runelite-plugin.properties} (the Hub reads that one). The export's {@code publish.py} refuses to commit when
  * the two differ, so a release cannot go out saying one thing to the Hub and another to the player.
  */
-public final class Version
-{
+public final class Version {
 	/** The version this build ships as, {@code major.minor.patch}. */
 	public static final String CURRENT = "1.2.5";
 
-	private Version()
-	{
+	private Version() {
 	}
 }

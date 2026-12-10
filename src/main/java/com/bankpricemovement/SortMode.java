@@ -27,8 +27,7 @@ package com.bankpricemovement;
  * {@code name()} ({@code ConfigManager.java:1279-1281}) and reads it with {@code Enum.valueOf}
  * ({@code :1205-1207}).
  */
-public enum SortMode
-{
+public enum SortMode {
 	/** The percentage the unit price moved over the window. The default column ({@link RowFilter#DEFAULT}). */
 	PERCENT_MOVE("Percent change"),
 
@@ -57,22 +56,13 @@ public enum SortMode
 
 	private final String label;
 
-	SortMode(final String label)
-	{
-		this.label = label;
-	}
+	SortMode(String label) { this.label = label; }
 
 	/**
 	 * The button text the sidebar draws, and the menu entry's words ("Stack price").
 	 */
-	public String label()
-	{
-		return label;
-	}
+	public String label() { return label; }
 
 	@Override
-	public String toString()
-	{
-		return label;
-	}
+	public String toString() { return label; }
 }

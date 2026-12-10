@@ -223,8 +223,7 @@ import org.slf4j.LoggerFactory;
  *
  * <p>Not final and no method final: the panel's tests mock this class with Mockito 4.11 (no mockito-inline).
  */
-public class PriceService
-{
+public class PriceService {
 	private static final Logger log = LoggerFactory.getLogger(PriceService.class);
 
 	/**
@@ -721,10 +720,9 @@ public class PriceService
 	 * @param edt          {@code SwingUtilities::invokeLater} in the plugin; {@code Runnable::run} in tests - the only
 	 *                     way a {@link Listener} is ever invoked
 	 */
-	public PriceService(final GuidePriceClient wiki, final PriceStore store, final ItemManager itemManager,
-		final ClientThread clientThread, final ScheduledExecutorService executor, final LongSupplier clockMillis,
-		final Consumer<Runnable> edt)
-	{
+	public PriceService(GuidePriceClient wiki, PriceStore store, ItemManager itemManager,
+		ClientThread clientThread, ScheduledExecutorService executor, LongSupplier clockMillis,
+		Consumer<Runnable> edt) {
 		this(wiki, store, itemManager, clientThread, executor, clockMillis, edt, null);
 	}
 
@@ -735,10 +733,9 @@ public class PriceService
 	 *
 	 * @param traded the {@code /latest} and {@code /24h} feeds (T2); null is "guide prices only, for ever"
 	 */
-	public PriceService(final GuidePriceClient wiki, final PriceStore store, final ItemManager itemManager,
-		final ClientThread clientThread, final ScheduledExecutorService executor, final LongSupplier clockMillis,
-		final Consumer<Runnable> edt, @Nullable final TradedPriceClient traded)
-	{
+	public PriceService(GuidePriceClient wiki, PriceStore store, ItemManager itemManager,
+		ClientThread clientThread, ScheduledExecutorService executor, LongSupplier clockMillis,
+		Consumer<Runnable> edt, @Nullable TradedPriceClient traded) {
 		this(wiki, store, itemManager, clientThread, executor, clockMillis, edt, traded, ZoneId.systemDefault());
 	}
 
@@ -750,10 +747,9 @@ public class PriceService
 	 *
 	 * @param zone the player's time zone; null reads as {@link ZoneId#systemDefault()}
 	 */
-	PriceService(final GuidePriceClient wiki, final PriceStore store, final ItemManager itemManager,
-		final ClientThread clientThread, final ScheduledExecutorService executor, final LongSupplier clockMillis,
-		final Consumer<Runnable> edt, @Nullable final TradedPriceClient traded, @Nullable final ZoneId zone)
-	{
+	PriceService(GuidePriceClient wiki, PriceStore store, ItemManager itemManager,
+		ClientThread clientThread, ScheduledExecutorService executor, LongSupplier clockMillis,
+		Consumer<Runnable> edt, @Nullable TradedPriceClient traded, @Nullable ZoneId zone) {
 		this.zone = zone == null ? ZoneId.systemDefault() : zone;
 		this.traded = traded;
 		this.wiki = Objects.requireNonNull(wiki, "wiki");
@@ -763,8 +759,7 @@ public class PriceService
 		this.executor = Objects.requireNonNull(executor, "executor");
 		this.clockMillis = Objects.requireNonNull(clockMillis, "clockMillis");
 		this.edt = Objects.requireNonNull(edt, "edt");
-		for (final MovementWindow window : MovementWindow.values())
-		{
+		for (MovementWindow window : MovementWindow.values()) {
 			baselines.put(window, PriceMap.EMPTY);
 			tradedDays.put(window, PriceStore.TradedDay.EMPTY);
 		}
@@ -777,8 +772,7 @@ public class PriceService
 	 * The service's one-shot timers, one slot each. All obey the same rule - at most one pending, arming
 	 * replaces, {@link #stop()} cancels - which is why they share {@link #armOneShot} and this key.
 	 */
-	private enum OneShot
-	{
+	private enum OneShot {
 		/** The publish that removes the refresh-cooldown sentence when the cooldown ends (B042). */
 		COOLDOWN_CLEAR,
 		/** The backed-off body retry armed by a failed batch (B109). */
@@ -795,8 +789,7 @@ public class PriceService
 	 * used to tell them apart by rebuilding two of the sentences and comparing strings. Any wording change
 	 * silently turned a grey line red. The kind travels with the sentence instead, so the two cannot drift.
 	 */
-	public enum ProblemKind
-	{
+	public enum ProblemKind {
 		/** No problem: {@link Status#problem()} is null. */
 		NONE,
 		/** A history request is out and this window has nothing older to show meanwhile (K7). */
@@ -813,18 +806,14 @@ public class PriceService
 		 * "No 1d history yet" and "No 180d history" are the normal course of events; a failed fetch and a refused
 		 * refresh are not.
 		 */
-		public boolean severe()
-		{
-			return this == HISTORY_DOWN || this == COOLDOWN;
-		}
+		public boolean severe() { return this == HISTORY_DOWN || this == COOLDOWN; }
 	}
 
 	/**
 	 * One problem sentence and its {@link ProblemKind}, decided together. Package-private and immutable; every
 	 * sentence the service publishes is built here or in {@link #problemLocked()}.
 	 */
-	private static final class Problem
-	{
+	private static final class Problem {
 		/** Nothing is wrong: no sentence, {@link ProblemKind#NONE}. */
 		static final Problem NONE = new Problem(null, ProblemKind.NONE);
 
@@ -832,23 +821,20 @@ public class PriceService
 		private final String text;
 		private final ProblemKind kind;
 
-		private Problem(@Nullable final String text, final ProblemKind kind)
-		{
+		private Problem(@Nullable String text, ProblemKind kind) {
 			this.text = text;
 			this.kind = kind;
 		}
 
 		/** A sentence of the given kind; a null sentence is {@link #NONE} whatever kind is offered. */
-		static Problem of(@Nullable final String text, final ProblemKind kind)
-		{
+		static Problem of(@Nullable String text, ProblemKind kind) {
 			return text == null || kind == null ? NONE : new Problem(text, kind);
 		}
 	}
 
 	/** Receives every publish; invoked only through the {@code edt} consumer given to the constructor. */
 	@FunctionalInterface
-	public interface Listener
-	{
+	public interface Listener {
 		/**
 		 * @param rows   the rows AFTER the filter, an unmodifiable list ({@code MovementMath.apply}); the same
 		 *               instance is handed over again by a status-only publish, so a panel can tell "rows changed"
@@ -868,8 +854,7 @@ public class PriceService
 	 *
 	 * <p>{@link #bankHistory()} days are LOCAL dates, unlike every other day here (addendum AU, plan 7.1 item 2).
 	 */
-	public static class Status
-	{
+	public static class Status {
 		/**
 		 * What the TRADED feeds delivered for the publish this status belongs to (addendum T, line T8): when the
 		 * {@code /latest} snapshot in use was fetched, how many items it names, how the bank's stacks split
@@ -884,8 +869,7 @@ public class PriceService
 		 * <p>The counts are over the WHOLE bank as the computation saw it, before the gp band, for the same reason
 		 * {@link Status#bankItems()} is: "N of M stacks live" is a fact about the bank, not about the page.
 		 */
-		public static final class LiveStatus
-		{
+		public static final class LiveStatus {
 			/** The switch is off (or nothing has been computed yet): no feed, no counts, no days. */
 			public static final LiveStatus OFF = new LiveStatus(0L, 0, 0, 0, 0);
 
@@ -928,9 +912,8 @@ public class PriceService
 			 * @param guideRows       stacks priced from the Jagex guide table
 			 * @param alchRows        untradeable stacks on the High Alchemy rule (Q5)
 			 */
-			public LiveStatus(final long fetchedAtMillis, final int latestItems, final int liveRows,
-				final int guideRows, final int alchRows)
-			{
+			public LiveStatus(long fetchedAtMillis, int latestItems, int liveRows,
+				int guideRows, int alchRows) {
 				this(fetchedAtMillis, latestItems, liveRows, guideRows, alchRows, null, null);
 			}
 
@@ -944,10 +927,9 @@ public class PriceService
 			 *                   null value, and a missing key reads as one, so the map this object exposes always
 			 *                   carries every window
 			 */
-			public LiveStatus(final long fetchedAtMillis, final int latestItems, final int liveRows,
-				final int guideRows, final int alchRows, @Nullable final LocalDate liveDay,
-				@Nullable final Map<MovementWindow, LocalDate> windowDays)
-			{
+			public LiveStatus(long fetchedAtMillis, int latestItems, int liveRows,
+				int guideRows, int alchRows, @Nullable LocalDate liveDay,
+				@Nullable Map<MovementWindow, LocalDate> windowDays) {
 				this(fetchedAtMillis, latestItems, liveRows, guideRows, alchRows, liveDay, windowDays, 0L);
 			}
 
@@ -957,10 +939,9 @@ public class PriceService
 			 *
 			 * @param hourAtSeconds the {@code /1h} bucket's start, unix seconds; 0 or less when none was in hand
 			 */
-			public LiveStatus(final long fetchedAtMillis, final int latestItems, final int liveRows,
-				final int guideRows, final int alchRows, @Nullable final LocalDate liveDay,
-				@Nullable final Map<MovementWindow, LocalDate> windowDays, final long hourAtSeconds)
-			{
+			public LiveStatus(long fetchedAtMillis, int latestItems, int liveRows,
+				int guideRows, int alchRows, @Nullable LocalDate liveDay,
+				@Nullable Map<MovementWindow, LocalDate> windowDays, long hourAtSeconds) {
 				this.hourAtSeconds = Math.max(0L, hourAtSeconds);
 				this.fetchedAtMillis = fetchedAtMillis;
 				this.latestItems = latestItems;
@@ -968,19 +949,15 @@ public class PriceService
 				this.guideRows = guideRows;
 				this.alchRows = alchRows;
 				this.liveDay = liveDay;
-				final EnumMap<MovementWindow, LocalDate> days = new EnumMap<>(MovementWindow.class);
-				for (final MovementWindow window : MovementWindow.values())
-				{
+				EnumMap<MovementWindow, LocalDate> days = new EnumMap<>(MovementWindow.class);
+				for (MovementWindow window : MovementWindow.values()) {
 					days.put(window, windowDays == null ? null : windowDays.get(window));
 				}
 				this.windowDays = Collections.unmodifiableMap(days);
 			}
 
 			/** Stacks priced at a live traded mid. */
-			public int liveRows()
-			{
-				return liveRows;
-			}
+			public int liveRows() { return liveRows; }
 
 			/**
 			 * The calendar day each window's traded bucket actually holds (U1, U2) - normally
@@ -991,23 +968,13 @@ public class PriceService
 			 * <p>These are the days the LIVE rows compared against; the guide rows' days are
 			 * {@link Status#thenDay()} and the baselines behind it, untouched by any of this.
 			 */
-			public Map<MovementWindow, LocalDate> windowDays()
-			{
-				return windowDays;
-			}
+			public Map<MovementWindow, LocalDate> windowDays() { return windowDays; }
 
 			@Override
-			public boolean equals(final Object o)
-			{
-				if (this == o)
-				{
-					return true;
-				}
-				if (!(o instanceof LiveStatus))
-				{
-					return false;
-				}
-				final LiveStatus other = (LiveStatus) o;
+			public boolean equals(Object o) {
+				if (this == o) { return true; }
+				if (!(o instanceof LiveStatus)) { return false; }
+				LiveStatus other = (LiveStatus) o;
 				return fetchedAtMillis == other.fetchedAtMillis
 					&& latestItems == other.latestItems
 					&& liveRows == other.liveRows
@@ -1019,8 +986,7 @@ public class PriceService
 			}
 
 			@Override
-			public int hashCode()
-			{
+			public int hashCode() {
 				return Objects.hash(fetchedAtMillis, latestItems, liveRows, guideRows, alchRows, liveDay, windowDays,
 					hourAtSeconds);
 			}
@@ -1145,19 +1111,18 @@ public class PriceService
 		 *                                {@link GradeSummary#NONE}
 		 * @param pouchUnread             the logged-in account's held bank has never had its bond pouch read (1.2.4)
 		 */
-		public Status(final long pricesAtMillis, final long bankAtMillis, final boolean bankLoaded,
-			final boolean loggedIn, @Nullable final MovementRow.PriceSource source, @Nullable final String problem,
-			@Nullable final ProblemKind problemKind,
-			final int totalRows, final int bankItems, @Nullable final MovementWindow window,
-			final boolean baselineLoaded, final long baselineRevisionSeconds, final long baselineRevId,
-			final long mappingAtMillis, final long indexAtMillis, @Nullable final LocalDate anchorDay,
-			final double agree, final int agreeSamples, @Nullable final LocalDate r0Day, final long r0RevId,
-			final boolean degraded, final boolean anchorDegraded, @Nullable final String degradedReason,
-			@Nullable final PortfolioSummary portfolio, @Nullable final ViewOptions options,
-			@Nullable final LiveStatus live, @Nullable final BankHistorySeries bankHistory, final int alchStacks,
-			final int alchCounted, final int placeholderRestarts, final long nowSeconds,
-			@Nullable final GradeSummary grades, final boolean pouchUnread)
-		{
+		public Status(long pricesAtMillis, long bankAtMillis, boolean bankLoaded,
+			boolean loggedIn, @Nullable MovementRow.PriceSource source, @Nullable String problem,
+			@Nullable ProblemKind problemKind,
+			int totalRows, int bankItems, @Nullable MovementWindow window,
+			boolean baselineLoaded, long baselineRevisionSeconds, long baselineRevId,
+			long mappingAtMillis, long indexAtMillis, @Nullable LocalDate anchorDay,
+			double agree, int agreeSamples, @Nullable LocalDate r0Day, long r0RevId,
+			boolean degraded, boolean anchorDegraded, @Nullable String degradedReason,
+			@Nullable PortfolioSummary portfolio, @Nullable ViewOptions options,
+			@Nullable LiveStatus live, @Nullable BankHistorySeries bankHistory, int alchStacks,
+			int alchCounted, int placeholderRestarts, long nowSeconds,
+			@Nullable GradeSummary grades, boolean pouchUnread) {
 			this.pouchUnread = pouchUnread;
 			this.live = live == null ? LiveStatus.OFF : live;
 			this.options = options == null ? ViewOptions.DEFAULT : options;
@@ -1196,10 +1161,7 @@ public class PriceService
 		}
 
 		/** The logged-in account's held bank has never had its bond pouch read (1.2.4, the pouch hint); false when logged out. */
-		public boolean pouchUnread()
-		{
-			return pouchUnread;
-		}
+		public boolean pouchUnread() { return pouchUnread; }
 
 		/**
 		 * How the counted rows of the window on screen graded (contract 1.2.0, L3): how many are solid, soft and none,
@@ -1207,10 +1169,7 @@ public class PriceService
 		 * {@link GradeSummary#NONE} while nothing is graded - live prices off - and for a status the service did not
 		 * build. Never null.
 		 */
-		public GradeSummary grades()
-		{
-			return grades;
-		}
+		public GradeSummary grades() { return grades; }
 
 		/**
 		 * How many Net Worth History series the service had restarted, when this status was built - because their days
@@ -1218,77 +1177,44 @@ public class PriceService
 		 * account's notes and never moves this. It only ever grows; the panel turns "Include days before ..." off once each
 		 * time it does. 0 for a status the service did not build.
 		 */
-		public int placeholderRestarts()
-		{
-			return placeholderRestarts;
-		}
+		public int placeholderRestarts() { return placeholderRestarts; }
 
 		/**
 		 * Every stack of the bank that ended on the alch rule - an untradeable with no tradeable parts, or one whose parts
 		 * could not all be priced - whether or not "Include alch-only untradeables" counted it (1.1.0 part G). Over the
 		 * whole bank before the gp band. 0 for a status the service did not build.
 		 */
-		public int alchStacks()
-		{
-			return alchStacks;
-		}
+		public int alchStacks() { return alchStacks; }
 
 		/**
 		 * How many of {@link #alchStacks()} {@link #bankItems()} has in it: all of them while "Include alch-only
 		 * untradeables" is on, none while it is off (1.1.0 part G).
 		 */
-		public int alchCounted()
-		{
-			return alchCounted;
-		}
+		public int alchCounted() { return alchCounted; }
 
-		public long pricesAtMillis()
-		{
-			return pricesAtMillis;
-		}
+		public long pricesAtMillis() { return pricesAtMillis; }
 
-		public long bankAtMillis()
-		{
-			return bankAtMillis;
-		}
+		public long bankAtMillis() { return bankAtMillis; }
 
-		public boolean bankLoaded()
-		{
-			return bankLoaded;
-		}
+		public boolean bankLoaded() { return bankLoaded; }
 
-		public boolean loggedIn()
-		{
-			return loggedIn;
-		}
+		public boolean loggedIn() { return loggedIn; }
 
 		/** Null when nothing is wrong; otherwise the one short sentence that says what is. */
 		@Nullable
-		public String problem()
-		{
-			return problem;
-		}
+		public String problem() { return problem; }
 
 		/**
 		 * What kind of problem {@link #problem()} is; {@link ProblemKind#NONE} exactly when there is no sentence.
 		 * Never null. Read {@link ProblemKind#severe()} rather than comparing the sentence against a factory:
 		 * that is what used to decide the problem row's colour, and it made every wording change a colour change.
 		 */
-		public ProblemKind problemKind()
-		{
-			return problemKind;
-		}
+		public ProblemKind problemKind() { return problemKind; }
 
-		public int bankItems()
-		{
-			return bankItems;
-		}
+		public int bankItems() { return bankItems; }
 
 		/** Never null. */
-		public MovementWindow window()
-		{
-			return window;
-		}
+		public MovementWindow window() { return window; }
 
 		/**
 		 * The current window's baseline day marker in unix seconds - the guide table's own {@code %LAST_UPDATE%},
@@ -1298,16 +1224,10 @@ public class PriceService
 		 * a date should read {@link #thenDay()}; the seconds are kept for the bridge's echo and for the panel's
 		 * "did the baseline change" identity test.
 		 */
-		public long baselineRevisionSeconds()
-		{
-			return baselineRevisionSeconds;
-		}
+		public long baselineRevisionSeconds() { return baselineRevisionSeconds; }
 
 		/** The wiki revision id of the current window's baseline; 0 when there is none (L13 echoes it). */
-		public long baselineRevId()
-		{
-			return baselineRevId;
-		}
+		public long baselineRevId() { return baselineRevId; }
 
 		/**
 		 * The UTC day the current window's baseline prices belong to - what the header prints ("1d vs 07 Sep")
@@ -1316,8 +1236,7 @@ public class PriceService
 		 * print that time as well (contract 1.1.2).
 		 */
 		@Nullable
-		public LocalDate thenDay()
-		{
+		public LocalDate thenDay() {
 			return baselineRevisionSeconds <= 0L ? null : RevisionRef.dayOf(baselineRevisionSeconds);
 		}
 
@@ -1329,10 +1248,7 @@ public class PriceService
 		 * holds (B002); or the last history fetch failed and the rows run on stored baselines (L11).
 		 * {@link #degradedReason()} says which.
 		 */
-		public boolean degraded()
-		{
-			return degraded;
-		}
+		public boolean degraded() { return degraded; }
 
 		/**
 		 * The one flavour of {@link #degraded()} a reader has to be told about differently: fewer than
@@ -1344,17 +1260,11 @@ public class PriceService
 		 * <p>Here rather than sniffed out of {@link #degradedReason()}'s wording: that sentence is one line of
 		 * dev-facing prose the bridge echoes, and a panel deciding what to paint must not depend on its text.
 		 */
-		public boolean anchorDegraded()
-		{
-			return anchorDegraded;
-		}
+		public boolean anchorDegraded() { return anchorDegraded; }
 
 		/** Why {@link #degraded()} is true, one short sentence; null when it is false. */
 		@Nullable
-		public String degradedReason()
-		{
-			return degradedReason;
-		}
+		public String degradedReason() { return degradedReason; }
 
 		/**
 		 * The bank value line (M3): the whole bank's worth at the guide prices the rows were computed from - the
@@ -1373,15 +1283,9 @@ public class PriceService
 		 * the rows beside it were built with, so a panel can never print a figure under the wrong caption while a
 		 * recompute is in flight.
 		 */
-		public ViewOptions options()
-		{
-			return options;
-		}
+		public ViewOptions options() { return options; }
 
-		public PortfolioSummary portfolio()
-		{
-			return portfolio;
-		}
+		public PortfolioSummary portfolio() { return portfolio; }
 
 		/**
 		 * What the TRADED feeds delivered for this publish (addendum T, line T8; addendum U, line U4) - the
@@ -1389,10 +1293,7 @@ public class PriceService
 		 * every live window counted back from and the day each window's bucket holds. Never null;
 		 * {@link LiveStatus#OFF} whenever the {@code livePrices} switch is off.
 		 */
-		public LiveStatus live()
-		{
-			return live;
-		}
+		public LiveStatus live() { return live; }
 
 		/**
 		 * The daily readings of the drawn bank's owner - one per LOCAL day, the last of the day winning (addendum
@@ -1400,23 +1301,13 @@ public class PriceService
 		 * on a real status; {@link BankHistorySeries#EMPTY} when there is none. A mocked status answers null, so a
 		 * consumer reads null as EMPTY (amendment 9.2).
 		 */
-		public BankHistorySeries bankHistory()
-		{
-			return bankHistory;
-		}
+		public BankHistorySeries bankHistory() { return bankHistory; }
 
 		@Override
-		public boolean equals(final Object o)
-		{
-			if (this == o)
-			{
-				return true;
-			}
-			if (!(o instanceof Status))
-			{
-				return false;
-			}
-			final Status other = (Status) o;
+		public boolean equals(Object o) {
+			if (this == o) { return true; }
+			if (!(o instanceof Status)) { return false; }
+			Status other = (Status) o;
 			return pricesAtMillis == other.pricesAtMillis
 				&& bankAtMillis == other.bankAtMillis
 				&& bankLoaded == other.bankLoaded
@@ -1448,8 +1339,7 @@ public class PriceService
 		}
 
 		@Override
-		public int hashCode()
-		{
+		public int hashCode() {
 			return Objects.hash(pricesAtMillis, bankAtMillis, bankLoaded, loggedIn, source, problem, totalRows,
 				bankItems, window, baselineLoaded, baselineRevisionSeconds, baselineRevId, mappingAtMillis,
 				indexAtMillis, anchorDay, agree, agreeSamples, r0Day, r0RevId, degraded, anchorDegraded,
@@ -1462,8 +1352,7 @@ public class PriceService
 	 * the revision whose body must still be fetched, or one of the two terminal answers - no history that far back
 	 * (L11) or every candidate exhausted.
 	 */
-	private static final class Resolution
-	{
+	private static final class Resolution {
 		static final Resolution NONE = new Resolution(null, null, false, false);
 		static final Resolution NO_HISTORY = new Resolution(null, null, true, false);
 		static final Resolution EXHAUSTED = new Resolution(null, null, false, true);
@@ -1475,24 +1364,17 @@ public class PriceService
 		final boolean noHistory;
 		final boolean exhausted;
 
-		private Resolution(@Nullable final RevisionRef accept, @Nullable final RevisionRef fetch,
-			final boolean noHistory, final boolean exhausted)
-		{
+		private Resolution(@Nullable RevisionRef accept, @Nullable RevisionRef fetch,
+			boolean noHistory, boolean exhausted) {
 			this.accept = accept;
 			this.fetch = fetch;
 			this.noHistory = noHistory;
 			this.exhausted = exhausted;
 		}
 
-		static Resolution accept(final RevisionRef ref)
-		{
-			return new Resolution(ref, null, false, false);
-		}
+		static Resolution accept(RevisionRef ref) { return new Resolution(ref, null, false, false); }
 
-		static Resolution fetch(final RevisionRef ref)
-		{
-			return new Resolution(null, ref, false, false);
-		}
+		static Resolution fetch(RevisionRef ref) { return new Resolution(null, ref, false, false); }
 	}
 
 	/**
@@ -1500,8 +1382,7 @@ public class PriceService
 	 * {@link #stacksOf(BankSnapshot, ViewOptions)} answers, so the merge is done once per computation and the rows,
 	 * the counts and the bank value cannot be built over three different lists.
 	 */
-	private static final class Stacks
-	{
+	private static final class Stacks {
 		/** The stacks, in {@link BankReader#BY_NAME_THEN_ID} order; never null, possibly empty. */
 		final List<BankItem> items;
 
@@ -1513,8 +1394,7 @@ public class PriceService
 		 */
 		final Map<Integer, int[]> splits;
 
-		Stacks(final List<BankItem> items, final Map<Integer, int[]> splits)
-		{
+		Stacks(List<BankItem> items, Map<Integer, int[]> splits) {
 			this.items = items;
 			this.splits = splits;
 		}
@@ -1525,8 +1405,7 @@ public class PriceService
 	 * whose it is, when it was captured, whether it is real, and its cash before any switch - taken under the lock
 	 * with the stacks, so a bank-history reading is filed under the owner of the very bank it priced.
 	 */
-	private static final class PricedBank
-	{
+	private static final class PricedBank {
 		final long accountHash;
 		/** Null read as "", as {@link #belongsTo} reads it. */
 		final String profileType;
@@ -1545,8 +1424,7 @@ public class PriceService
 		 */
 		final int placeholderSlots;
 
-		PricedBank(final BankSnapshot snapshot, final boolean persist)
-		{
+		PricedBank(BankSnapshot snapshot, boolean persist) {
 			this.placeholderSlots = snapshot.placeholderSlots;
 			this.accountHash = snapshot.accountHash;
 			this.profileType = snapshot.profileType == null ? "" : snapshot.profileType;
@@ -1564,8 +1442,7 @@ public class PriceService
 	 * moves are computed for every baseline in memory, through the same name ladder as the rows), not only the
 	 * current window's; {@link #baseline()} and {@link #table()} are the current window's pair.
 	 */
-	private static final class Inputs
-	{
+	private static final class Inputs {
 		/**
 		 * The stacks this computation's rows and card are over: every one of them, or - while "Include alch-only
 		 * untradeables" is off - every one but the untradeables with no tradeable parts (Q5, addendum AV line AV2).
@@ -1671,17 +1548,16 @@ public class PriceService
 		 */
 		final PricedBank priced;
 
-		Inputs(final Stacks stacks, final Stacks everything, final List<BankItem> droppedAlch, final long currencyGp,
-			final RowFilter filter,
-			final ViewOptions options, final Map<MovementWindow, PriceMap> baselines,
-			final Map<MovementWindow, GuideSnapshot> tables, final List<GuideSnapshot> inMemory,
-			final List<RevisionRef> index, final GuideSnapshot r0,
-			final PriceMap r0Map, final Map<Integer, String> mapping, final Map<Integer, String> foldedNames,
-			final Map<String, Integer> owners, final Map<Integer, TradedPriceClient.Quote> quotes,
-			final Map<MovementWindow, PriceStore.TradedDay> tradedDays, @Nullable final LocalDate liveDay,
-			final boolean liveOn, final boolean liveFailed, final long nowSeconds, final PricedBank priced,
-			final PriceStore.TradedDay d2, final PriceStore.TradedHour hour, final PollMemory prints)
-		{
+		Inputs(Stacks stacks, Stacks everything, List<BankItem> droppedAlch, long currencyGp,
+			RowFilter filter,
+			ViewOptions options, Map<MovementWindow, PriceMap> baselines,
+			Map<MovementWindow, GuideSnapshot> tables, List<GuideSnapshot> inMemory,
+			List<RevisionRef> index, GuideSnapshot r0,
+			PriceMap r0Map, Map<Integer, String> mapping, Map<Integer, String> foldedNames,
+			Map<String, Integer> owners, Map<Integer, TradedPriceClient.Quote> quotes,
+			Map<MovementWindow, PriceStore.TradedDay> tradedDays, @Nullable LocalDate liveDay,
+			boolean liveOn, boolean liveFailed, long nowSeconds, PricedBank priced,
+			PriceStore.TradedDay d2, PriceStore.TradedHour hour, PollMemory prints) {
 			this.d2 = d2;
 			this.hour = hour;
 			this.prints = prints;
@@ -1711,19 +1587,15 @@ public class PriceService
 		}
 
 		/** Whether the traded series may be consulted at all: the switch on and a usable {@code /latest} in hand. */
-		boolean liveUsable()
-		{
-			return liveOn && !quotes.isEmpty();
-		}
+		boolean liveUsable() { return liveOn && !quotes.isEmpty(); }
 
 		/**
 		 * One finished row with its split put on it (Y3) - the LAST thing done to a row, after every {@code as*}
 		 * copy, so nothing can drop it. The row itself when there is no split, which is every row while "Include
 		 * inventory and worn gear" is off.
 		 */
-		MovementRow withSplit(final MovementRow row)
-		{
-			final int[] split = splits.get(row.id());
+		MovementRow withSplit(MovementRow row) {
+			int[] split = splits.get(row.id());
 			return split == null ? row : row.withSplit(split[0], split[1], split[2], split[3]).withPouch(split[4]);
 		}
 
@@ -1733,9 +1605,8 @@ public class PriceService
 		 * day).
 		 */
 		@Nullable
-		TradedPriceClient.Bucket bucket(final MovementWindow window, final int id)
-		{
-			final PriceStore.TradedDay day = tradedDays.get(window);
+		TradedPriceClient.Bucket bucket(MovementWindow window, int id) {
+			PriceStore.TradedDay day = tradedDays.get(window);
 			return day == null ? null : day.get(id);
 		}
 
@@ -1746,9 +1617,8 @@ public class PriceService
 		 *
 		 * @param guideNow the item's guide price now, as the stack prices it - the anchor's first value
 		 */
-		GradeMath.Facts facts(final int id, @Nullable final Long guideNow)
-		{
-			final PriceStore.TradedDay d1 = tradedDays.get(MovementWindow.D1);
+		GradeMath.Facts facts(int id, @Nullable Long guideNow) {
+			PriceStore.TradedDay d1 = tradedDays.get(MovementWindow.D1);
 			return GradeMath.facts(nowSeconds, liveDay, guideNow, quotes.get(id), prints.prints(id, true),
 				prints.prints(id, false), hour.get(id), hour.startSeconds(), d1 == null ? null : d1.get(id),
 				d1 == null ? null : d1.day(), d2.get(id), d2.day());
@@ -1761,9 +1631,8 @@ public class PriceService
 		 * a reader must be shown is the day the numbers are really from.
 		 */
 		@Nullable
-		LocalDate tradedDayOf(final MovementWindow window)
-		{
-			final PriceStore.TradedDay day = tradedDays.get(window);
+		LocalDate tradedDayOf(MovementWindow window) {
+			PriceStore.TradedDay day = tradedDays.get(window);
 			return day == null ? null : day.day();
 		}
 
@@ -1773,29 +1642,16 @@ public class PriceService
 		 * A revision whose body is not in memory is passed over: nothing is fetched to answer this question. Empty
 		 * without R0.
 		 */
-		List<GuideSnapshot> olderTables(final int depth)
-		{
-			final List<GuideSnapshot> found = new ArrayList<>();
-			if (r0.isEmpty() || depth <= 0)
-			{
-				return found;
-			}
+		List<GuideSnapshot> olderTables(int depth) {
+			List<GuideSnapshot> found = new ArrayList<>();
+			if (r0.isEmpty() || depth <= 0) { return found; }
 			int seen = 0;
-			for (final RevisionRef ref : index)
-			{
-				if (ref == null || !savedBefore(ref, r0))
-				{
-					continue;
-				}
-				if (seen++ >= depth)
-				{
-					break;
-				}
-				for (int i = inMemory.size() - 1; i >= 0; i--)
-				{
-					final GuideSnapshot table = inMemory.get(i);
-					if (table != null && !table.isEmpty() && table.revId() == ref.revId())
-					{
+			for (RevisionRef ref : index) {
+				if (ref == null || !savedBefore(ref, r0)) { continue; }
+				if (seen++ >= depth) { break; }
+				for (int i = inMemory.size() - 1; i >= 0; i--) {
+					GuideSnapshot table = inMemory.get(i);
+					if (table != null && !table.isEmpty() && table.revId() == ref.revId()) {
 						found.add(table);
 						break;
 					}
@@ -1805,39 +1661,28 @@ public class PriceService
 		}
 
 		/** Whether {@code ref} was saved before {@code table}'s revision, by {@link RevisionRef#NEWEST_FIRST}'s order. */
-		private static boolean savedBefore(final RevisionRef ref, final GuideSnapshot table)
-		{
+		private static boolean savedBefore(RevisionRef ref, GuideSnapshot table) {
 			return ref.editSeconds() != table.revisionSeconds() ? ref.editSeconds() < table.revisionSeconds()
 				: ref.revId() < table.revId();
 		}
 
 		/** The current window's baseline - what the rows read. */
-		PriceMap baseline()
-		{
-			final PriceMap map = baselines.get(filter.window());
+		PriceMap baseline() {
+			PriceMap map = baselines.get(filter.window());
 			return map == null ? PriceMap.EMPTY : map;
 		}
 
 		/** The table behind the current window's baseline, EMPTY when not in memory. */
-		GuideSnapshot table()
-		{
-			final GuideSnapshot table = tables.get(filter.window());
+		GuideSnapshot table() {
+			GuideSnapshot table = tables.get(filter.window());
 			return table == null ? GuideSnapshot.EMPTY : table;
 		}
 
 		/** Whether any guide table at all is in memory - R0 or one behind any window's baseline (the L8 b name gate). */
-		boolean anyTable()
-		{
-			if (!r0.isEmpty())
-			{
-				return true;
-			}
-			for (final GuideSnapshot table : tables.values())
-			{
-				if (table != null && !table.isEmpty())
-				{
-					return true;
-				}
+		boolean anyTable() {
+			if (!r0.isEmpty()) { return true; }
+			for (GuideSnapshot table : tables.values()) {
+				if (table != null && !table.isEmpty()) { return true; }
 			}
 			return false;
 		}
@@ -1856,8 +1701,7 @@ public class PriceService
 	 * the client thread; the executor hand-off between the two is what publishes the writes, exactly as it does for
 	 * the bank stacks' own {@code guide} array.
 	 */
-	private static final class Parts
-	{
+	private static final class Parts {
 		static final Parts EMPTY = new Parts(new int[0], Collections.emptyMap());
 
 		/** The distinct part ids, ascending. */
@@ -1869,8 +1713,7 @@ public class PriceService
 		/** Parallel to {@link #ids}: RuneLite's guide price; 0 means none, or never asked for a rewritten id. */
 		final long[] guide;
 
-		private Parts(final int[] ids, final Map<Integer, String> names)
-		{
+		private Parts(int[] ids, Map<Integer, String> names) {
 			this.ids = ids;
 			this.names = names;
 			this.rewritten = new boolean[ids.length];
@@ -1882,46 +1725,29 @@ public class PriceService
 		 * every bank before addendum R. Since addendum AV it is asked of {@link Inputs#everything}, so a part is
 		 * priced whatever the counting switches say.
 		 */
-		static Parts of(final List<BankItem> items)
-		{
+		static Parts of(List<BankItem> items) {
 			Map<Integer, String> names = null;
-			for (final BankItem item : items)
-			{
-				if (item == null || !item.untradeable || !item.hasParts())
-				{
-					continue;
-				}
-				for (final BankItem.Part part : item.parts)
-				{
-					if (part == null || part.id <= 0)
-					{
-						continue;
-					}
-					if (names == null)
-					{
+			for (BankItem item : items) {
+				if (item == null || !item.untradeable || !item.hasParts()) { continue; }
+				for (BankItem.Part part : item.parts) {
+					if (part == null || part.id <= 0) { continue; }
+					if (names == null) {
 						// Sorted, so the ids leave in a fixed order however the bank was walked.
 						names = new TreeMap<>();
 					}
 					names.putIfAbsent(part.id, part.name == null ? "" : part.name);
 				}
 			}
-			if (names == null)
-			{
-				return EMPTY;
-			}
-			final int[] ids = new int[names.size()];
+			if (names == null) { return EMPTY; }
+			int[] ids = new int[names.size()];
 			int at = 0;
-			for (final Integer id : names.keySet())
-			{
+			for (Integer id : names.keySet()) {
 				ids[at++] = id;
 			}
 			return new Parts(ids, Collections.unmodifiableMap(names));
 		}
 
-		boolean isEmpty()
-		{
-			return ids.length == 0;
-		}
+		boolean isEmpty() { return ids.length == 0; }
 	}
 
 	/**
@@ -1933,8 +1759,7 @@ public class PriceService
 	 *
 	 * <p>Built on the executor from the arrays the client thread filled; immutable once built.
 	 */
-	private static final class Lookups
-	{
+	private static final class Lookups {
 		/** Nothing read: the snapshot held no stack at all. */
 		static final Lookups EMPTY = new Lookups(Collections.<BankItem>emptyList(), new boolean[0], new long[0],
 			new String[0], Parts.EMPTY);
@@ -1953,15 +1778,12 @@ public class PriceService
 		 * @param guide     per stack: RuneLite's guide price; 0 = none, or never asked (untradeable, rewritten)
 		 * @param names     per stack: {@code getMembersName()} where it was read, else null
 		 */
-		Lookups(final List<BankItem> items, final boolean[] rewritten, final long[] guide, final String[] names,
-			final Parts parts)
-		{
-			final Map<Integer, Integer> byId = new HashMap<>(items.size() * 2);
-			for (int i = 0; i < items.size(); i++)
-			{
-				final BankItem item = items.get(i);
-				if (item != null)
-				{
+		Lookups(List<BankItem> items, boolean[] rewritten, long[] guide, String[] names,
+			Parts parts) {
+			Map<Integer, Integer> byId = new HashMap<>(items.size() * 2);
+			for (int i = 0; i < items.size(); i++) {
+				BankItem item = items.get(i);
+				if (item != null) {
 					byId.putIfAbsent(item.id, i);
 				}
 			}
@@ -1972,45 +1794,34 @@ public class PriceService
 			this.parts = parts;
 		}
 
-		boolean isEmpty()
-		{
-			return index.isEmpty();
-		}
+		boolean isEmpty() { return index.isEmpty(); }
 
 		/** RuneLite's guide price for one id; 0 when it has none or was never asked. */
-		long guideOf(final int id)
-		{
-			final Integer at = index.get(id);
+		long guideOf(int id) {
+			Integer at = index.get(id);
 			return at == null ? 0L : guide[at];
 		}
 
 		/** The members name read for one id, or null when none was read. */
 		@Nullable
-		String nameOf(final int id)
-		{
-			final Integer at = index.get(id);
+		String nameOf(int id) {
+			Integer at = index.get(id);
 			return at == null ? null : names[at];
 		}
 
 		/** Whether RuneLite would answer another item's price for this id (B001). */
-		boolean rewrittenOf(final int id)
-		{
-			final Integer at = index.get(id);
+		boolean rewrittenOf(int id) {
+			Integer at = index.get(id);
 			return at != null && rewritten[at];
 		}
 
 		/** {@link #guideOf} for every stack of a list, in its order - the L3 agreement's array. Null when EMPTY. */
 		@Nullable
-		long[] guideFor(final List<BankItem> items)
-		{
-			if (isEmpty())
-			{
-				return null;
-			}
-			final long[] out = new long[items.size()];
-			for (int i = 0; i < out.length; i++)
-			{
-				final BankItem item = items.get(i);
+		long[] guideFor(List<BankItem> items) {
+			if (isEmpty()) { return null; }
+			long[] out = new long[items.size()];
+			for (int i = 0; i < out.length; i++) {
+				BankItem item = items.get(i);
 				out[i] = item == null ? 0L : guideOf(item.id);
 			}
 			return out;
@@ -2018,16 +1829,11 @@ public class PriceService
 
 		/** {@link #nameOf} for every stack of a list, in its order. Null when EMPTY. */
 		@Nullable
-		String[] namesFor(final List<BankItem> items)
-		{
-			if (isEmpty())
-			{
-				return null;
-			}
-			final String[] out = new String[items.size()];
-			for (int i = 0; i < out.length; i++)
-			{
-				final BankItem item = items.get(i);
+		String[] namesFor(List<BankItem> items) {
+			if (isEmpty()) { return null; }
+			String[] out = new String[items.size()];
+			for (int i = 0; i < out.length; i++) {
+				BankItem item = items.get(i);
 				out[i] = item == null ? null : nameOf(item.id);
 			}
 			return out;
@@ -2039,8 +1845,7 @@ public class PriceService
 	 * the graded figure's where the part has one on 1d (contract 1.2.0, L4) - worked out once per computation over
 	 * EVERY part so the rows and anything else priced from the same computation read the same sums.
 	 */
-	private static final class PartPrices
-	{
+	private static final class PartPrices {
 		/** The parts and their names, for the "then" side's L8 ladder. */
 		final Parts parts;
 		/** Part id to its guide "now" (R0 in the degraded mode and for a rewritten id); absent = no price. */
@@ -2050,29 +1855,24 @@ public class PriceService
 		/** The part ids whose {@link #price} came from a graded figure. */
 		final Set<Integer> graded;
 
-		private PartPrices(final Parts parts, final Map<Integer, Long> now, final Map<Integer, Long> price,
-			final Set<Integer> graded)
-		{
+		private PartPrices(Parts parts, Map<Integer, Long> now, Map<Integer, Long> price,
+			Set<Integer> graded) {
 			this.parts = parts;
 			this.now = now;
 			this.price = price;
 			this.graded = graded;
 		}
 
-		static PartPrices of(final Inputs in, final Parts parts, final boolean degraded, final Figures figures)
-		{
-			final Map<Integer, Long> now = partsNow(in, parts, degraded);
-			if (!figures.active() || parts.isEmpty())
-			{
+		static PartPrices of(Inputs in, Parts parts, boolean degraded, Figures figures) {
+			Map<Integer, Long> now = partsNow(in, parts, degraded);
+			if (!figures.active() || parts.isEmpty()) {
 				return new PartPrices(parts, now, now, Collections.<Integer>emptySet());
 			}
-			final Map<Integer, Long> price = new HashMap<>(now);
-			final Set<Integer> graded = new HashSet<>();
-			for (final int id : parts.ids)
-			{
-				final Long figured = figures.price(id, now.get(id));
-				if (figured != null)
-				{
+			Map<Integer, Long> price = new HashMap<>(now);
+			Set<Integer> graded = new HashSet<>();
+			for (int id : parts.ids) {
+				Long figured = figures.price(id, now.get(id));
+				if (figured != null) {
 					price.put(id, figured);
 					graded.add(id);
 				}
@@ -2085,8 +1885,7 @@ public class PriceService
 	 * What a stack's "now" came out as in one computation (addendum AV) - its ACTUAL source, decided after pricing:
 	 * a parts stack whose parts cannot all be priced is {@link #ALCH}, not {@link #PARTS}.
 	 */
-	enum StackKind
-	{
+	enum StackKind {
 		/** A GE-tradeable stack: RuneLite's guide price (or R0 standing in), or its graded live figure's price. */
 		TRADEABLE,
 		/** An untradeable stack priced as the sum of its tradeable parts (R2). */
@@ -2099,8 +1898,7 @@ public class PriceService
 	 * One stack's "now", per item, as the card prices it (addendum AV): the ONE rule {@link #priceStack} spells.
 	 * Both units are per ITEM; multiply by a quantity with {@link MovementMath#holdingValue}.
 	 */
-	static final class StackPrice
-	{
+	static final class StackPrice {
 		final StackKind kind;
 		/**
 		 * The unit price at guide prices alone: the guide "now" of a tradeable stack (null when nothing prices it),
@@ -2117,9 +1915,8 @@ public class PriceService
 		/** Whether {@link #cardUnit} came from a graded live figure (L4) - wholly, or for a parts stack in part. */
 		final boolean live;
 
-		StackPrice(final StackKind kind, @Nullable final Long guideUnit, @Nullable final Long cardUnit,
-			final boolean live)
-		{
+		StackPrice(StackKind kind, @Nullable Long guideUnit, @Nullable Long cardUnit,
+			boolean live) {
 			this.kind = kind;
 			this.guideUnit = guideUnit;
 			this.cardUnit = cardUnit;
@@ -2136,22 +1933,15 @@ public class PriceService
 	 * on and a usable {@code /latest} snapshot in hand); otherwise every question answers null and every row is the
 	 * guide row it was before 1.2.0, byte for byte. Executor only: built and read inside one computation.
 	 */
-	private static final class Figures
-	{
+	private static final class Figures {
 		@Nullable
 		private final Inputs in;
 		private final Map<Integer, Map<MovementWindow, GradedMove>> byId = new HashMap<>();
 
-		Figures(final Inputs in)
-		{
-			this.in = in != null && in.liveUsable() ? in : null;
-		}
+		Figures(Inputs in) { this.in = in != null && in.liveUsable() ? in : null; }
 
 		/** Whether this computation grades its rows (the switch on, a usable snapshot). */
-		boolean active()
-		{
-			return in != null;
-		}
+		boolean active() { return in != null; }
 
 		/**
 		 * One tradeable item's figure on every window, or null while inactive.
@@ -2159,24 +1949,16 @@ public class PriceService
 		 * @param guideNow the item's guide price now as its stack prices it - the anchor's first value
 		 */
 		@Nullable
-		Map<MovementWindow, GradedMove> of(final int id, @Nullable final Long guideNow)
-		{
-			if (in == null)
-			{
-				return null;
-			}
-			final Map<MovementWindow, GradedMove> held = byId.get(id);
-			if (held != null)
-			{
-				return held;
-			}
-			final GradeMath.Facts facts = in.facts(id, guideNow);
-			final Map<MovementWindow, GradedMove> all = new EnumMap<>(MovementWindow.class);
-			for (final MovementWindow window : MovementWindow.values())
-			{
+		Map<MovementWindow, GradedMove> of(int id, @Nullable Long guideNow) {
+			if (in == null) { return null; }
+			Map<MovementWindow, GradedMove> held = byId.get(id);
+			if (held != null) { return held; }
+			GradeMath.Facts facts = in.facts(id, guideNow);
+			Map<MovementWindow, GradedMove> all = new EnumMap<>(MovementWindow.class);
+			for (MovementWindow window : MovementWindow.values()) {
 				all.put(window, GradeMath.figure(facts, window, in.bucket(window, id), in.tradedDayOf(window)));
 			}
-			final Map<MovementWindow, GradedMove> kept = Collections.unmodifiableMap(all);
+			Map<MovementWindow, GradedMove> kept = Collections.unmodifiableMap(all);
 			byId.put(id, kept);
 			return kept;
 		}
@@ -2187,10 +1969,9 @@ public class PriceService
 		 * figure (NONE: the guide stands, as before 1.2.0) or nothing is graded.
 		 */
 		@Nullable
-		Long price(final int id, @Nullable final Long guideNow)
-		{
-			final Map<MovementWindow, GradedMove> all = of(id, guideNow);
-			final GradedMove oneDay = all == null ? null : all.get(MovementWindow.D1);
+		Long price(int id, @Nullable Long guideNow) {
+			Map<MovementWindow, GradedMove> all = of(id, guideNow);
+			GradedMove oneDay = all == null ? null : all.get(MovementWindow.D1);
 			return oneDay == null ? null : oneDay.price();
 		}
 
@@ -2199,18 +1980,12 @@ public class PriceService
 		 * null while inactive.
 		 */
 		@Nullable
-		Map<MovementWindow, GradedMove> parts(final List<BankItem.Part> itemParts, final PartPrices partPrices)
-		{
-			if (in == null)
-			{
-				return null;
-			}
-			final Map<MovementWindow, GradedMove> all = new EnumMap<>(MovementWindow.class);
-			for (final MovementWindow window : MovementWindow.values())
-			{
-				all.put(window, GradeMath.combineParts(itemParts, partId ->
-				{
-					final Map<MovementWindow, GradedMove> part = of(partId, partPrices.now.get(partId));
+		Map<MovementWindow, GradedMove> parts(List<BankItem.Part> itemParts, PartPrices partPrices) {
+			if (in == null) { return null; }
+			Map<MovementWindow, GradedMove> all = new EnumMap<>(MovementWindow.class);
+			for (MovementWindow window : MovementWindow.values()) {
+				all.put(window, GradeMath.combineParts(itemParts, partId -> {
+					Map<MovementWindow, GradedMove> part = of(partId, partPrices.now.get(partId));
 					return part == null ? null : part.get(window);
 				}));
 			}
@@ -2224,8 +1999,7 @@ public class PriceService
 	 * prices alone, whatever the counting switches say. Indexed by {@link BankHistoryPoint#BANK_TRADEABLE} and the
 	 * rest; each array is this object's own and is copied again by {@link BankHistoryPoint}.
 	 */
-	private static final class BankHistoryCells
-	{
+	private static final class BankHistoryCells {
 		/** As the card priced each stack: the live mid where it is live, else the guide figure. */
 		final long[] card;
 		/** At guide prices alone. */
@@ -2233,8 +2007,7 @@ public class PriceService
 		/** The snapshot holds at least one GE-tradeable stack and not one of them has a price (plan 7.1 item 6). */
 		final boolean unpriced;
 
-		BankHistoryCells(final long[] card, final long[] guide, final boolean unpriced)
-		{
+		BankHistoryCells(long[] card, long[] guide, boolean unpriced) {
 			this.card = card;
 			this.guide = guide;
 			this.unpriced = unpriced;
@@ -2245,8 +2018,7 @@ public class PriceService
 	 * How far RuneLite's prices agree with ONE guide table (L3), and that table's value for each bank item on the
 	 * way. Built by {@link #tally}; {@link #agreement} asks it of R0 and {@link #agrees} of a spare table.
 	 */
-	private static final class Agreement
-	{
+	private static final class Agreement {
 		/** The table's value per bank item, in the bank's own order; null where the table cannot name the item. */
 		final Long[] values;
 		/** Items with BOTH a RuneLite price and a value here - L3's n. */
@@ -2254,8 +2026,7 @@ public class PriceService
 		/** How many of those two numbers were equal. */
 		final int matches;
 
-		Agreement(final Long[] values, final int samples, final int matches)
-		{
+		Agreement(Long[] values, int samples, int matches) {
 			this.values = values;
 			this.samples = samples;
 			this.matches = matches;
@@ -2267,18 +2038,14 @@ public class PriceService
 		 * which needs the rule in a different shape (too few samples reads as "R0's table" there, not as
 		 * disagreement) and so spells it itself.
 		 */
-		boolean clears()
-		{
-			return samples >= AGREE_MIN_SAMPLES && (long) matches * 10L >= (long) samples * 9L;
-		}
+		boolean clears() { return samples >= AGREE_MIN_SAMPLES && (long) matches * 10L >= (long) samples * 9L; }
 	}
 
 	/**
 	 * What one computation decided "now" is (contract 1.1.2, T1; {@link #deriveNowTime}): the time every window counts
 	 * back from, the revision RuneLite's prices matched, and which case it was. Immutable.
 	 */
-	static final class NowTime
-	{
+	static final class NowTime {
 		/** No R0 in memory, or no bank: no now time, so no baseline is picked. */
 		static final NowTime NONE = new NowTime(0L, 0L, false, false);
 
@@ -2291,8 +2058,7 @@ public class PriceService
 		/** RuneLite matched no indexed table: the clock is "now" and the index is marked stale. */
 		final boolean ahead;
 
-		NowTime(final long seconds, final long revId, final boolean behind, final boolean ahead)
-		{
+		NowTime(long seconds, long revId, boolean behind, boolean ahead) {
 			this.seconds = seconds;
 			this.revId = revId;
 			this.behind = behind;
@@ -2301,18 +2067,14 @@ public class PriceService
 
 		/** The UTC date of {@link #seconds} - what the status still calls the anchor day; null for {@link #NONE}. */
 		@Nullable
-		LocalDate day()
-		{
-			return seconds <= 0L ? null : RevisionRef.dayOf(seconds);
-		}
+		LocalDate day() { return seconds <= 0L ? null : RevisionRef.dayOf(seconds); }
 	}
 
 	/**
 	 * One computation's output before it is published: the rows AFTER the filter, the bank value line beside them,
 	 * and how many stacks were priced (the source is GUIDE iff that is above 0).
 	 */
-	private static final class Computed
-	{
+	private static final class Computed {
 		final List<MovementRow> rows;
 		final PortfolioSummary summary;
 		final int priced;
@@ -2336,16 +2098,14 @@ public class PriceService
 		/** How the counted rows graded for the window on screen, and whether the card is soft (contract 1.2.0, L3). */
 		final GradeSummary grades;
 
-		Computed(final List<MovementRow> rows, final PortfolioSummary summary, final int priced, final int live,
-			final int alch, final int leftOut, final int alchStacks, final GradeSummary grades)
-		{
+		Computed(List<MovementRow> rows, PortfolioSummary summary, int priced, int live,
+			int alch, int leftOut, int alchStacks, GradeSummary grades) {
 			this(rows, summary, priced, live, alch, leftOut, alchStacks, null, grades);
 		}
 
-		private Computed(final List<MovementRow> rows, final PortfolioSummary summary, final int priced,
-			final int live, final int alch, final int leftOut, final int alchStacks,
-			@Nullable final BankHistoryCells bankHistoryCells, final GradeSummary grades)
-		{
+		private Computed(List<MovementRow> rows, PortfolioSummary summary, int priced,
+			int live, int alch, int leftOut, int alchStacks,
+			@Nullable BankHistoryCells bankHistoryCells, GradeSummary grades) {
 			this.grades = grades;
 			this.rows = rows;
 			this.summary = summary;
@@ -2358,41 +2118,31 @@ public class PriceService
 		}
 
 		/** This computation with its bank-history cells on it. */
-		Computed withBankHistoryCells(@Nullable final BankHistoryCells cells)
-		{
+		Computed withBankHistoryCells(@Nullable BankHistoryCells cells) {
 			return new Computed(rows, summary, priced, live, alch, leftOut, alchStacks, cells, grades);
 		}
 
 		/** Stacks priced from the Jagex guide table - a parts sum is guide prices summed (R3), so it counts here. */
-		int guide()
-		{
-			return priced - live;
-		}
+		int guide() { return priced - live; }
 	}
 
 	// ---------------------------------------------------------------- problem wording (K7, L11), spelled once
 
 	/** K7: the history fetch failed and the window has no stored baseline; the rows show prices and no move. */
-	public static String problemHistoryUnavailable()
-	{
-		return PROBLEM_HISTORY_UNAVAILABLE;
-	}
+	public static String problemHistoryUnavailable() { return PROBLEM_HISTORY_UNAVAILABLE; }
 
 	/** K7: a history request is in flight and the window has nothing older to show meanwhile. */
-	public static String problemHistoryPending(@Nullable final MovementWindow window)
-	{
+	public static String problemHistoryPending(@Nullable MovementWindow window) {
 		return "No " + (window == null ? MovementWindow.DEFAULT : window).label() + " history yet";
 	}
 
 	/** L11: the window's target date predates the whole revision index - not an error, nothing to fetch. */
-	public static String problemNoHistory(@Nullable final MovementWindow window)
-	{
+	public static String problemNoHistory(@Nullable MovementWindow window) {
 		return "No " + (window == null ? MovementWindow.DEFAULT : window).label() + " history";
 	}
 
 	/** K5/K7/L10: a manual refresh inside {@link #MANUAL_COOLDOWN_MS}. */
-	public static String problemCooldown(final long secondsAgo)
-	{
+	public static String problemCooldown(long secondsAgo) {
 		return "Refreshed " + Math.max(0L, secondsAgo) + " s ago - wait";
 	}
 
@@ -2409,8 +2159,7 @@ public class PriceService
 	 * @param millis epoch millis; 0 or negative answers null - "no snapshot", not 1970
 	 */
 	@Nullable
-	static LocalDate utcDay(final long millis)
-	{
+	static LocalDate utcDay(long millis) {
 		return millis <= 0L ? null : Instant.ofEpochMilli(millis).atOffset(ZoneOffset.UTC).toLocalDate();
 	}
 
@@ -2427,8 +2176,7 @@ public class PriceService
 	 * @param window  the window; null answers null
 	 */
 	@Nullable
-	static LocalDate wantedTradedDay(@Nullable final LocalDate liveDay, @Nullable final MovementWindow window)
-	{
+	static LocalDate wantedTradedDay(@Nullable LocalDate liveDay, @Nullable MovementWindow window) {
 		return liveDay == null || window == null ? null : liveDay.minusDays(window.days());
 	}
 
@@ -2447,8 +2195,7 @@ public class PriceService
 	 * a property rather than a hope: a file left over from an earlier session cannot quietly become this window's
 	 * "then", which is exactly how a 1d row came to span two days before addendum U.
 	 */
-	static boolean tradedDayUsable(@Nullable final LocalDate wanted, @Nullable final LocalDate held)
-	{
+	static boolean tradedDayUsable(@Nullable LocalDate wanted, @Nullable LocalDate held) {
 		return wanted != null && held != null && (held.equals(wanted) || held.equals(wanted.minusDays(1)));
 	}
 
@@ -2458,78 +2205,59 @@ public class PriceService
 	 * Registers a listener and hands it the current rows and status once, through {@code edt}, so a panel built
 	 * after {@link #start()} is not blank until the next change. Duplicates are not detected.
 	 */
-	public void addListener(final Listener listener)
-	{
-		if (listener == null)
-		{
-			return;
-		}
+	public void addListener(Listener listener) {
+		if (listener == null) { return; }
 		listeners.add(listener);
-		final List<MovementRow> currentRows;
-		final Status currentStatus;
-		synchronized (lock)
-		{
+		List<MovementRow> currentRows;
+		Status currentStatus;
+		synchronized (lock) {
 			currentRows = rows;
 			currentStatus = status;
 		}
-		edt.accept(() ->
-		{
-			if (!stopped && listeners.contains(listener))
-			{
+		edt.accept(() -> {
+			if (!stopped && listeners.contains(listener)) {
 				deliver(listener, currentRows, currentStatus);
 			}
 		});
 	}
 
-	public void removeListener(final Listener listener)
-	{
-		if (listener != null)
-		{
+	public void removeListener(Listener listener) {
+		if (listener != null) {
 			listeners.remove(listener);
 		}
 	}
 
 	/** The rows of the last computation (after the filter), unmodifiable; empty before the first one. */
-	public List<MovementRow> currentRows()
-	{
-		synchronized (lock)
-		{
+	public List<MovementRow> currentRows() {
+		synchronized (lock) {
 			return rows;
 		}
 	}
 
 	/** The status of the last publish; never null. */
-	public Status currentStatus()
-	{
-		synchronized (lock)
-		{
+	public Status currentStatus() {
+		synchronized (lock) {
 			return status;
 		}
 	}
 
 	/** The filter in force; updated synchronously by {@link #setFilter} so the bridge can echo it at once. */
-	public RowFilter filter()
-	{
-		synchronized (lock)
-		{
+	public RowFilter filter() {
+		synchronized (lock) {
 			return filter;
 		}
 	}
 
 	/** Whether the sidebar is currently counted as visible (the timer runs only while it is). */
-	public boolean isVisible()
-	{
-		synchronized (lock)
-		{
+	public boolean isVisible() {
+		synchronized (lock) {
 			return visible;
 		}
 	}
 
 	/** The revision index in use, newest first, unmodifiable; empty before one is loaded or fetched (L4, L13). */
-	public List<RevisionRef> revisionIndex()
-	{
-		synchronized (lock)
-		{
+	public List<RevisionRef> revisionIndex() {
+		synchronized (lock) {
 			return index;
 		}
 	}
@@ -2538,11 +2266,9 @@ public class PriceService
 	 * One window's baseline as the rows read it - {@link PriceMap#EMPTY} when none - so the dev bridge can echo
 	 * every window's {@code thenDay} and {@code revId} (L13), not just the current one's.
 	 */
-	public PriceMap baseline(@Nullable final MovementWindow window)
-	{
-		synchronized (lock)
-		{
-			final PriceMap map = window == null ? null : baselines.get(window);
+	public PriceMap baseline(@Nullable MovementWindow window) {
+		synchronized (lock) {
+			PriceMap map = window == null ? null : baselines.get(window);
 			return map == null ? PriceMap.EMPTY : map;
 		}
 	}
@@ -2552,16 +2278,10 @@ public class PriceService
 	 * verb (L13): the bridge's handler holds no client reference. Developer mode only; no user-facing behaviour
 	 * depends on it.
 	 */
-	public void setWikiEnabled(final boolean wikiEnabled)
-	{
-		wiki.setEnabled(wikiEnabled);
-	}
+	public void setWikiEnabled(boolean wikiEnabled) { wiki.setEnabled(wikiEnabled); }
 
 	/** @see #setWikiEnabled(boolean) */
-	public boolean isWikiEnabled()
-	{
-		return wiki.isEnabled();
-	}
+	public boolean isWikiEnabled() { return wiki.isEnabled(); }
 
 	// ---------------------------------------------------------------- lifecycle (C22)
 
@@ -2576,91 +2296,70 @@ public class PriceService
 	 * can tell "the stored 1d baseline is still the right revision" without fetching it again (L10). Nothing is
 	 * fetched here: the sidebar is hidden at start-up.
 	 */
-	public void start()
-	{
-		synchronized (lock)
-		{
-			if (started || stopped)
-			{
-				return;
-			}
+	public void start() {
+		synchronized (lock) {
+			if (started || stopped) { return; }
 			started = true;
 		}
-		execute(() ->
-		{
+		execute(() -> {
 			// One read of each file answers the content AND its stamp: the staleness rule needs both, and a
 			// second whole parse for one long is 150 KB of JSON at every start-up.
-			final PriceStore.Stamped<Map<Integer, String>> mappingRead = store.loadMapping();
-			final Map<Integer, String> loadedMapping = orEmpty(mappingRead == null ? null : mappingRead.value());
-			final long loadedMappingAt = loadedMapping.isEmpty() ? 0L : mappingRead.fetchedAtMillis();
-			final PriceStore.Stamped<List<RevisionRef>> indexRead = store.loadRevisionIndex();
-			final List<RevisionRef> loadedIndex = orEmptyList(indexRead == null ? null : indexRead.value());
-			final long loadedIndexAt = loadedIndex.isEmpty() ? 0L : indexRead.fetchedAtMillis();
-			final Map<MovementWindow, PriceMap> loadedBaselines = new EnumMap<>(MovementWindow.class);
-			for (final MovementWindow window : MovementWindow.values())
-			{
+			PriceStore.Stamped<Map<Integer, String>> mappingRead = store.loadMapping();
+			Map<Integer, String> loadedMapping = orEmpty(mappingRead == null ? null : mappingRead.value());
+			long loadedMappingAt = loadedMapping.isEmpty() ? 0L : mappingRead.fetchedAtMillis();
+			PriceStore.Stamped<List<RevisionRef>> indexRead = store.loadRevisionIndex();
+			List<RevisionRef> loadedIndex = orEmptyList(indexRead == null ? null : indexRead.value());
+			long loadedIndexAt = loadedIndex.isEmpty() ? 0L : indexRead.fetchedAtMillis();
+			Map<MovementWindow, PriceMap> loadedBaselines = new EnumMap<>(MovementWindow.class);
+			for (MovementWindow window : MovementWindow.values()) {
 				loadedBaselines.put(window, guideOrEmpty(store.loadBucket(window)));
 			}
 			// T2: the traded feeds off disk beside them, so a relaunch draws live rows before any request lands -
 			// and, when the switch is off, so the six files simply sit there unread by anything below.
-			final PriceStore.Stamped<Map<Integer, TradedPriceClient.Quote>> latestRead = store.loadTradedLatest();
-			final Map<Integer, TradedPriceClient.Quote> loadedLatest =
+			PriceStore.Stamped<Map<Integer, TradedPriceClient.Quote>> latestRead = store.loadTradedLatest();
+			Map<Integer, TradedPriceClient.Quote> loadedLatest =
 				latestRead == null || latestRead.value() == null ? Collections.emptyMap() : latestRead.value();
-			final long loadedLatestAt = loadedLatest.isEmpty() ? 0L : latestRead.fetchedAtMillis();
-			final Map<MovementWindow, PriceStore.TradedDay> loadedTraded = new EnumMap<>(MovementWindow.class);
-			for (final MovementWindow window : MovementWindow.values())
-			{
-				final PriceStore.TradedDay day = store.loadTradedDay(window);
+			long loadedLatestAt = loadedLatest.isEmpty() ? 0L : latestRead.fetchedAtMillis();
+			Map<MovementWindow, PriceStore.TradedDay> loadedTraded = new EnumMap<>(MovementWindow.class);
+			for (MovementWindow window : MovementWindow.values()) {
+				PriceStore.TradedDay day = store.loadTradedDay(window);
 				loadedTraded.put(window, day == null ? PriceStore.TradedDay.EMPTY : day);
 			}
 			// 1.2.0, L1: the last closed hour and the day before yesterday, as the last session left them.
-			final PriceStore.TradedHour loadedHour = store.loadTradedHour();
-			final PriceStore.TradedDay loadedD2 = store.loadTradedD2();
-			synchronized (lock)
-			{
-				if (stopped)
-				{
-					return;
-				}
-				if (!loadedMapping.isEmpty() && (mapping.isEmpty() || loadedMappingAt > mappingAtMillis))
-				{
+			PriceStore.TradedHour loadedHour = store.loadTradedHour();
+			PriceStore.TradedDay loadedD2 = store.loadTradedD2();
+			synchronized (lock) {
+				if (stopped) { return; }
+				if (!loadedMapping.isEmpty() && (mapping.isEmpty() || loadedMappingAt > mappingAtMillis)) {
 					adoptMappingLocked(loadedMapping, loadedMappingAt);
 				}
-				if (!loadedIndex.isEmpty() && (index.isEmpty() || loadedIndexAt > indexAtMillis))
-				{
+				if (!loadedIndex.isEmpty() && (index.isEmpty() || loadedIndexAt > indexAtMillis)) {
 					// Kept by the one rule (contract 1.1.2, T2): an index an older build capped at 400 lines loads
 					// whole and is pruned here, and the next write stores it pruned.
 					index = RevisionRef.pruned(loadedIndex);
 					indexAtMillis = loadedIndexAt;
 				}
-				for (final Map.Entry<MovementWindow, PriceMap> entry : loadedBaselines.entrySet())
-				{
-					final PriceMap loaded = entry.getValue();
-					if (loaded.fetchedAtMillis() > baselines.get(entry.getKey()).fetchedAtMillis())
-					{
+				for (Map.Entry<MovementWindow, PriceMap> entry : loadedBaselines.entrySet()) {
+					PriceMap loaded = entry.getValue();
+					if (loaded.fetchedAtMillis() > baselines.get(entry.getKey()).fetchedAtMillis()) {
 						baselines.put(entry.getKey(), loaded);
 						rememberTimeLocked(loaded.revId(), loaded.bucketSeconds());
 					}
 				}
-				if (!loadedLatest.isEmpty() && loadedLatestAt > latestAtMillis)
-				{
+				if (!loadedLatest.isEmpty() && loadedLatestAt > latestAtMillis) {
 					latest = loadedLatest;
 					latestAtMillis = loadedLatestAt;
 				}
-				for (final Map.Entry<MovementWindow, PriceStore.TradedDay> entry : loadedTraded.entrySet())
-				{
-					final PriceStore.TradedDay loaded = entry.getValue();
-					if (!loaded.isEmpty() && loaded.fetchedAtMillis() > tradedDays.get(entry.getKey()).fetchedAtMillis())
-					{
+				for (Map.Entry<MovementWindow, PriceStore.TradedDay> entry : loadedTraded.entrySet()) {
+					PriceStore.TradedDay loaded = entry.getValue();
+					if (!loaded.isEmpty() && loaded.fetchedAtMillis() > tradedDays.get(entry.getKey()).fetchedAtMillis()) {
 						tradedDays.put(entry.getKey(), loaded);
 					}
 				}
-				if (loadedHour != null && !loadedHour.isEmpty() && loadedHour.startSeconds() > hour.startSeconds())
-				{
+				if (loadedHour != null && !loadedHour.isEmpty() && loadedHour.startSeconds() > hour.startSeconds()) {
 					hour = loadedHour;
 				}
-				if (loadedD2 != null && !loadedD2.isEmpty() && (d2.isEmpty() || loadedD2.day().isAfter(d2.day())))
-				{
+				if (loadedD2 != null && !loadedD2.isEmpty() && (d2.isEmpty() || loadedD2.day().isAfter(d2.day()))) {
 					d2 = loadedD2;
 				}
 			}
@@ -2680,13 +2379,11 @@ public class PriceService
 	 * drops itself, and clears the listeners. Never blocks (C22). Queued store writes still run; see
 	 * {@link #flush()}.
 	 */
-	public void stop()
-	{
-		final ScheduledFuture<?> old;
-		final List<ScheduledFuture<?>> pending;
-		final TradedPriceClient tradedClient;
-		synchronized (lock)
-		{
+	public void stop() {
+		ScheduledFuture<?> old;
+		List<ScheduledFuture<?>> pending;
+		TradedPriceClient tradedClient;
+		synchronized (lock) {
 			stopped = true;
 			visible = false;
 			old = tickTimer;
@@ -2699,13 +2396,11 @@ public class PriceService
 			carriedReader = null;
 		}
 		cancel(old);
-		for (final ScheduledFuture<?> timer : pending)
-		{
+		for (ScheduledFuture<?> timer : pending) {
 			cancel(timer);
 		}
 		wiki.cancelInFlight();
-		if (tradedClient != null)
-		{
+		if (tradedClient != null) {
 			tradedClient.cancelInFlight();
 		}
 		listeners.clear();
@@ -2716,15 +2411,10 @@ public class PriceService
 	 * Already complete when nothing is pending. The store has no queue of its own, so this is the record of the
 	 * executor tasks {@link #setBank} and the fetch completions submitted.
 	 */
-	public Future<?> flush()
-	{
-		synchronized (lock)
-		{
+	public Future<?> flush() {
+		synchronized (lock) {
 			pendingWrites.removeIf(CompletableFuture::isDone);
-			if (pendingWrites.isEmpty())
-			{
-				return CompletableFuture.completedFuture(null);
-			}
+			if (pendingWrites.isEmpty()) { return CompletableFuture.completedFuture(null); }
 			return CompletableFuture.allOf(pendingWrites.toArray(new CompletableFuture<?>[0]));
 		}
 	}
@@ -2738,22 +2428,16 @@ public class PriceService
 	 *
 	 * @param profileType {@code RuneScapeProfileType.getCurrent(client).name()}; null reads as ""
 	 */
-	public void setLoggedIn(final boolean loggedIn, final long accountHash, @Nullable final String profileType)
-	{
+	public void setLoggedIn(boolean loggedIn, long accountHash, @Nullable String profileType) {
 		final String profile = profileType == null ? "" : profileType;
-		final long generation;
+		long generation;
 		boolean recordDay = false;
-		synchronized (lock)
-		{
-			if (stopped)
-			{
-				return;
-			}
+		synchronized (lock) {
+			if (stopped) { return; }
 			this.loggedIn = loggedIn;
 			loginHash = loggedIn ? accountHash : 0L;
 			loginProfile = loggedIn ? profile : "";
-			if (!loggedIn || belongsTo(bank, accountHash, profile))
-			{
+			if (!loggedIn || belongsTo(bank, accountHash, profile)) {
 				generation = 0L;
 				// Review finding H3: a re-login of the account whose bank is held reloads nothing and recomputed
 				// nothing, so a login on a day with no reading yet - the next morning, the sidebar on another plugin,
@@ -2761,64 +2445,48 @@ public class PriceService
 				// player logged in (plan 7.5 item 1). One computation, only then.
 				recordDay = loggedIn && bankPersist && BankSnapshot.isAccount(accountHash)
 					&& !hasBankHistoryTodayLocked(accountHash, profile);
-			}
-			else
-			{
+			} else {
 				generation = ++loginGeneration;
 			}
 		}
-		if (generation == 0L)
-		{
+		if (generation == 0L) {
 			publishStatusOnly(null);
-			if (recordDay)
-			{
+			if (recordDay) {
 				scheduleRecompute();
 			}
 			return;
 		}
-		execute(() ->
-		{
-			final BankSnapshot loadedRaw = store.loadBank(accountHash, profile);
-			final BankSnapshot loaded = loadedRaw == null ? BankSnapshot.EMPTY : loadedRaw;
+		execute(() -> {
+			BankSnapshot loadedRaw = store.loadBank(accountHash, profile);
+			BankSnapshot loaded = loadedRaw == null ? BankSnapshot.EMPTY : loadedRaw;
 			BankSnapshot pouchKept = null;
-			synchronized (lock)
-			{
-				if (generation != loginGeneration)
-				{
+			synchronized (lock) {
+				if (generation != loginGeneration) {
 					// A later login superseded this load; its own load is on the way.
 					return;
 				}
 				// Release 1.2.4: a bank made of the pouch alone never beats a real file, only lends it the newer pouch.
-				final boolean heldPouchOnly = belongsTo(bank, accountHash, profile) && pouchOnly(bank)
+				boolean heldPouchOnly = belongsTo(bank, accountHash, profile) && pouchOnly(bank)
 					&& loaded.capturedAtMillis > 0L && !pouchOnly(loaded);
-				if (!heldPouchOnly && belongsTo(bank, accountHash, profile) && bank.capturedAtMillis >= loaded.capturedAtMillis)
-				{
+				if (!heldPouchOnly && belongsTo(bank, accountHash, profile) && bank.capturedAtMillis >= loaded.capturedAtMillis) {
 					// setBank delivered this account's bank (from the container replay) while the disk was read.
-					if (loaded.pouchAtMillis <= bank.pouchAtMillis || !bankPersist)
-					{
-						return;
-					}
+					if (loaded.pouchAtMillis <= bank.pouchAtMillis || !bankPersist) { return; }
 					// Release 1.2.4: the replay knew nothing of the bond pouch the file carries; keep the newer read.
 					pouchKept = bank.withPouch(loaded.pouchTradeable, loaded.pouchUntradeable, loaded.pouchAtMillis);
 					bank = pouchKept;
 					savedBank = pouchKept;
-				}
-				else if (heldPouchOnly && bank.pouchAtMillis > loaded.pouchAtMillis)
-				{
+				} else if (heldPouchOnly && bank.pouchAtMillis > loaded.pouchAtMillis) {
 					pouchKept = loaded.withPouch(bank.pouchTradeable, bank.pouchUntradeable, bank.pouchAtMillis);
 					bank = pouchKept;
 					bankPersist = true;
 					savedBank = pouchKept;
-				}
-				else
-				{
+				} else {
 					bank = loaded;
 					bankPersist = !pouchOnly(loaded);
 				}
 			}
-			if (pouchKept != null)
-			{
-				final BankSnapshot toSave = pouchKept;
+			if (pouchKept != null) {
+				BankSnapshot toSave = pouchKept;
 				submitWrite("saving the bank", () -> store.saveBank(toSave));
 				scheduleRecompute();
 				return;
@@ -2844,10 +2512,7 @@ public class PriceService
 	 * risk on a crash; only a repeat of what is already on disk is dropped, and it keeps that file's earlier
 	 * capture stamp.
 	 */
-	public void setBank(@Nullable final BankSnapshot snapshot)
-	{
-		setBank(snapshot, true);
-	}
+	public void setBank(@Nullable BankSnapshot snapshot) { setBank(snapshot, true); }
 
 	/**
 	 * The bank the sidebar is drawing, or null when nothing has ever been captured or loaded (addendum Y, line Y2):
@@ -2864,10 +2529,8 @@ public class PriceService
 	 * snapshot is handed out by reference and must not be mutated; {@link BankSnapshot#withCarried} makes the copy.
 	 */
 	@Nullable
-	public BankSnapshot bank()
-	{
-		synchronized (lock)
-		{
+	public BankSnapshot bank() {
+		synchronized (lock) {
 			return bank == null || bank.capturedAtMillis <= 0L ? null : bank;
 		}
 	}
@@ -2888,10 +2551,8 @@ public class PriceService
 	 *
 	 * @param reader the hook; null unregisters it, which is what {@code shutDown} does
 	 */
-	public void setCarriedReader(@Nullable final Runnable reader)
-	{
-		synchronized (lock)
-		{
+	public void setCarriedReader(@Nullable Runnable reader) {
+		synchronized (lock) {
 			carriedReader = reader;
 		}
 	}
@@ -2911,26 +2572,17 @@ public class PriceService
 	 * @param persist whether the snapshot is written to disk; false is the synthetic, session-only path, and no
 	 *                computation over such a bank is ever a bank-history reading (addendum AU, plan 7.1 item 6)
 	 */
-	public void setBank(@Nullable final BankSnapshot incoming, final boolean persist)
-	{
+	public void setBank(@Nullable BankSnapshot incoming, boolean persist) {
 		setBank(incoming, persist, true);
 	}
 
 	/** @param keepPouch whether a newer pouch read the held bank carries replaces this one's older stamp ({@link #setPouch} says no) */
-	private void setBank(@Nullable final BankSnapshot incoming, final boolean persist, final boolean keepPouch)
-	{
-		if (incoming == null)
-		{
-			return;
-		}
-		final BankSnapshot snapshot;
-		final boolean save;
-		synchronized (lock)
-		{
-			if (stopped)
-			{
-				return;
-			}
+	private void setBank(@Nullable BankSnapshot incoming, boolean persist, boolean keepPouch) {
+		if (incoming == null) { return; }
+		BankSnapshot snapshot;
+		boolean save;
+		synchronized (lock) {
+			if (stopped) { return; }
 			// Release 1.2.4: the bond pouch is read apart from the bank (only while "Your Bonds" is open), so a bank read
 			// that knows nothing of it, or holds an older read of it, keeps the newer pouch the held bank of the same
 			// account carries.
@@ -2942,7 +2594,7 @@ public class PriceService
 			// re-stamp - a NEW snapshot that keeps the held one's own item list (withCarried shares it), capture stamp
 			// and owner - stays made-up: never saved, never a reading. The same snapshot handed in again with
 			// persist true is still a real capture (B021: the refusal is per call, not sticky).
-			final boolean restamp = !bankPersist && bank != null && snapshot != bank && snapshot.items == bank.items
+			boolean restamp = !bankPersist && bank != null && snapshot != bank && snapshot.items == bank.items
 				&& bank.capturedAtMillis > 0L && snapshot.capturedAtMillis == bank.capturedAtMillis
 				&& snapshot.accountHash == bank.accountHash && Objects.equals(snapshot.profileType, bank.profileType)
 				&& !pouchOnly(snapshot);
@@ -2952,13 +2604,11 @@ public class PriceService
 			bankPersist = real && !pouchOnly(snapshot);
 			save = real && snapshot != BankSnapshot.EMPTY && snapshot.capturedAtMillis > 0L
 				&& !snapshot.sameContentAs(savedBank);
-			if (save)
-			{
+			if (save) {
 				savedBank = snapshot;
 			}
 		}
-		if (save)
-		{
+		if (save) {
 			submitWrite("saving the bank", () -> store.saveBank(snapshot));
 		}
 		scheduleRecompute();
@@ -2973,20 +2623,14 @@ public class PriceService
 	 * @param accountHash the account the screen belongs to - a real one, checked by the caller
 	 * @param profile     the RuneScape profile that goes with it
 	 */
-	public void setPouch(final long accountHash, final String profile, final int tradeable, final int untradeable,
-		final long atMillis)
-	{
-		final BankSnapshot next;
-		synchronized (lock)
-		{
-			if (stopped || !BankSnapshot.isAccount(accountHash))
-			{
-				return;
-			}
-			final boolean own = belongsTo(bank, accountHash, profile);
+	public void setPouch(long accountHash, String profile, int tradeable, int untradeable,
+		long atMillis) {
+		BankSnapshot next;
+		synchronized (lock) {
+			if (stopped || !BankSnapshot.isAccount(accountHash)) { return; }
+			boolean own = belongsTo(bank, accountHash, profile);
 			if (own ? bank.pouchAtMillis > 0L && bank.pouchTradeable == tradeable && bank.pouchUntradeable == untradeable
-				: tradeable <= 0 && untradeable <= 0)
-			{
+				: tradeable <= 0 && untradeable <= 0) {
 				return;
 			}
 			next = (own ? bank : new BankSnapshot(new ArrayList<BankItem>(), atMillis, accountHash, profile))
@@ -2996,8 +2640,7 @@ public class PriceService
 	}
 
 	/** A snapshot {@link #setPouch} made with no bank held: no stacks, no coins, no carried read - only the pouch. */
-	private static boolean pouchOnly(final BankSnapshot snapshot)
-	{
+	private static boolean pouchOnly(BankSnapshot snapshot) {
 		return snapshot != BankSnapshot.EMPTY && snapshot.isEmpty() && snapshot.currencyGp == 0L
 			&& snapshot.carriedAtMillis == 0L && snapshot.pouchAtMillis > 0L;
 	}
@@ -3010,24 +2653,18 @@ public class PriceService
 	 * been read yet). An equal filter is a no-op (the plugin forwards every ConfigChanged, including the ones
 	 * the panel itself caused).
 	 */
-	public void setFilter(@Nullable final RowFilter newFilter)
-	{
-		final RowFilter next = newFilter == null ? RowFilter.DEFAULT : newFilter;
-		final long now = clockMillis.getAsLong();
-		final boolean reconcile;
-		synchronized (lock)
-		{
-			if (stopped || next.equals(filter))
-			{
-				return;
-			}
-			final boolean windowChanged = next.window() != filter.window();
+	public void setFilter(@Nullable RowFilter newFilter) {
+		RowFilter next = newFilter == null ? RowFilter.DEFAULT : newFilter;
+		long now = clockMillis.getAsLong();
+		boolean reconcile;
+		synchronized (lock) {
+			if (stopped || next.equals(filter)) { return; }
+			boolean windowChanged = next.window() != filter.window();
 			filter = next;
 			reconcile = windowChanged && started;
 		}
 		scheduleRecompute();
-		if (reconcile)
-		{
+		if (reconcile) {
 			execute(() -> reconcile(now, "window changed", false));
 		}
 	}
@@ -3051,24 +2688,17 @@ public class PriceService
 	 *
 	 * @param options the switches; null reads as {@link ViewOptions#DEFAULT}
 	 */
-	public void setOptions(@Nullable final ViewOptions options)
-	{
-		final ViewOptions next = options == null ? ViewOptions.DEFAULT : options;
-		final long now = clockMillis.getAsLong();
-		final boolean liveTurnedOn;
-		synchronized (lock)
-		{
-			if (stopped || next.equals(this.options))
-			{
-				return;
-			}
+	public void setOptions(@Nullable ViewOptions options) {
+		ViewOptions next = options == null ? ViewOptions.DEFAULT : options;
+		long now = clockMillis.getAsLong();
+		boolean liveTurnedOn;
+		synchronized (lock) {
+			if (stopped || next.equals(this.options)) { return; }
 			liveTurnedOn = next.livePrices() && !this.options.livePrices();
 			this.options = next;
 		}
-		if (liveTurnedOn)
-		{
-			execute(() ->
-			{
+		if (liveTurnedOn) {
+			execute(() -> {
 				requestLatestIfLive(now, "live prices switched on");
 				reconcileTraded(now, "live prices switched on", false);
 			});
@@ -3080,10 +2710,8 @@ public class PriceService
 	 * The switches as they stand now - what the NEXT computation will use. {@link Status#options()} is the other
 	 * question: what the figures a reader is looking at were computed with, which is this one publish later.
 	 */
-	public ViewOptions options()
-	{
-		synchronized (lock)
-		{
+	public ViewOptions options() {
+		synchronized (lock) {
 			return options;
 		}
 	}
@@ -3106,37 +2734,28 @@ public class PriceService
 	 * The tick body swallows its own exceptions because an exception out of a periodic task cancels it for
 	 * good ({@code ScheduledExecutorService} contract) and RuneLite's wrapper only logs.
 	 */
-	public void setVisible(final boolean visible)
-	{
-		final ScheduledFuture<?> old;
-		synchronized (lock)
-		{
-			if (stopped || this.visible == visible)
-			{
-				return;
-			}
+	public void setVisible(boolean visible) {
+		ScheduledFuture<?> old;
+		synchronized (lock) {
+			if (stopped || this.visible == visible) { return; }
 			this.visible = visible;
 			old = tickTimer;
 			tickTimer = null;
 		}
 		cancel(old);
-		if (!visible)
-		{
+		if (!visible) {
 			log.debug("bank-portfolio-tracker: panel hidden, timer cancelled");
 			return;
 		}
-		final ScheduledFuture<?> timer = schedule("the tick", this::onTick, 0L, TICK_MS);
-		final boolean keep;
-		synchronized (lock)
-		{
+		ScheduledFuture<?> timer = schedule("the tick", this::onTick, 0L, TICK_MS);
+		boolean keep;
+		synchronized (lock) {
 			keep = this.visible && !stopped;
-			if (keep)
-			{
+			if (keep) {
 				tickTimer = timer;
 			}
 		}
-		if (!keep)
-		{
+		if (!keep) {
 			cancel(timer);
 			return;
 		}
@@ -3149,10 +2768,7 @@ public class PriceService
 	 * nothing but the prices refreshes - the gear menu's "Refresh prices now", and the Refresh link while the bank
 	 * is closed.
 	 */
-	public void refreshNow()
-	{
-		refreshNow(false);
-	}
+	public void refreshNow() { refreshNow(false); }
 
 	/**
 	 * The Refresh button and the bridge's {@code refresh} verb (L10: "index + R0 + current window, 30 s
@@ -3193,39 +2809,29 @@ public class PriceService
 	 * @param quietCooldown true when the caller has just refreshed the items itself, so a cooldown refusal of the
 	 *                      prices says nothing; false for a press that refreshes the prices alone, which says it
 	 */
-	public void refreshNow(final boolean quietCooldown)
-	{
-		final long now = clockMillis.getAsLong();
-		final long secondsAgo;
-		final long remainingMs;
-		final boolean refresh;
-		final boolean riding;
-		final Runnable carried;
-		synchronized (lock)
-		{
-			if (stopped)
-			{
-				return;
-			}
+	public void refreshNow(boolean quietCooldown) {
+		long now = clockMillis.getAsLong();
+		long secondsAgo;
+		long remainingMs;
+		boolean refresh;
+		boolean riding;
+		Runnable carried;
+		synchronized (lock) {
+			if (stopped) { return; }
 			carried = carriedReader;
 			final long since = now - lastManualRefreshMillis;
-			if (manualRefreshed && since >= 0L && since < MANUAL_COOLDOWN_MS)
-			{
+			if (manualRefreshed && since >= 0L && since < MANUAL_COOLDOWN_MS) {
 				secondsAgo = since / 1000L;
 				remainingMs = Math.max(1L, MANUAL_COOLDOWN_MS - since);
 				refresh = false;
 				riding = false;
-			}
-			else if (indexInFlight)
-			{
+			} else if (indexInFlight) {
 				manualPending = true;
 				secondsAgo = 0L;
 				remainingMs = 0L;
 				refresh = false;
 				riding = true;
-			}
-			else
-			{
+			} else {
 				manualRefreshed = true;
 				lastManualRefreshMillis = now;
 				secondsAgo = 0L;
@@ -3239,19 +2845,14 @@ public class PriceService
 		// even when the cooldown refuses the fetch below: the user pressed the button, and what they are carrying
 		// has no cooldown. The hook is the plugin's, so one that threw would abandon the whole refresh; it is
 		// logged and the refresh goes on without it.
-		if (carried != null)
-		{
-			try
-			{
+		if (carried != null) {
+			try {
 				carried.run();
-			}
-			catch (final RuntimeException e)
-			{
+			} catch (RuntimeException e) {
 				log.debug("bank-portfolio-tracker: the carried-container read failed on a manual refresh", e);
 			}
 		}
-		if (riding)
-		{
+		if (riding) {
 			// Everything a manual refresh does EXCEPT the index, which is already on its way with the intent
 			// attached: the mapping is fetched on its own schedule and the rows are re-read either way.
 			log.debug("bank-portfolio-tracker: manual refresh rides on the index request already in flight");
@@ -3259,10 +2860,8 @@ public class PriceService
 			scheduleRecompute();
 			return;
 		}
-		if (!refresh)
-		{
-			if (quietCooldown)
-			{
+		if (!refresh) {
+			if (quietCooldown) {
 				// AS8: this same click has just re-read the items, so something DID refresh - no "wait" line, and
 				// with no line there is nothing for a cooldown clear to take down.
 				log.debug("bank-portfolio-tracker: manual refresh refused quietly (the items were re-read), the last "
@@ -3279,10 +2878,8 @@ public class PriceService
 		// T2: "on every accepted Refresh". The window buckets are offered again too - since addendum U a bucket is
 		// asked for once per LIVE day per window (never the guide's anchor day, which is U1's whole point), and
 		// Refresh is the user's one lever after a day's fetch failed or U2's fallback stood in for it.
-		execute(() ->
-		{
-			synchronized (lock)
-			{
+		execute(() -> {
+			synchronized (lock) {
 				tradedAsked.clear();
 			}
 			startLatest(now, "manual refresh");
@@ -3300,12 +2897,9 @@ public class PriceService
 	 * problem underneath ("No 1d history yet", "Wiki history down - no movement") comes back rather than
 	 * being wiped.
 	 */
-	private void scheduleCooldownClear(final long delayMs)
-	{
-		armOneShot(OneShot.COOLDOWN_CLEAR, delayMs, "the cooldown clear", () ->
-		{
-			if (!stopped)
-			{
+	private void scheduleCooldownClear(long delayMs) {
+		armOneShot(OneShot.COOLDOWN_CLEAR, delayMs, "the cooldown clear", () -> {
+			if (!stopped) {
 				publishStatusOnly(null);
 			}
 		});
@@ -3327,29 +2921,23 @@ public class PriceService
 	 * @param body    what to run; it must check {@code stopped} for itself, since a timer already running cannot
 	 *                be cancelled
 	 */
-	private void armOneShot(final OneShot slot, final long delayMs, final String what, final Runnable body)
-	{
-		final ScheduledFuture<?> timer;
-		try
-		{
+	private void armOneShot(OneShot slot, long delayMs, String what, Runnable body) {
+		ScheduledFuture<?> timer;
+		try {
 			timer = executor.schedule(body, delayMs, TimeUnit.MILLISECONDS);
-		}
-		catch (final RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			// RejectedExecutionException: the client is shutting its executor down.
 			log.debug("bank-portfolio-tracker: could not schedule {}", what, e);
 			return;
 		}
-		final ScheduledFuture<?> old;
-		final boolean keep;
-		synchronized (lock)
-		{
+		ScheduledFuture<?> old;
+		boolean keep;
+		synchronized (lock) {
 			keep = !stopped;
 			old = keep ? oneShots.put(slot, timer) : oneShots.remove(slot);
 		}
 		cancel(old);
-		if (!keep)
-		{
+		if (!keep) {
 			cancel(timer);
 		}
 	}
@@ -3364,34 +2952,25 @@ public class PriceService
 	 * re-identifies the now time. "Older than six hours" includes the mark a computation leaves when RuneLite is
 	 * AHEAD of the index ({@link #indexStaleLocked}, contract 1.1.2).
 	 */
-	private void onTick()
-	{
-		final long now = clockMillis.getAsLong();
-		final boolean fetchIndex;
-		final boolean fetchMapping;
-		final boolean fetchLatest;
-		final long latestAt;
-		synchronized (lock)
-		{
-			if (stopped || !visible)
-			{
-				return;
-			}
+	private void onTick() {
+		long now = clockMillis.getAsLong();
+		boolean fetchIndex;
+		boolean fetchMapping;
+		boolean fetchLatest;
+		long latestAt;
+		synchronized (lock) {
+			if (stopped || !visible) { return; }
 			fetchIndex = !indexInFlight && indexStaleLocked(now);
 			fetchMapping = !mappingInFlight && mappingStaleLocked(now);
 			fetchLatest = latestDueLocked(now);
 			latestAt = latestAtMillis;
 		}
-		if (fetchIndex)
-		{
+		if (fetchIndex) {
 			startIndex(now, "tick", false);
-		}
-		else
-		{
+		} else {
 			reconcile(now, "tick", false);
 		}
-		if (fetchMapping)
-		{
+		if (fetchMapping) {
 			startMapping(now, "tick");
 		}
 		// T2 fetched /latest "on the 30-minute tick" unconditionally while the switch is on, because it is the only
@@ -3399,12 +2978,9 @@ public class PriceService
 		// run still does - a snapshot the previous run fetched is TICK_MS old by now - but this also runs at once on
 		// every activation, and there a snapshot younger than LATEST_MIN_AGE_MS is left alone (addendum AS, decision
 		// 3). startLatest keeps its own rules either way: the switch, the client, one request in flight.
-		if (fetchLatest)
-		{
+		if (fetchLatest) {
 			startLatest(now, "tick");
-		}
-		else
-		{
+		} else {
 			log.debug("bank-portfolio-tracker: traded /latest left alone (tick): the snapshot in hand is {} s old,"
 				+ " under the {} s floor", (now - latestAt) / 1000L, LATEST_MIN_AGE_MS / 1000L);
 			// The one other thing that fetch's landing did (finishLatest): offer every window's traded bucket, here
@@ -3433,20 +3009,13 @@ public class PriceService
 	 *
 	 * @param manual a manual refresh: the reconcile that follows may fetch bodies even while hidden
 	 */
-	private void startIndex(final long now, final String reason, final boolean manual)
-	{
-		final boolean paging;
-		final long reachSeconds;
-		synchronized (lock)
-		{
-			if (stopped)
-			{
-				return;
-			}
-			if (indexInFlight)
-			{
-				if (manual)
-				{
+	private void startIndex(long now, String reason, boolean manual) {
+		boolean paging;
+		long reachSeconds;
+		synchronized (lock) {
+			if (stopped) { return; }
+			if (indexInFlight) {
+				if (manual) {
 					// Nothing new goes out, so the manual intent rides on the request already in flight (B011).
 					manualPending = true;
 				}
@@ -3479,20 +3048,13 @@ public class PriceService
 	 * @param finish the outcome handler, run on the executor - exactly one of its two arguments is meaningful
 	 * @param what   the client method's name, for the "answered null" message
 	 */
-	private <T> void start(final Supplier<CompletableFuture<T>> call, final BiConsumer<T, Throwable> finish,
-		final String what)
-	{
+	private <T> void start(Supplier<CompletableFuture<T>> call, BiConsumer<T, Throwable> finish,
+		String what) {
 		CompletableFuture<T> future;
-		try
-		{
+		try {
 			future = call.get();
-		}
-		catch (final Throwable e)
-		{
-			future = failed(e);
-		}
-		if (future == null)
-		{
+		} catch (Throwable e) { future = failed(e); }
+		if (future == null) {
 			future = failed(new IllegalStateException(what + " answered null"));
 		}
 		future.whenComplete((value, error) -> execute(() -> finish.accept(value, error)));
@@ -3518,23 +3080,17 @@ public class PriceService
 	 *
 	 * @param paging whether this was the paging run of {@link #startIndex}; its success is remembered for the session
 	 */
-	private void finishIndex(final long fetchedAt, final boolean manual, final boolean paging,
-		@Nullable final List<RevisionRef> list, @Nullable final Throwable error)
-	{
-		final boolean ok = error == null && list != null && !list.isEmpty();
-		final List<RevisionRef> adopted;
-		final boolean manualNow;
-		synchronized (lock)
-		{
+	private void finishIndex(long fetchedAt, boolean manual, boolean paging,
+		@Nullable List<RevisionRef> list, @Nullable Throwable error) {
+		boolean ok = error == null && list != null && !list.isEmpty();
+		List<RevisionRef> adopted;
+		boolean manualNow;
+		synchronized (lock) {
 			indexInFlight = false;
-			if (stopped)
-			{
-				return;
-			}
+			if (stopped) { return; }
 			manualNow = manual || manualPending;
 			manualPending = false;
-			if (ok)
-			{
+			if (ok) {
 				adopted = mergedIndex(index, list);
 				index = adopted;
 				indexAtMillis = fetchedAt;
@@ -3542,20 +3098,15 @@ public class PriceService
 				indexMarkedStale = false;
 				// A run a failed later page cut short has not paged the index back: the next stale refresh tries again.
 				indexPaged |= paging && !(list instanceof GuidePriceClient.CutShortIndex);
-			}
-			else
-			{
+			} else {
 				adopted = null;
 				historyFailed = true;
 			}
 		}
-		if (ok)
-		{
+		if (ok) {
 			log.debug("bank-portfolio-tracker: the revision index holds {} revisions, newest {}", adopted.size(), adopted.get(0));
 			submitWrite("saving " + PriceStore.REVINDEX_FILE, () -> store.saveRevisionIndex(adopted, fetchedAt));
-		}
-		else
-		{
+		} else {
 			log.debug("bank-portfolio-tracker: the revision index failed, keeping the stored one: {}", describe(error));
 			fetchFailed("revision-index", "revision index", error);
 		}
@@ -3578,39 +3129,29 @@ public class PriceService
 	 *
 	 * @param manual true on the manual-refresh chain (a fetch is allowed even while hidden)
 	 */
-	private void reconcile(final long now, final String reason, final boolean manual)
-	{
-		final Set<Long> want = new LinkedHashSet<>();
-		final EnumSet<MovementWindow> served = EnumSet.noneOf(MovementWindow.class);
-		final Map<MovementWindow, PriceMap> adopted = new EnumMap<>(MovementWindow.class);
-		final boolean fetch;
+	private void reconcile(long now, String reason, boolean manual) {
+		Set<Long> want = new LinkedHashSet<>();
+		EnumSet<MovementWindow> served = EnumSet.noneOf(MovementWindow.class);
+		Map<MovementWindow, PriceMap> adopted = new EnumMap<>(MovementWindow.class);
+		boolean fetch;
 		boolean r0Wanted = false;
 		boolean r0Adopted = false;
 		LocalDate reachShort = null;
 		String reachShortWindows = null;
-		synchronized (lock)
-		{
-			if (stopped || index.isEmpty())
-			{
-				return;
-			}
-			if (tablesInFlight)
-			{
+		synchronized (lock) {
+			if (stopped || index.isEmpty()) { return; }
+			if (tablesInFlight) {
 				log.debug("bank-portfolio-tracker: reconcile ({}) deferred: a body fetch is in flight", reason);
 				return;
 			}
 
-			final RevisionRef newest = newestUsableLocked();
-			if (newest != null && r0.revId() != newest.revId())
-			{
-				final GuideSnapshot table = tablesByRev.get(newest.revId());
-				if (table != null)
-				{
+			RevisionRef newest = newestUsableLocked();
+			if (newest != null && r0.revId() != newest.revId()) {
+				GuideSnapshot table = tablesByRev.get(newest.revId());
+				if (table != null) {
 					adoptR0Locked(table);
 					r0Adopted = true;
-				}
-				else
-				{
+				} else {
 					want.add(newest.revId());
 					r0Wanted = true;
 				}
@@ -3618,35 +3159,27 @@ public class PriceService
 
 			noHistory.clear();
 			exhausted.clear();
-			for (final MovementWindow window : MovementWindow.values())
-			{
-				final Resolution resolution = resolveLocked(window);
-				if (resolution.noHistory)
-				{
+			for (MovementWindow window : MovementWindow.values()) {
+				Resolution resolution = resolveLocked(window);
+				if (resolution.noHistory) {
 					noHistory.add(window);
 					continue;
 				}
-				if (resolution.exhausted)
-				{
+				if (resolution.exhausted) {
 					exhausted.add(window);
 					continue;
 				}
-				if (resolution.accept != null && baselines.get(window).revId() != resolution.accept.revId())
-				{
-					final GuideSnapshot table = tablesByRev.get(resolution.accept.revId());
-					if (table != null)
-					{
+				if (resolution.accept != null && baselines.get(window).revId() != resolution.accept.revId()) {
+					GuideSnapshot table = tablesByRev.get(resolution.accept.revId());
+					if (table != null) {
 						adopted.put(window, adoptLocked(window, table));
-					}
-					else
-					{
+					} else {
 						// Its day is known (from a baseline file) but its bytes are not in memory.
 						want.add(resolution.accept.revId());
 						served.add(window);
 					}
 				}
-				if (resolution.fetch != null)
-				{
+				if (resolution.fetch != null) {
 					want.add(resolution.fetch.revId());
 					served.add(window);
 				}
@@ -3656,40 +3189,32 @@ public class PriceService
 			// is ALSO what a short index produces - a paging run cut at its call limit, or one still to run. Say how
 			// far the index reaches, once per session, at a level the user's own client.log carries, so the two
 			// cannot be confused in a bug report.
-			if (!noHistory.isEmpty() && !indexReachLogged)
-			{
+			if (!noHistory.isEmpty() && !indexReachLogged) {
 				indexReachLogged = true;
 				reachShort = index.get(index.size() - 1).editDay();
 				reachShortWindows = noHistory.toString();
 			}
 			fetch = !want.isEmpty() && (visible || manual);
-			if (fetch)
-			{
+			if (fetch) {
 				tablesInFlight = true;
 			}
 		}
-		if (reachShort != null)
-		{
+		if (reachShort != null) {
 			log.info("bank-portfolio-tracker: the revision index reaches back to {} and holds no table old enough for {}"
 				+ " - those windows read \"no history\"", reachShort, reachShortWindows);
 		}
-		for (final Map.Entry<MovementWindow, PriceMap> entry : adopted.entrySet())
-		{
+		for (Map.Entry<MovementWindow, PriceMap> entry : adopted.entrySet()) {
 			log.debug("bank-portfolio-tracker: {} baseline is now revision {} of {} ({} ids) ({})",
 				entry.getKey().name(), entry.getValue().revId(), entry.getValue().dataDay(), entry.getValue().size(), reason);
 			submitWrite("saving the " + entry.getKey().name() + " baseline",
 				() -> store.saveBucket(entry.getKey(), entry.getValue()));
 		}
-		if (r0Adopted || !adopted.isEmpty())
-		{
+		if (r0Adopted || !adopted.isEmpty()) {
 			scheduleRecompute();
 		}
-		if (fetch)
-		{
+		if (fetch) {
 			startTables(want, served, r0Wanted, now, reason, manual);
-		}
-		else if (!want.isEmpty())
-		{
+		} else if (!want.isEmpty()) {
 			log.debug("bank-portfolio-tracker: {} body fetch(es) deferred while hidden ({})", want.size(), reason);
 		}
 		// The traded buckets are offered here too. Since addendum U they owe nothing to the baselines above - their
@@ -3721,44 +3246,26 @@ public class PriceService
 	 * picks again with the time it now knows - which is how a body read off the wiki can never stand behind a
 	 * window it is too new for.
 	 */
-	private Resolution resolveLocked(final MovementWindow window)
-	{
-		if (nowSeconds <= 0L)
-		{
-			return Resolution.NONE;
-		}
-		final long target = window.targetSeconds(nowSeconds);
-		final RevisionRef first = RevisionRef.pickThen(index, target, knownTimes, 0L);
-		if (first == null)
-		{
-			return Resolution.NO_HISTORY;
-		}
-		if (notOlderThanMatchedLocked(first))
-		{
+	private Resolution resolveLocked(MovementWindow window) {
+		if (nowSeconds <= 0L) { return Resolution.NONE; }
+		long target = window.targetSeconds(nowSeconds);
+		RevisionRef first = RevisionRef.pickThen(index, target, knownTimes, 0L);
+		if (first == null) { return Resolution.NO_HISTORY; }
+		if (notOlderThanMatchedLocked(first)) {
 			log.debug("bank-portfolio-tracker: {} would have read revision {}, which is not older than the one RuneLite"
 				+ " matches ({}) - no baseline", window.name(), first.revId(), matchedRevId);
 			return Resolution.NO_HISTORY;
 		}
-		if (!knownTimes.containsKey(first.revId()))
-		{
-			return Resolution.fetch(first);
-		}
-		if (knownTimes.get(first.revId()) != null)
-		{
-			return Resolution.accept(first);
-		}
-		final RevisionRef second = RevisionRef.pickThen(index, target, knownTimes, first.revId());
+		if (!knownTimes.containsKey(first.revId())) { return Resolution.fetch(first); }
+		if (knownTimes.get(first.revId()) != null) { return Resolution.accept(first); }
+		RevisionRef second = RevisionRef.pickThen(index, target, knownTimes, first.revId());
 		if (second == null || notOlderThanMatchedLocked(second)
-			|| first.timeIn(knownTimes) - second.timeIn(knownTimes) > RevisionRef.DAY_SECONDS)
-		{
+			|| first.timeIn(knownTimes) - second.timeIn(knownTimes) > RevisionRef.DAY_SECONDS) {
 			// Nothing else old enough, or only a table more than a day older than the refused one: a "30d" read off
 			// a table two months back would be a number under the wrong label.
 			return Resolution.EXHAUSTED;
 		}
-		if (!knownTimes.containsKey(second.revId()))
-		{
-			return Resolution.fetch(second);
-		}
+		if (!knownTimes.containsKey(second.revId())) { return Resolution.fetch(second); }
 		return knownTimes.get(second.revId()) != null ? Resolution.accept(second) : Resolution.EXHAUSTED;
 	}
 
@@ -3766,20 +3273,11 @@ public class PriceService
 	 * Under the lock. Whether {@code ref} is the revision RuneLite's prices matched in the last computation, or one
 	 * saved after it - a "then" that can never be (contract 1.1.2, T2's guard). False while nothing was matched.
 	 */
-	private boolean notOlderThanMatchedLocked(final RevisionRef ref)
-	{
-		if (matchedRevId == 0L)
-		{
-			return false;
-		}
-		if (ref.revId() == matchedRevId)
-		{
-			return true;
-		}
-		for (final RevisionRef held : index)
-		{
-			if (held != null && held.revId() == matchedRevId)
-			{
+	private boolean notOlderThanMatchedLocked(RevisionRef ref) {
+		if (matchedRevId == 0L) { return false; }
+		if (ref.revId() == matchedRevId) { return true; }
+		for (RevisionRef held : index) {
+			if (held != null && held.revId() == matchedRevId) {
 				return RevisionRef.NEWEST_FIRST.compare(ref, held) < 0;
 			}
 		}
@@ -3792,10 +3290,9 @@ public class PriceService
 	 * before touching any state; a null or throwing client is treated as a failed fetch rather than a stuck
 	 * flag. A status-only publish follows so "No 30d history yet" shows while the request is out.
 	 */
-	private void startTables(final Set<Long> revIds, final EnumSet<MovementWindow> served, final boolean r0Wanted,
-		final long now, final String reason, final boolean manual)
-	{
-		final List<Long> ids = new ArrayList<>(revIds);
+	private void startTables(Set<Long> revIds, EnumSet<MovementWindow> served, boolean r0Wanted,
+		long now, String reason, boolean manual) {
+		List<Long> ids = new ArrayList<>(revIds);
 		log.debug("bank-portfolio-tracker: GET {} guide table(s) in one call {} ({})", ids.size(), ids, reason);
 		start(() -> wiki.fetchTables(ids, now),
 			(tables, error) -> finishTables(ids, served, r0Wanted, now, manual, tables, error), "fetchTables");
@@ -3815,33 +3312,23 @@ public class PriceService
 	 * consecutive failure and stops at the tick, and the retry runs only while the sidebar is visible - the same
 	 * rule every other fetch obeys.
 	 */
-	private void finishTables(final List<Long> requested, final EnumSet<MovementWindow> served, final boolean r0Wanted,
-		final long now, final boolean manual, @Nullable final Map<Long, GuideSnapshot> tables, @Nullable final Throwable error)
-	{
-		final boolean ok = error == null && tables != null && !tables.isEmpty();
+	private void finishTables(List<Long> requested, EnumSet<MovementWindow> served, boolean r0Wanted,
+		long now, boolean manual, @Nullable Map<Long, GuideSnapshot> tables, @Nullable Throwable error) {
+		boolean ok = error == null && tables != null && !tables.isEmpty();
 		int arrived = 0;
-		final long retryIn;
-		synchronized (lock)
-		{
+		long retryIn;
+		synchronized (lock) {
 			tablesInFlight = false;
-			if (stopped)
-			{
-				return;
-			}
+			if (stopped) { return; }
 			retryIn = ok ? 0L : nextRetryDelayLocked();
-			if (ok)
-			{
-				for (final Long revId : requested)
-				{
-					final GuideSnapshot table = tables.get(revId);
-					if (table != null && !table.isEmpty() && table.revId() == revId && table.dataSeconds() > 0L)
-					{
+			if (ok) {
+				for (Long revId : requested) {
+					GuideSnapshot table = tables.get(revId);
+					if (table != null && !table.isEmpty() && table.revId() == revId && table.dataSeconds() > 0L) {
 						tablesByRev.put(revId, table);
 						knownTimes.put(revId, table.dataSeconds());
 						arrived++;
-					}
-					else
-					{
+					} else {
 						log.debug("bank-portfolio-tracker: revision {} came back unusable; it will not be asked for again", revId);
 						knownTimes.put(revId, null);
 					}
@@ -3849,35 +3336,27 @@ public class PriceService
 				historyFailed = false;
 				baselineFailed.removeAll(served);
 				retryDelayMs = 0L;
-			}
-			else
-			{
+			} else {
 				historyFailed = true;
 				baselineFailed.addAll(served);
 			}
 		}
-		if (ok)
-		{
+		if (ok) {
 			log.debug("bank-portfolio-tracker: {} of {} guide table(s) arrived{}", arrived, requested.size(), r0Wanted ? " (R0 among them)" : "");
 			GuideSnapshot newest = null;
-			for (final GuideSnapshot table : tables.values())
-			{
+			for (GuideSnapshot table : tables.values()) {
 				if (table != null && !table.isEmpty() && table.dataDay() != null
-					&& (newest == null || table.dataDay().isAfter(newest.dataDay())))
-				{
+					&& (newest == null || table.dataDay().isAfter(newest.dataDay()))) {
 					newest = table;
 				}
 			}
-			if (newest != null && !guideLoadLogged)
-			{
+			if (newest != null && !guideLoadLogged) {
 				guideLoadLogged = true;
 				log.info("bank-portfolio-tracker: guide prices loaded: {} items for {}", newest.pricesByName().size(),
 					newest.dataDay());
 			}
 			reconcile(now, "guide tables", manual);
-		}
-		else
-		{
+		} else {
 			log.debug("bank-portfolio-tracker: the guide tables failed, keeping the stored baselines: {}; retrying in {} ms",
 				describe(error), retryIn);
 			fetchFailed("guide-table", "guide tables", error);
@@ -3890,8 +3369,7 @@ public class PriceService
 	 * Under the lock. The delay before the next body attempt: {@link #RETRY_MS} doubled once per consecutive
 	 * failure and never past {@link #TICK_MS}, which is the cadence a persistent outage settles onto.
 	 */
-	private long nextRetryDelayLocked()
-	{
+	private long nextRetryDelayLocked() {
 		final long previous = retryDelayMs;
 		retryDelayMs = previous <= 0L ? RETRY_MS : Math.min(TICK_MS, previous * 2L);
 		return retryDelayMs;
@@ -3901,17 +3379,11 @@ public class PriceService
 	 * Arms the single backed-off body retry of {@link #finishTables} (B109). Only one is ever pending; it runs
 	 * only while the sidebar is still visible and the service is still running, and {@link #stop()} cancels it.
 	 */
-	private void scheduleRetry(final long delayMs)
-	{
-		armOneShot(OneShot.BODY_RETRY, delayMs, "the body retry", () ->
-		{
-			final long now = clockMillis.getAsLong();
-			synchronized (lock)
-			{
-				if (stopped || !visible)
-				{
-					return;
-				}
+	private void scheduleRetry(long delayMs) {
+		armOneShot(OneShot.BODY_RETRY, delayMs, "the body retry", () -> {
+			long now = clockMillis.getAsLong();
+			synchronized (lock) {
+				if (stopped || !visible) { return; }
 			}
 			reconcile(now, "retry after a failed body fetch", false);
 			scheduleRecompute();
@@ -3924,12 +3396,9 @@ public class PriceService
 	 * client refused (L7), in which case the one before it is the newest table there is.
 	 */
 	@Nullable
-	private RevisionRef newestUsableLocked()
-	{
-		for (final RevisionRef ref : index)
-		{
-			if (ref != null && !(knownTimes.containsKey(ref.revId()) && knownTimes.get(ref.revId()) == null))
-			{
+	private RevisionRef newestUsableLocked() {
+		for (RevisionRef ref : index) {
+			if (ref != null && !(knownTimes.containsKey(ref.revId()) && knownTimes.get(ref.revId()) == null)) {
 				return ref;
 			}
 		}
@@ -3937,8 +3406,7 @@ public class PriceService
 	}
 
 	/** Under the lock. R0 and its id projection; the now time follows on the next computation (contract 1.1.2). */
-	private void adoptR0Locked(final GuideSnapshot table)
-	{
+	private void adoptR0Locked(GuideSnapshot table) {
 		r0 = table;
 		r0Map = project(table, foldedNames, owners, tradeableItemsOf(bank, options));
 		tablesByRev.put(table.revId(), table);
@@ -3946,9 +3414,8 @@ public class PriceService
 	}
 
 	/** Under the lock. One window's baseline from a table in memory (L7 stamps: the table's own time marker). */
-	private PriceMap adoptLocked(final MovementWindow window, final GuideSnapshot table)
-	{
-		final PriceMap map = project(table, foldedNames, owners, tradeableItemsOf(bank, options));
+	private PriceMap adoptLocked(MovementWindow window, GuideSnapshot table) {
+		PriceMap map = project(table, foldedNames, owners, tradeableItemsOf(bank, options));
 		baselines.put(window, map);
 		tablesByRev.put(table.revId(), table);
 		rememberTimeLocked(table.revId(), table.dataSeconds());
@@ -3960,10 +3427,8 @@ public class PriceService
 	 * Under the lock. A revision's table time ({@code %LAST_UPDATE%}, unix seconds), learned from a fetched body or a
 	 * baseline file; a time of 0 or less teaches nothing.
 	 */
-	private void rememberTimeLocked(final long revId, final long tableSeconds)
-	{
-		if (revId > 0L && tableSeconds > 0L)
-		{
+	private void rememberTimeLocked(long revId, long tableSeconds) {
+		if (revId > 0L && tableSeconds > 0L) {
 			knownTimes.put(revId, tableSeconds);
 		}
 	}
@@ -3975,26 +3440,21 @@ public class PriceService
 	 * be wanted again shortly: the R0 the index just superseded is the table a RuneLite that is BEHIND the wiki still
 	 * holds ({@link #agrees}), and a body read ahead of a sliding window is the next one that window adopts.
 	 */
-	private void evictLocked()
-	{
-		final Set<Long> keep = new HashSet<>();
+	private void evictLocked() {
+		Set<Long> keep = new HashSet<>();
 		keep.add(r0.revId());
-		for (final PriceMap map : baselines.values())
-		{
+		for (PriceMap map : baselines.values()) {
 			keep.add(map.revId());
 		}
-		final List<Long> spare = new ArrayList<>();
-		for (final Long revId : tablesByRev.keySet())
-		{
-			if (!keep.contains(revId))
-			{
+		List<Long> spare = new ArrayList<>();
+		for (Long revId : tablesByRev.keySet()) {
+			if (!keep.contains(revId)) {
 				spare.add(revId);
 			}
 		}
 		// Insertion order: the oldest spare tables go first.
-		final int evict = Math.max(0, spare.size() - EXTRA_TABLES_KEPT);
-		for (int i = 0; i < evict; i++)
-		{
+		int evict = Math.max(0, spare.size() - EXTRA_TABLES_KEPT);
+		for (int i = 0; i < evict; i++) {
 			tablesByRev.remove(spare.get(i));
 		}
 	}
@@ -4002,32 +3462,20 @@ public class PriceService
 	// ---------------------------------------------------------------- K3/L8: the mapping
 
 	/** Any thread: the age test runs on the executor, where the mapping is settled. */
-	private void requestMappingIfStale(final long now, final String reason)
-	{
-		execute(() ->
-		{
-			synchronized (lock)
-			{
-				if (mappingInFlight || !mappingStaleLocked(now))
-				{
-					return;
-				}
+	private void requestMappingIfStale(long now, String reason) {
+		execute(() -> {
+			synchronized (lock) {
+				if (mappingInFlight || !mappingStaleLocked(now)) { return; }
 			}
 			startMapping(now, reason);
 		});
 	}
 
 	/** Executor. One mapping request in flight at a time; a second call meanwhile is a no-op. */
-	private void startMapping(final long now, final String reason)
-	{
-		synchronized (lock)
-		{
-			if (stopped)
-			{
-				return;
-			}
-			if (mappingInFlight)
-			{
+	private void startMapping(long now, String reason) {
+		synchronized (lock) {
+			if (stopped) { return; }
+			if (mappingInFlight) {
 				log.debug("bank-portfolio-tracker: mapping skipped ({}): a request is already in flight", reason);
 				return;
 			}
@@ -4043,42 +3491,29 @@ public class PriceService
 	 * and persists both; a failure is silent - the composition names carry on, the next tick retries - because
 	 * it is not a K7 problem sentence.
 	 */
-	private void finishMapping(final long fetchedAt, @Nullable final Map<Integer, String> names, @Nullable final Throwable error)
-	{
-		final boolean ok = error == null && names != null && !names.isEmpty();
-		final Map<Integer, String> adopted;
-		final Map<MovementWindow, PriceMap> reprojected = new EnumMap<>(MovementWindow.class);
-		synchronized (lock)
-		{
+	private void finishMapping(long fetchedAt, @Nullable Map<Integer, String> names, @Nullable Throwable error) {
+		boolean ok = error == null && names != null && !names.isEmpty();
+		Map<Integer, String> adopted;
+		Map<MovementWindow, PriceMap> reprojected = new EnumMap<>(MovementWindow.class);
+		synchronized (lock) {
 			mappingInFlight = false;
-			if (stopped)
-			{
-				return;
-			}
-			if (ok)
-			{
+			if (stopped) { return; }
+			if (ok) {
 				adopted = Collections.unmodifiableMap(new LinkedHashMap<>(names));
-				for (final MovementWindow window : adoptMappingLocked(adopted, fetchedAt))
-				{
+				for (MovementWindow window : adoptMappingLocked(adopted, fetchedAt)) {
 					reprojected.put(window, baselines.get(window));
 				}
-			}
-			else
-			{
+			} else {
 				adopted = null;
 			}
 		}
-		if (ok)
-		{
+		if (ok) {
 			log.debug("bank-portfolio-tracker: the mapping answered {} names; {} baselines re-projected", adopted.size(), reprojected.size());
 			submitWrite("saving " + PriceStore.MAPPING_FILE, () -> store.saveMapping(adopted, fetchedAt));
-			for (final Map.Entry<MovementWindow, PriceMap> entry : reprojected.entrySet())
-			{
+			for (Map.Entry<MovementWindow, PriceMap> entry : reprojected.entrySet()) {
 				submitWrite("saving the " + entry.getKey().name() + " baseline", () -> store.saveBucket(entry.getKey(), entry.getValue()));
 			}
-		}
-		else
-		{
+		} else {
 			log.debug("bank-portfolio-tracker: the mapping failed, keeping the previous table: {}", describe(error));
 			fetchFailed("mapping", "mapping", error);
 		}
@@ -4092,25 +3527,21 @@ public class PriceService
 	 *
 	 * @return the windows whose baseline was re-projected, for the caller to persist
 	 */
-	private EnumSet<MovementWindow> adoptMappingLocked(final Map<Integer, String> names, final long fetchedAt)
-	{
+	private EnumSet<MovementWindow> adoptMappingLocked(Map<Integer, String> names, long fetchedAt) {
 		mapping = names;
 		owners = ownersOf(names);
 		// Folded here, once per adopted mapping: every projection below and every agreement test afterwards reads
 		// a table by these keys, so nothing downstream ever folds a wiki name again.
 		foldedNames = foldedNamesOf(names);
 		mappingAtMillis = fetchedAt;
-		final List<BankItem> items = tradeableItemsOf(bank, options);
-		if (!r0.isEmpty())
-		{
+		List<BankItem> items = tradeableItemsOf(bank, options);
+		if (!r0.isEmpty()) {
 			r0Map = project(r0, foldedNames, owners, items);
 		}
-		final EnumSet<MovementWindow> reprojected = EnumSet.noneOf(MovementWindow.class);
-		for (final MovementWindow window : MovementWindow.values())
-		{
-			final GuideSnapshot table = tablesByRev.get(baselines.get(window).revId());
-			if (table != null)
-			{
+		EnumSet<MovementWindow> reprojected = EnumSet.noneOf(MovementWindow.class);
+		for (MovementWindow window : MovementWindow.values()) {
+			GuideSnapshot table = tablesByRev.get(baselines.get(window).revId());
+			if (table != null) {
 				baselines.put(window, project(table, foldedNames, owners, items));
 				reprojected.add(window);
 			}
@@ -4124,17 +3555,11 @@ public class PriceService
 	 * Executor. The {@code /latest} snapshot, one request in flight at a time and only while the switch is on and
 	 * a traded client exists (T2). Silent when either is false: "off = not one traded request, exactly today".
 	 */
-	private void startLatest(final long now, final String reason)
-	{
-		final TradedPriceClient client;
-		synchronized (lock)
-		{
-			if (stopped || traded == null || !options.livePrices())
-			{
-				return;
-			}
-			if (latestInFlight)
-			{
+	private void startLatest(long now, String reason) {
+		TradedPriceClient client;
+		synchronized (lock) {
+			if (stopped || traded == null || !options.livePrices()) { return; }
+			if (latestInFlight) {
 				log.debug("bank-portfolio-tracker: traded /latest skipped ({}): a request is in flight", reason);
 				return;
 			}
@@ -4150,14 +3575,10 @@ public class PriceService
 	 * switch-turned-on case, where a stored snapshot inside its six hours is already the right answer and a
 	 * request would be waste.
 	 */
-	private void requestLatestIfLive(final long now, final String reason)
-	{
-		execute(() ->
-		{
-			synchronized (lock)
-			{
-				if (stopped || traded == null || !options.livePrices() || latestInFlight || !latestStaleLocked(now))
-				{
+	private void requestLatestIfLive(long now, String reason) {
+		execute(() -> {
+			synchronized (lock) {
+				if (stopped || traded == null || !options.livePrices() || latestInFlight || !latestStaleLocked(now)) {
 					return;
 				}
 			}
@@ -4174,20 +3595,14 @@ public class PriceService
 	 * plugin has in hand either way, so a failure costs freshness rather than function - and the next tick asks
 	 * again half an hour later, which is the cadence the feed is read at anyway.
 	 */
-	private void finishLatest(final long fetchedAt, @Nullable final Map<Integer, TradedPriceClient.Quote> quotes,
-		@Nullable final Throwable error)
-	{
-		final boolean ok = error == null && quotes != null && !quotes.isEmpty();
-		final Map<Integer, TradedPriceClient.Quote> adopted;
-		synchronized (lock)
-		{
+	private void finishLatest(long fetchedAt, @Nullable Map<Integer, TradedPriceClient.Quote> quotes,
+		@Nullable Throwable error) {
+		boolean ok = error == null && quotes != null && !quotes.isEmpty();
+		Map<Integer, TradedPriceClient.Quote> adopted;
+		synchronized (lock) {
 			latestInFlight = false;
-			if (stopped)
-			{
-				return;
-			}
-			if (ok)
-			{
+			if (stopped) { return; }
+			if (ok) {
 				adopted = Collections.unmodifiableMap(new LinkedHashMap<>(quotes));
 				latest = adopted;
 				latestAtMillis = fetchedAt;
@@ -4195,15 +3610,12 @@ public class PriceService
 				// 1.2.0, L1: every distinct print of the last 24 hours this poll saw joins the memory, and what is older
 				// than that leaves it. Only a poll records - a snapshot read off disk at start-up is no poll of this session.
 				prints = prints.record(fetchedAt, adopted);
-			}
-			else
-			{
+			} else {
 				adopted = null;
 				liveFailed = true;
 			}
 		}
-		if (ok)
-		{
+		if (ok) {
 			log.debug("bank-portfolio-tracker: the traded /latest snapshot holds {} items; {} prints of the last 24 hours held",
 				adopted.size(), printsHeld());
 			submitWrite("saving " + PriceStore.TRADED_LATEST_FILE, () -> store.saveTradedLatest(adopted, fetchedAt));
@@ -4211,9 +3623,7 @@ public class PriceService
 			// decided here - not after the guide baselines, which is where addendum T asked for them and where the
 			// guide's late anchor day got into the live series. A day that is already in hand asks for nothing.
 			reconcileTraded(fetchedAt, "the live snapshot", false);
-		}
-		else
-		{
+		} else {
 			log.debug("bank-portfolio-tracker: the traded /latest fetch failed, keeping the stored snapshot: {}",
 				describe(error));
 			fetchFailed("traded-latest", "traded latest", error);
@@ -4239,34 +3649,23 @@ public class PriceService
 	 * is never asked for by construction - every window is at least one day back. The hidden rule is the guide
 	 * path's, for the same reason: while the sidebar is hidden the timers are the thing being stopped, not the user.
 	 */
-	private void reconcileTraded(final long now, final String reason, final boolean manual)
-	{
-		final Map<MovementWindow, LocalDate> want = new EnumMap<>(MovementWindow.class);
-		synchronized (lock)
-		{
-			if (stopped || traded == null || !options.livePrices() || !(visible || manual))
-			{
-				return;
-			}
-			final LocalDate liveDay = utcDay(latestAtMillis);
-			if (liveDay == null)
-			{
-				return;
-			}
-			for (final MovementWindow window : MovementWindow.values())
-			{
-				final LocalDate day = wantedTradedDay(liveDay, window);
+	private void reconcileTraded(long now, String reason, boolean manual) {
+		Map<MovementWindow, LocalDate> want = new EnumMap<>(MovementWindow.class);
+		synchronized (lock) {
+			if (stopped || traded == null || !options.livePrices() || !(visible || manual)) { return; }
+			LocalDate liveDay = utcDay(latestAtMillis);
+			if (liveDay == null) { return; }
+			for (MovementWindow window : MovementWindow.values()) {
+				LocalDate day = wantedTradedDay(liveDay, window);
 				if (day.equals(tradedDays.get(window).day()) || day.equals(tradedAsked.get(window))
-					|| tradedInFlight.contains(window))
-				{
+					|| tradedInFlight.contains(window)) {
 					continue;
 				}
 				// One fetch can answer two windows whenever their wanted days coincide (they cannot today - 1, 7,
 				// 30, 90 and 180 days back are five distinct dates - but a bucket already in memory is still the
 				// right answer, and asking the wiki again for a day it just served is not).
-				final PriceStore.TradedDay held = tradedDayInMemoryLocked(day);
-				if (held != null)
-				{
+				PriceStore.TradedDay held = tradedDayInMemoryLocked(day);
+				if (held != null) {
 					tradedDays.put(window, held);
 					continue;
 				}
@@ -4275,22 +3674,16 @@ public class PriceService
 				want.put(window, day);
 			}
 		}
-		for (final Map.Entry<MovementWindow, LocalDate> entry : want.entrySet())
-		{
+		for (Map.Entry<MovementWindow, LocalDate> entry : want.entrySet()) {
 			startTradedDay(entry.getKey(), entry.getValue(), now, reason, true);
 		}
 	}
 
 	/** Under the lock. A bucket already in memory for this day, whichever window fetched it; null when none is. */
 	@Nullable
-	private PriceStore.TradedDay tradedDayInMemoryLocked(final LocalDate day)
-	{
-		for (final PriceStore.TradedDay held : tradedDays.values())
-		{
-			if (!held.isEmpty() && day.equals(held.day()))
-			{
-				return held;
-			}
+	private PriceStore.TradedDay tradedDayInMemoryLocked(LocalDate day) {
+		for (PriceStore.TradedDay held : tradedDays.values()) {
+			if (!held.isEmpty() && day.equals(held.day())) { return held; }
 		}
 		return null;
 	}
@@ -4302,15 +3695,12 @@ public class PriceService
 	 * @param retryOneDayBack whether an EMPTY answer may fall one day further back (U2). True for the wanted day,
 	 *                        false for the fallback itself, which is what bounds the walk to one step
 	 */
-	private void startTradedDay(final MovementWindow window, final LocalDate day, final long now, final String reason,
-		final boolean retryOneDayBack)
-	{
-		final TradedPriceClient client;
-		synchronized (lock)
-		{
+	private void startTradedDay(MovementWindow window, LocalDate day, long now, String reason,
+		boolean retryOneDayBack) {
+		TradedPriceClient client;
+		synchronized (lock) {
 			client = traded;
-			if (stopped || client == null)
-			{
+			if (stopped || client == null) {
 				tradedInFlight.remove(window);
 				return;
 			}
@@ -4334,63 +3724,48 @@ public class PriceService
 	 * told which day the row really compared against. An empty answer to the fallback leaves the window on the
 	 * guide, which is T4's own rule.
 	 */
-	private void finishTradedDay(final MovementWindow window, final LocalDate day, final long fetchedAt,
-		@Nullable final Map<Integer, TradedPriceClient.Bucket> buckets, @Nullable final Throwable error,
-		final String reason, final boolean retryOneDayBack)
-	{
-		final boolean empty = error == null && (buckets == null || buckets.isEmpty());
+	private void finishTradedDay(MovementWindow window, LocalDate day, long fetchedAt,
+		@Nullable Map<Integer, TradedPriceClient.Bucket> buckets, @Nullable Throwable error,
+		String reason, boolean retryOneDayBack) {
+		boolean empty = error == null && (buckets == null || buckets.isEmpty());
 		final boolean ok = error == null && !empty;
 		final boolean fallback = empty && retryOneDayBack;
-		final PriceStore.TradedDay adopted;
-		final PriceStore.TradedDay rotated;
-		synchronized (lock)
-		{
-			if (!fallback)
-			{
+		PriceStore.TradedDay adopted;
+		PriceStore.TradedDay rotated;
+		synchronized (lock) {
+			if (!fallback) {
 				tradedInFlight.remove(window);
 			}
-			if (stopped)
-			{
+			if (stopped) {
 				tradedInFlight.remove(window);
 				return;
 			}
 			adopted = ok ? new PriceStore.TradedDay(day, buckets, fetchedAt) : null;
-			if (adopted != null)
-			{
+			if (adopted != null) {
 				rotated = window == MovementWindow.D1 ? rotateD2Locked(tradedDays.get(MovementWindow.D1), adopted) : null;
 				tradedDays.put(window, adopted);
-			}
-			else
-			{
+			} else {
 				rotated = null;
 			}
 		}
-		if (rotated != null)
-		{
+		if (rotated != null) {
 			log.debug("bank-portfolio-tracker: the D1 bucket of {} is kept as the day before yesterday's", rotated.day());
 			submitWrite("saving " + PriceStore.TRADED_D2_FILE, () -> store.saveTradedD2(rotated));
 		}
-		if (adopted != null)
-		{
+		if (adopted != null) {
 			log.debug("bank-portfolio-tracker: the {} traded bucket of {} holds {} items", window.name(), day,
 				adopted.buckets().size());
 			submitWrite("saving the " + window.name() + " traded bucket",
 				() -> store.saveTradedDay(window, day, adopted.buckets(), fetchedAt));
-		}
-		else if (fallback)
-		{
+		} else if (fallback) {
 			log.debug("bank-portfolio-tracker: the wiki has not closed {} yet, asking {} for the day before it",
 				day, window.name());
 			startTradedDay(window, day.minusDays(1), fetchedAt, reason, false);
 			return;
-		}
-		else if (empty)
-		{
+		} else if (empty) {
 			log.debug("bank-portfolio-tracker: the wiki has no traded bucket for {} yet, {} stays on the guide",
 				day, window.name());
-		}
-		else
-		{
+		} else {
 			log.debug("bank-portfolio-tracker: the {} traded bucket of {} failed, that window stays on the guide: {}",
 				window.name(), day, describe(error));
 			fetchFailed("traded-bucket", "traded bucket " + window.name(), error);
@@ -4404,26 +3779,17 @@ public class PriceService
 	 * save as {@code traded-D2.json}, or null when nothing rolled over.
 	 */
 	@Nullable
-	private PriceStore.TradedDay rotateD2Locked(@Nullable final PriceStore.TradedDay old,
-		final PriceStore.TradedDay next)
-	{
-		if (old == null || old.isEmpty() || next.day() == null || !old.day().isBefore(next.day()))
-		{
-			return null;
-		}
-		if (!d2.isEmpty() && !old.day().isAfter(d2.day()))
-		{
-			return null;
-		}
+	private PriceStore.TradedDay rotateD2Locked(@Nullable PriceStore.TradedDay old,
+		PriceStore.TradedDay next) {
+		if (old == null || old.isEmpty() || next.day() == null || !old.day().isBefore(next.day())) { return null; }
+		if (!d2.isEmpty() && !old.day().isAfter(d2.day())) { return null; }
 		d2 = old;
 		return old;
 	}
 
 	/** Under the lock or not: how many prints the poll memory holds, for a debug line. */
-	private int printsHeld()
-	{
-		synchronized (lock)
-		{
+	private int printsHeld() {
+		synchronized (lock) {
 			return prints.size();
 		}
 	}
@@ -4432,9 +3798,8 @@ public class PriceService
 	 * The start of the latest CLOSED hour at {@code nowMillis}, unix seconds - the one the {@code /1h} feed answers
 	 * with (contract 1.2.0, L1): the hour before the one the clock is in.
 	 */
-	static long latestClosedHour(final long nowMillis)
-	{
-		final long hourStart = Math.floorDiv(Math.floorDiv(nowMillis, 1000L), GradeMath.HOUR_SECONDS)
+	static long latestClosedHour(long nowMillis) {
+		long hourStart = Math.floorDiv(Math.floorDiv(nowMillis, 1000L), GradeMath.HOUR_SECONDS)
 			* GradeMath.HOUR_SECONDS;
 		return hourStart - GradeMath.HOUR_SECONDS;
 	}
@@ -4448,37 +3813,26 @@ public class PriceService
 	 * is tried again {@link GradeMath#HOUR_RETRY_MILLIS} later ({@link #finishHour}), while a failure is not retried
 	 * until the next hour closes. The figures carry on with today's prints meanwhile, which is what the feed adds to.
 	 */
-	private void startHour(final long now)
-	{
-		final TradedPriceClient client;
-		final long wanted = latestClosedHour(now);
-		synchronized (lock)
-		{
+	private void startHour(long now) {
+		TradedPriceClient client;
+		long wanted = latestClosedHour(now);
+		synchronized (lock) {
 			if (stopped || !visible || traded == null || !options.livePrices() || hourInFlight
-				|| wanted <= hour.startSeconds())
-			{
+				|| wanted <= hour.startSeconds()) {
 				return;
 			}
-			if (wanted != hourAsked)
-			{
+			if (wanted != hourAsked) {
 				hourAsked = wanted;
 				hourTries = 0;
 				hourRetryAtMillis = 0L;
 			}
-			if (hourTries >= GradeMath.HOUR_MAX_TRIES_PER_HOUR || now < hourRetryAtMillis)
-			{
-				return;
-			}
-			final LocalDate today = utcDay(now);
-			if (!Objects.equals(today, hourFetchDay))
-			{
+			if (hourTries >= GradeMath.HOUR_MAX_TRIES_PER_HOUR || now < hourRetryAtMillis) { return; }
+			LocalDate today = utcDay(now);
+			if (!Objects.equals(today, hourFetchDay)) {
 				hourFetchDay = today;
 				hourFetches = 0;
 			}
-			if (hourFetches >= GradeMath.HOUR_MAX_FETCHES_PER_DAY)
-			{
-				return;
-			}
+			if (hourFetches >= GradeMath.HOUR_MAX_FETCHES_PER_DAY) { return; }
 			hourFetches++;
 			hourTries++;
 			hourInFlight = true;
@@ -4495,55 +3849,38 @@ public class PriceService
 	 * tries a retry is armed {@link GradeMath#HOUR_RETRY_MILLIS} out. A failure keeps what is held and ends the tries for
 	 * that hour.
 	 */
-	private void finishHour(final long wanted, @Nullable final PriceStore.TradedHour got, @Nullable final Throwable error)
-	{
+	private void finishHour(long wanted, @Nullable PriceStore.TradedHour got, @Nullable Throwable error) {
 		final boolean failed = error != null || got == null;
-		final boolean notYet = !failed && (got.isEmpty() || got.startSeconds() != wanted);
-		final PriceStore.TradedHour adopted;
+		boolean notYet = !failed && (got.isEmpty() || got.startSeconds() != wanted);
+		PriceStore.TradedHour adopted;
 		boolean retry = false;
-		synchronized (lock)
-		{
+		synchronized (lock) {
 			hourInFlight = false;
-			if (stopped)
-			{
-				return;
-			}
+			if (stopped) { return; }
 			adopted = !failed && !notYet && got.startSeconds() > hour.startSeconds() ? got : null;
-			if (adopted != null)
-			{
+			if (adopted != null) {
 				hour = adopted;
 				hourRetryAtMillis = 0L;
-			}
-			else if (failed)
-			{
+			} else if (failed) {
 				hourTries = GradeMath.HOUR_MAX_TRIES_PER_HOUR;
-			}
-			else if (notYet && wanted == hourAsked && hourTries < GradeMath.HOUR_MAX_TRIES_PER_HOUR)
-			{
+			} else if (notYet && wanted == hourAsked && hourTries < GradeMath.HOUR_MAX_TRIES_PER_HOUR) {
 				hourRetryAtMillis = clockMillis.getAsLong() + GradeMath.HOUR_RETRY_MILLIS;
 				retry = true;
 			}
 		}
-		if (adopted != null)
-		{
+		if (adopted != null) {
 			log.debug("bank-portfolio-tracker: the traded /1h bucket of {} holds {} items", adopted.startSeconds(),
 				adopted.buckets().size());
 			submitWrite("saving " + PriceStore.TRADED_HOUR_FILE, () -> store.saveTradedHour(adopted));
 			scheduleRecompute();
-		}
-		else if (failed)
-		{
+		} else if (failed) {
 			log.debug("bank-portfolio-tracker: the traded /1h fetch failed, keeping the hour held: {}", describe(error));
 			fetchFailed("traded-hour", "traded hour", error);
-		}
-		else if (retry)
-		{
+		} else if (retry) {
 			log.debug("bank-portfolio-tracker: the traded /1h bucket of {} is not cut yet, asking again in {} s", wanted,
 				GradeMath.HOUR_RETRY_MILLIS / 1000L);
 			armOneShot(OneShot.HOUR_RETRY, GradeMath.HOUR_RETRY_MILLIS, "the hour retry", () -> startHour(clockMillis.getAsLong()));
-		}
-		else if (notYet)
-		{
+		} else if (notYet) {
 			log.debug("bank-portfolio-tracker: the traded /1h bucket of {} is still empty after {} tries, leaving it", wanted,
 				GradeMath.HOUR_MAX_TRIES_PER_HOUR);
 		}
@@ -4578,21 +3915,13 @@ public class PriceService
 	 * @param olderRevId   that revision's id
 	 * @param clockSeconds the clock, unix seconds
 	 */
-	static NowTime deriveNowTime(final int matches, final int n, final long r0Seconds, final long r0RevId,
-		final long olderSeconds, final long olderRevId, final long clockSeconds)
-	{
-		if (r0Seconds <= 0L)
-		{
-			return NowTime.NONE;
-		}
-		if (n < AGREE_MIN_SAMPLES || (long) matches * 10L >= (long) n * 9L)
-		{
+	static NowTime deriveNowTime(int matches, int n, long r0Seconds, long r0RevId,
+		long olderSeconds, long olderRevId, long clockSeconds) {
+		if (r0Seconds <= 0L) { return NowTime.NONE; }
+		if (n < AGREE_MIN_SAMPLES || (long) matches * 10L >= (long) n * 9L) {
 			return new NowTime(r0Seconds, r0RevId, false, false);
 		}
-		if (olderSeconds > 0L)
-		{
-			return new NowTime(olderSeconds, olderRevId, true, false);
-		}
+		if (olderSeconds > 0L) { return new NowTime(olderSeconds, olderRevId, true, false); }
 		return new NowTime(clockSeconds, 0L, false, true);
 	}
 
@@ -4613,28 +3942,20 @@ public class PriceService
 	 * @param owners      {@link #ownersOf(Map)} of that same mapping
 	 * @param items       the bank at projection time, possibly empty
 	 */
-	static PriceMap project(final GuideSnapshot table, final Map<Integer, String> foldedNames,
-		final Map<String, Integer> owners, final List<BankItem> items)
-	{
-		final Map<String, Long> prices = table.pricesByName();
-		final Map<Integer, PricePoint> points = new HashMap<>();
-		for (final Map.Entry<Integer, String> entry : foldedNames.entrySet())
-		{
-			final Long gp = prices.get(entry.getValue());
-			if (entry.getKey() != null && gp != null)
-			{
+	static PriceMap project(GuideSnapshot table, Map<Integer, String> foldedNames,
+		Map<String, Integer> owners, List<BankItem> items) {
+		Map<String, Long> prices = table.pricesByName();
+		Map<Integer, PricePoint> points = new HashMap<>();
+		for (Map.Entry<Integer, String> entry : foldedNames.entrySet()) {
+			Long gp = prices.get(entry.getValue());
+			if (entry.getKey() != null && gp != null) {
 				points.put(entry.getKey(), guidePoint(gp));
 			}
 		}
-		for (final BankItem item : items)
-		{
-			if (item == null || points.containsKey(item.id))
-			{
-				continue;
-			}
-			final Long gp = fallbackGp(table, item.name, item.id, owners);
-			if (gp != null)
-			{
+		for (BankItem item : items) {
+			if (item == null || points.containsKey(item.id)) { continue; }
+			Long gp = fallbackGp(table, item.name, item.id, owners);
+			if (gp != null) {
 				points.put(item.id, guidePoint(gp));
 			}
 		}
@@ -4646,23 +3967,14 @@ public class PriceService
 	 * zero id-to-name collisions (L-F), so a second id folding onto a taken key is unexpected - the first keeps
 	 * the key and the clash is logged, never thrown. Folded through {@code GuideSnapshot.key}, the one rule.
 	 */
-	static Map<String, Integer> ownersOf(@Nullable final Map<Integer, String> mapping)
-	{
-		if (mapping == null || mapping.isEmpty())
-		{
-			return Collections.emptyMap();
-		}
-		final Map<String, Integer> owners = new HashMap<>(mapping.size() * 2);
-		for (final Map.Entry<Integer, String> entry : mapping.entrySet())
-		{
-			final String key = GuideSnapshot.key(entry.getValue());
-			if (entry.getKey() == null || key == null || key.isEmpty())
-			{
-				continue;
-			}
-			final Integer clash = owners.putIfAbsent(key, entry.getKey());
-			if (clash != null && !clash.equals(entry.getKey()))
-			{
+	static Map<String, Integer> ownersOf(@Nullable Map<Integer, String> mapping) {
+		if (mapping == null || mapping.isEmpty()) { return Collections.emptyMap(); }
+		Map<String, Integer> owners = new HashMap<>(mapping.size() * 2);
+		for (Map.Entry<Integer, String> entry : mapping.entrySet()) {
+			String key = GuideSnapshot.key(entry.getValue());
+			if (entry.getKey() == null || key == null || key.isEmpty()) { continue; }
+			Integer clash = owners.putIfAbsent(key, entry.getKey());
+			if (clash != null && !clash.equals(entry.getKey())) {
 				log.debug("bank-portfolio-tracker: the mapping names \"{}\" for both {} and {} (kept {})", key, clash, entry.getKey(), clash);
 			}
 		}
@@ -4679,20 +3991,12 @@ public class PriceService
 	 * hold an empty key either ({@code GuideSnapshot}'s constructor drops those), so such an entry could never
 	 * have matched a price.
 	 */
-	static Map<Integer, String> foldedNamesOf(@Nullable final Map<Integer, String> mapping)
-	{
-		if (mapping == null || mapping.isEmpty())
-		{
-			return Collections.emptyMap();
-		}
-		final Map<Integer, String> folded = new HashMap<>(mapping.size() * 2);
-		for (final Map.Entry<Integer, String> entry : mapping.entrySet())
-		{
-			final String key = GuideSnapshot.key(entry.getValue());
-			if (entry.getKey() == null || key == null || key.isEmpty())
-			{
-				continue;
-			}
+	static Map<Integer, String> foldedNamesOf(@Nullable Map<Integer, String> mapping) {
+		if (mapping == null || mapping.isEmpty()) { return Collections.emptyMap(); }
+		Map<Integer, String> folded = new HashMap<>(mapping.size() * 2);
+		for (Map.Entry<Integer, String> entry : mapping.entrySet()) {
+			String key = GuideSnapshot.key(entry.getValue());
+			if (entry.getKey() == null || key == null || key.isEmpty()) { continue; }
 			folded.put(entry.getKey(), key);
 		}
 		return Collections.unmodifiableMap(folded);
@@ -4707,19 +4011,12 @@ public class PriceService
 	 * would only fold the same string again (an NFC normalise, a regex and a lower-case, per item per window).
 	 */
 	@Nullable
-	static Long fallbackGp(@Nullable final GuideSnapshot table, @Nullable final String name, final int id,
-		final Map<String, Integer> owners)
-	{
-		if (table == null || table.isEmpty() || name == null || name.isEmpty())
-		{
-			return null;
-		}
-		final String folded = GuideSnapshot.key(name);
-		final Integer owner = owners.get(folded);
-		if (owner != null && owner != id)
-		{
-			return null;
-		}
+	static Long fallbackGp(@Nullable GuideSnapshot table, @Nullable String name, int id,
+		Map<String, Integer> owners) {
+		if (table == null || table.isEmpty() || name == null || name.isEmpty()) { return null; }
+		String folded = GuideSnapshot.key(name);
+		Integer owner = owners.get(folded);
+		if (owner != null && owner != id) { return null; }
 		return table.pricesByName().get(folded);
 	}
 
@@ -4733,21 +4030,15 @@ public class PriceService
 	 * @param key  the kind of fetch, as {@link #warnOnce} keys it
 	 * @param what the kind in words
 	 */
-	private void fetchFailed(final String key, final String what, @Nullable final Throwable error)
-	{
+	private void fetchFailed(String key, String what, @Nullable Throwable error) {
 		warn("fetch-" + key, "bank-portfolio-tracker: the {} fetch failed - {}", what, describe(error));
 	}
 
 	/** Any thread: take a generation number and compute on the executor. */
-	private void scheduleRecompute()
-	{
-		final long generation;
-		synchronized (lock)
-		{
-			if (stopped)
-			{
-				return;
-			}
+	private void scheduleRecompute() {
+		long generation;
+		synchronized (lock) {
+			if (stopped) { return; }
 			generation = ++computeGeneration;
 		}
 		execute(() -> compute(generation));
@@ -4759,8 +4050,7 @@ public class PriceService
 	 * for an item the mapping does not cover while a table is in memory that might name it: that is the one
 	 * case the L8 b fallback can still change, and it keeps the hop to one definition lookup per such item.
 	 */
-	private void compute(final long generation)
-	{
+	private void compute(long generation) {
 		// 1.0.8, the last resort: whatever a computation throws - taking its inputs, the client-thread trip, the
 		// pricing - the sidebar still hears that a bank is held (computeFailed), because a bank that was read must
 		// never stay hidden behind "Open your bank once".
@@ -4771,16 +4061,10 @@ public class PriceService
 	 * Runs one step of a computation, and answers a {@link RuntimeException} out of it with {@link #computeFailed}
 	 * (1.0.8) instead of letting it end the computation unseen.
 	 */
-	private void guarded(final long generation, final Runnable step)
-	{
-		try
-		{
+	private void guarded(long generation, Runnable step) {
+		try {
 			step.run();
-		}
-		catch (final RuntimeException e)
-		{
-			computeFailed(generation, e);
-		}
+		} catch (RuntimeException e) { computeFailed(generation, e); }
 	}
 
 	/**
@@ -4790,60 +4074,49 @@ public class PriceService
 	 * the sidebar leaves its "Open your bank once" card and says the list fills when prices arrive - the true answer -
 	 * rather than staying on a card that claims no bank was read.
 	 */
-	private void computeFailed(final long generation, final RuntimeException e)
-	{
+	private void computeFailed(long generation, RuntimeException e) {
 		warn("compute", "bank-portfolio-tracker: the prices could not be worked out - the bank is shown"
 			+ " without them", e);
-		if (!superseded(generation))
-		{
+		if (!superseded(generation)) {
 			publishStatusOnly(null);
 		}
 	}
 
 	/** Executor: the body of {@link #compute}, which wraps it in {@link #guarded}. */
-	private void computeUnguarded(final long generation)
-	{
-		final Inputs in;
+	private void computeUnguarded(long generation) {
+		Inputs in;
 		// Read before the lock, and used for a print's age (1.2.0, L2) and T7's staleness alike, so one computation
 		// cannot judge a quote fresh and the snapshot it came from stale.
-		final long nowMillis = clockMillis.getAsLong();
-		synchronized (lock)
-		{
-			if (stopped || generation != computeGeneration)
-			{
-				return;
-			}
+		long nowMillis = clockMillis.getAsLong();
+		synchronized (lock) {
+			if (stopped || generation != computeGeneration) { return; }
 			// Every window's baseline and the table behind it (M3), by reference: both are immutable.
-			final Map<MovementWindow, PriceMap> snapshotBaselines = new EnumMap<>(MovementWindow.class);
-			final Map<MovementWindow, GuideSnapshot> snapshotTables = new EnumMap<>(MovementWindow.class);
-			for (final MovementWindow window : MovementWindow.values())
-			{
-				final PriceMap baseline = baselines.get(window);
-				final GuideSnapshot table = tablesByRev.get(baseline.revId());
+			Map<MovementWindow, PriceMap> snapshotBaselines = new EnumMap<>(MovementWindow.class);
+			Map<MovementWindow, GuideSnapshot> snapshotTables = new EnumMap<>(MovementWindow.class);
+			for (MovementWindow window : MovementWindow.values()) {
+				PriceMap baseline = baselines.get(window);
+				GuideSnapshot table = tablesByRev.get(baseline.revId());
 				snapshotBaselines.put(window, baseline);
 				snapshotTables.put(window, table == null ? GuideSnapshot.EMPTY : table);
 			}
 			// Every table in memory (B002), by reference and in insertion order: a handful of immutable entries.
 			// Which revision each one is matters only on the branch that asks (Inputs.olderTables).
-			final List<GuideSnapshot> inMemory = new ArrayList<>(tablesByRev.values());
+			List<GuideSnapshot> inMemory = new ArrayList<>(tablesByRev.values());
 			// T2/T4/T7/U1: the traded half, decided here once. The quotes are EMPTY unless the switch is on, a
 			// client exists and the snapshot is inside its six hours; a window's bucket rides along only when the
 			// day it RECORDS is the day the live calendar wants for it (or U2's one day further back), so nothing
 			// downstream has to check either rule again.
-			final boolean liveOn = options.livePrices() && traded != null;
-			final Map<Integer, TradedPriceClient.Quote> snapshotQuotes =
+			boolean liveOn = options.livePrices() && traded != null;
+			Map<Integer, TradedPriceClient.Quote> snapshotQuotes =
 				liveOn && !latestStaleLocked(nowMillis) ? latest : Collections.<Integer, TradedPriceClient.Quote>emptyMap();
 			// The live day of the snapshot IN USE, not of the clock: the rows' "now" came from that fetch, so its
 			// own UTC date is the only day their "then" may be counted back from (U1).
-			final LocalDate liveDay = snapshotQuotes.isEmpty() ? null : utcDay(latestAtMillis);
-			final Map<MovementWindow, PriceStore.TradedDay> snapshotTraded = new EnumMap<>(MovementWindow.class);
-			if (liveDay != null)
-			{
-				for (final MovementWindow window : MovementWindow.values())
-				{
-					final PriceStore.TradedDay day = tradedDays.get(window);
-					if (!day.isEmpty() && tradedDayUsable(wantedTradedDay(liveDay, window), day.day()))
-					{
+			LocalDate liveDay = snapshotQuotes.isEmpty() ? null : utcDay(latestAtMillis);
+			Map<MovementWindow, PriceStore.TradedDay> snapshotTraded = new EnumMap<>(MovementWindow.class);
+			if (liveDay != null) {
+				for (MovementWindow window : MovementWindow.values()) {
+					PriceStore.TradedDay day = tradedDays.get(window);
+					if (!day.isEmpty() && tradedDayUsable(wantedTradedDay(liveDay, window), day.day())) {
 						snapshotTraded.put(window, day);
 					}
 				}
@@ -4855,10 +4128,9 @@ public class PriceService
 			PriceStore.TradedDay snapshotD2 = PriceStore.TradedDay.EMPTY;
 			PriceStore.TradedHour snapshotHour = PriceStore.TradedHour.EMPTY;
 			PollMemory snapshotPrints = PollMemory.EMPTY;
-			if (liveDay != null)
-			{
-				final PriceStore.TradedDay d1 = snapshotTraded.get(MovementWindow.D1);
-				final boolean d2Usable = !d2.isEmpty() && (d1 != null
+			if (liveDay != null) {
+				PriceStore.TradedDay d1 = snapshotTraded.get(MovementWindow.D1);
+				boolean d2Usable = !d2.isEmpty() && (d1 != null
 					? d2.day().equals(d1.day().minusDays(1))
 					: tradedDayUsable(wantedTradedDay(liveDay, MovementWindow.D1).minusDays(1), d2.day()));
 				snapshotD2 = d2Usable ? d2 : PriceStore.TradedDay.EMPTY;
@@ -4870,31 +4142,29 @@ public class PriceService
 			// the Grand Exchange offers when theirs is, folded into one list) and the cash they may count. AV: EVERY
 			// stack is priced all the same - the second list is the snapshot with every switch on, and it is the one
 			// the client-thread trip below reads.
-			final Stacks counted = stacksOf(bank, options);
-			final ViewOptions allOn = options.withCountCash(true).withCountUntradeables(true).withCountInventory(true)
+			Stacks counted = stacksOf(bank, options);
+			ViewOptions allOn = options.withCountCash(true).withCountUntradeables(true).withCountInventory(true)
 				.withCountGrandExchange(true).withCountBonds(true);
-			final Stacks everything = allOn.equals(options) ? counted : stacksOf(bank, allOn);
+			Stacks everything = allOn.equals(options) ? counted : stacksOf(bank, allOn);
 			// 1.1.0 part G: the Items list can show the alch rows whatever "Include alch-only untradeables" says, so the
 			// alch-only stacks that switch keeps out of `counted` are handed to the rows as well - and to nothing else.
-			final List<BankItem> droppedAlch = options.countUntradeables() ? Collections.<BankItem>emptyList()
+			List<BankItem> droppedAlch = options.countUntradeables() ? Collections.<BankItem>emptyList()
 				: alchOnlyOf(stacksOf(bank, options.withCountUntradeables(true)).items);
 			in = new Inputs(counted, everything, droppedAlch, cashOf(bank, options),
 				filter, options, snapshotBaselines, snapshotTables, inMemory, index, r0, r0Map, mapping, foldedNames, owners,
 				snapshotQuotes, snapshotTraded, liveDay, liveOn, liveFailed, nowMillis / 1000L,
 				new PricedBank(bank, bankPersist), snapshotD2, snapshotHour, snapshotPrints);
 		}
-		final List<BankItem> all = in.everything.items;
-		if (all.isEmpty())
-		{
+		List<BankItem> all = in.everything.items;
+		if (all.isEmpty()) {
 			finish(generation, in, Lookups.EMPTY);
 			return;
 		}
-		final boolean anyTable = in.anyTable();
-		final boolean[] needsName = new boolean[all.size()];
-		final boolean[] rewritten = new boolean[all.size()];
-		for (int i = 0; i < needsName.length; i++)
-		{
-			final BankItem item = all.get(i);
+		boolean anyTable = in.anyTable();
+		boolean[] needsName = new boolean[all.size()];
+		boolean[] rewritten = new boolean[all.size()];
+		for (int i = 0; i < needsName.length; i++) {
+			BankItem item = all.get(i);
 			// An untradeable stack (Q5) has no guide price and no baseline of its own, so there is nothing to look
 			// up for it here: no guide price, no wiki name, and no place in the agreement sample below. Since
 			// addendum R its PARTS are looked up instead (below), which is a different set of ids.
@@ -4905,35 +4175,25 @@ public class PriceService
 		}
 		// R2: the tradeable parts of every untradeable stack in the snapshot, priced by exactly the same per-id
 		// rules - RuneLite's table, or the newest guide table for an id RuneLite rewrites (B001).
-		final Parts parts = Parts.of(all);
-		for (int i = 0; i < parts.ids.length; i++)
-		{
+		Parts parts = Parts.of(all);
+		for (int i = 0; i < parts.ids.length; i++) {
 			parts.rewritten[i] = rewrittenByItemMapping(parts.ids[i]);
 		}
-		clientThread.invoke(() -> guarded(generation, () ->
-		{
-			if (superseded(generation))
-			{
-				return;
-			}
-			final long[] guide = new long[all.size()];
-			final String[] names = new String[all.size()];
-			for (int i = 0; i < guide.length; i++)
-			{
-				final BankItem item = all.get(i);
+		clientThread.invoke(() -> guarded(generation, () -> {
+			if (superseded(generation)) { return; }
+			long[] guide = new long[all.size()];
+			String[] names = new String[all.size()];
+			for (int i = 0; i < guide.length; i++) {
+				BankItem item = all.get(i);
 				// An untradeable stack is never asked for either (Q5): RuneLite has no guide price for an item the
 				// exchange does not list, and leaving its price at 0 keeps it out of the L3 agreement sample, where
 				// it could only add noise to the day the prices are dated by.
-				if (item == null || item.untradeable)
-				{
-					continue;
-				}
+				if (item == null || item.untradeable) { continue; }
 				// A rewritten id is never asked for: RuneLite would answer another item's price (class javadoc).
 				guide[i] = rewritten[i] ? 0 : guidePrice(item.id);
 				names[i] = needsName[i] ? membersName(item.id) : null;
 			}
-			for (int i = 0; i < parts.ids.length; i++)
-			{
+			for (int i = 0; i < parts.ids.length; i++) {
 				parts.guide[i] = parts.rewritten[i] ? 0 : guidePrice(parts.ids[i]);
 			}
 			execute(() -> guarded(generation, () -> finish(generation, in, new Lookups(all, rewritten, guide, names, parts))));
@@ -4949,14 +4209,10 @@ public class PriceService
 	 * {@link #rewrittenByItemMapping} answers true for - see the class javadoc's carve-out. Anything that wants
 	 * "now" for such an id must take it from the guide table instead.
 	 */
-	private long guidePrice(final int id)
-	{
-		try
-		{
+	private long guidePrice(int id) {
+		try {
 			return itemManager.getItemPriceWithSource(id, false);
-		}
-		catch (final RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			log.debug("bank-portfolio-tracker: no guide price for item {}", id, e);
 			return 0;
 		}
@@ -4973,14 +4229,10 @@ public class PriceService
 	 * A throw out of that initialisation is read as "not mapped", which is the pre-existing behaviour: the id
 	 * then takes RuneLite's answer exactly as it did before.
 	 */
-	static boolean rewrittenByItemMapping(final int id)
-	{
-		try
-		{
+	static boolean rewrittenByItemMapping(int id) {
+		try {
 			return ItemMapping.map(id) != null;
-		}
-		catch (final RuntimeException | LinkageError e)
-		{
+		} catch (RuntimeException | LinkageError e) {
 			log.debug("bank-portfolio-tracker: ItemMapping could not be consulted for item {}", id, e);
 			return false;
 		}
@@ -4992,15 +4244,11 @@ public class PriceService
 	 * keyed by. Null when the client cannot serve the composition.
 	 */
 	@Nullable
-	private String membersName(final int id)
-	{
-		try
-		{
-			final ItemComposition composition = itemManager.getItemComposition(id);
+	private String membersName(int id) {
+		try {
+			ItemComposition composition = itemManager.getItemComposition(id);
 			return composition == null ? null : composition.getMembersName();
-		}
-		catch (final RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			log.debug("bank-portfolio-tracker: no composition for item {}", id, e);
 			return null;
 		}
@@ -5036,31 +4284,27 @@ public class PriceService
 	 * @param lookups what the client-thread trip read, by canonical id: RuneLite's guide price, the members name,
 	 *                the B001 flag and the parts' guide prices; {@link Lookups#EMPTY} for an empty snapshot
 	 */
-	private void finish(final long generation, final Inputs in, final Lookups lookups)
-	{
-		final long[] guide = lookups.guideFor(in.items);
-		final String[] names = lookups.namesFor(in.items);
-		final Agreement against = agreement(in, guide, names);
-		final NowTime now = in.items.isEmpty() ? NowTime.NONE : nowTime(in, against, guide, names);
-		final boolean degraded = !in.r0.isEmpty() && !in.items.isEmpty() && against.samples < AGREE_MIN_SAMPLES;
+	private void finish(long generation, Inputs in, Lookups lookups) {
+		long[] guide = lookups.guideFor(in.items);
+		String[] names = lookups.namesFor(in.items);
+		Agreement against = agreement(in, guide, names);
+		NowTime now = in.items.isEmpty() ? NowTime.NONE : nowTime(in, against, guide, names);
+		boolean degraded = !in.r0.isEmpty() && !in.items.isEmpty() && against.samples < AGREE_MIN_SAMPLES;
 
 		// 1.2.0: every graded figure of this computation, worked out once per item and read by the rows, the card, the
 		// history cells and the parts sums alike (L2-L4). OFF - nothing graded - without a usable live snapshot.
-		final Figures figures = new Figures(in);
-		final PartPrices partPrices = PartPrices.of(in, lookups.parts, degraded, figures);
+		Figures figures = new Figures(in);
+		PartPrices partPrices = PartPrices.of(in, lookups.parts, degraded, figures);
 
 		// AU: the bank-history cells beside the rows, over EVERY stack, by the same rule and the same degraded flag -
 		// so the parts the switches pick add up to the card's figure to the gp (contract section 2, the invariant).
-		final Computed computed = rowsAndPortfolio(in, lookups, against.values, degraded, partPrices, figures);
+		Computed computed = rowsAndPortfolio(in, lookups, against.values, degraded, partPrices, figures);
 		// 1.0.8: the history's cells are a side dish of the computation. If pricing the whole snapshot for them
 		// throws, that reading is not recorded this time and the rows and the card are published all the same.
 		BankHistoryCells cells = null;
-		try
-		{
+		try {
 			cells = bankHistoryCells(in, lookups, degraded, partPrices, figures);
-		}
-		catch (final RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			warn("history-cells", "bank-portfolio-tracker: the net worth reading could not be worked out"
 				+ " - not recorded this time", e);
 		}
@@ -5074,18 +4318,14 @@ public class PriceService
 	 * and the clock when none does - RuneLite AHEAD of the index. Only the disagreement branch looks past R0, and only
 	 * at tables already in memory.
 	 */
-	private static NowTime nowTime(final Inputs in, final Agreement against, @Nullable final long[] guide,
-		@Nullable final String[] names)
-	{
-		final long r0Seconds = in.r0.isEmpty() ? 0L : in.r0.dataSeconds();
+	private static NowTime nowTime(Inputs in, Agreement against, @Nullable long[] guide,
+		@Nullable String[] names) {
+		long r0Seconds = in.r0.isEmpty() ? 0L : in.r0.dataSeconds();
 		long olderSeconds = 0L;
 		long olderRevId = 0L;
-		if (r0Seconds > 0L && against.samples >= AGREE_MIN_SAMPLES && !against.clears())
-		{
-			for (final GuideSnapshot table : in.olderTables(MATCH_DEPTH - 1))
-			{
-				if (table.dataSeconds() > 0L && agrees(table, in, guide, names))
-				{
+		if (r0Seconds > 0L && against.samples >= AGREE_MIN_SAMPLES && !against.clears()) {
+			for (GuideSnapshot table : in.olderTables(MATCH_DEPTH - 1)) {
+				if (table.dataSeconds() > 0L && agrees(table, in, guide, names)) {
 					olderSeconds = table.dataSeconds();
 					olderRevId = table.revId();
 					break;
@@ -5118,48 +4358,37 @@ public class PriceService
 	 * <p>A price that is absent or not positive counts nothing, which is how {@link PortfolioMath} reads it. Pure:
 	 * no counting switch is read, so flipping one changes no cell.
 	 */
-	private BankHistoryCells bankHistoryCells(final Inputs in, final Lookups lookups, final boolean degraded,
-		final PartPrices partPrices, final Figures figures)
-	{
-		final List<BankItem> items = in.everything.items;
-		final StackPrice[] prices = priceStacks(in, items, lookups, null, degraded, partPrices, figures);
-		final long[] card = new long[BankHistoryPoint.CELLS];
-		final long[] guide = new long[BankHistoryPoint.CELLS];
+	private BankHistoryCells bankHistoryCells(Inputs in, Lookups lookups, boolean degraded,
+		PartPrices partPrices, Figures figures) {
+		List<BankItem> items = in.everything.items;
+		StackPrice[] prices = priceStacks(in, items, lookups, null, degraded, partPrices, figures);
+		long[] card = new long[BankHistoryPoint.CELLS];
+		long[] guide = new long[BankHistoryPoint.CELLS];
 		boolean anyTradeable = false;
 		boolean anyTradeablePriced = false;
-		for (int i = 0; i < prices.length; i++)
-		{
-			final BankItem item = items.get(i);
-			final StackPrice price = prices[i];
-			if (item == null || price == null)
-			{
-				continue;
-			}
-			final int[] split = in.everything.splits.get(item.id);
+		for (int i = 0; i < prices.length; i++) {
+			BankItem item = items.get(i);
+			StackPrice price = prices[i];
+			if (item == null || price == null) { continue; }
+			int[] split = in.everything.splits.get(item.id);
 			// No split at all means nothing is carried and nothing is in the Grand Exchange: the whole stack is the bank's.
-			final int bankQty = split == null ? item.quantity : split[0];
-			final int carriedQty = split == null ? 0 : BankReader.addClamped(split[1], split[2]);
-			final int bankCell;
-			final int carriedCell;
-			if (price.kind == StackKind.TRADEABLE)
-			{
+			int bankQty = split == null ? item.quantity : split[0];
+			int carriedQty = split == null ? 0 : BankReader.addClamped(split[1], split[2]);
+			int bankCell;
+			int carriedCell;
+			if (price.kind == StackKind.TRADEABLE) {
 				anyTradeable = true;
 				anyTradeablePriced |= positive(price.cardUnit) != null;
 				bankCell = BankHistoryPoint.BANK_TRADEABLE;
 				carriedCell = BankHistoryPoint.CARRIED_TRADEABLE;
-			}
-			else if (price.kind == StackKind.PARTS)
-			{
+			} else if (price.kind == StackKind.PARTS) {
 				bankCell = BankHistoryPoint.BANK_PARTS;
 				carriedCell = BankHistoryPoint.CARRIED_PARTS;
-			}
-			else
-			{
+			} else {
 				bankCell = BankHistoryPoint.BANK_ALCH;
 				carriedCell = BankHistoryPoint.CARRIED_ALCH;
 			}
-			if (isBond(item.id))
-			{
+			if (isBond(item.id)) {
 				// Release 1.2.4: a bond is filed in its own four cells, one per place, so "Include bonds" and the place
 				// switches can each take it out of the line later.
 				addBondHolding(card, positive(price.cardUnit), split, item.quantity);
@@ -5169,7 +4398,7 @@ public class PriceService
 			addHolding(card, bankCell, carriedCell, positive(price.cardUnit), bankQty, carriedQty, item.quantity);
 			addHolding(guide, bankCell, carriedCell, positive(price.guideUnit), bankQty, carriedQty, item.quantity);
 		}
-		final PricedBank bank = in.priced;
+		PricedBank bank = in.priced;
 		card[BankHistoryPoint.BANK_CASH] = bank.bankCashGp;
 		card[BankHistoryPoint.CARRIED_CASH] = bank.carriedCashGp;
 		card[BankHistoryPoint.GE_CASH] = bank.exchangeCashGp;
@@ -5184,13 +4413,12 @@ public class PriceService
 	 * (contract section 2's arithmetic), clamped sums. The three parts are each cut from the running holding, so they
 	 * add up to {@code holdingValue(unit, mergedQty)} exactly.
 	 */
-	private static void addHolding(final long[] cells, final int bankCell, final int carriedCell,
-		@Nullable final Long unit, final int bankQty, final int carriedQty, final int mergedQty)
-	{
-		final long inBank = MovementMath.holdingValue(unit, bankQty);
-		final long withCarried = MovementMath.holdingValue(unit, BankReader.addClamped(bankQty, carriedQty));
-		final long carried = Math.max(0L, withCarried - inBank);
-		final long offers = Math.max(0L, MovementMath.holdingValue(unit, mergedQty) - withCarried);
+	private static void addHolding(long[] cells, int bankCell, int carriedCell,
+		@Nullable Long unit, int bankQty, int carriedQty, int mergedQty) {
+		long inBank = MovementMath.holdingValue(unit, bankQty);
+		long withCarried = MovementMath.holdingValue(unit, BankReader.addClamped(bankQty, carriedQty));
+		long carried = Math.max(0L, withCarried - inBank);
+		long offers = Math.max(0L, MovementMath.holdingValue(unit, mergedQty) - withCarried);
 		cells[bankCell] = PortfolioMath.clampedAdd(cells[bankCell], inBank);
 		cells[carriedCell] = PortfolioMath.clampedAdd(cells[carriedCell], carried);
 		cells[BankHistoryPoint.GE_TRADEABLE] = PortfolioMath.clampedAdd(cells[BankHistoryPoint.GE_TRADEABLE], offers);
@@ -5201,17 +4429,16 @@ public class PriceService
 	 * {@link #addHolding} cuts its three, so the bank, carried, offers and pouch cells add up to the stack's holding
 	 * exactly. A null split is a stack that is all in the bank.
 	 */
-	private static void addBondHolding(final long[] cells, @Nullable final Long unit, @Nullable final int[] split,
-		final int mergedQty)
-	{
-		final int bankQty = split == null ? mergedQty : split[0];
-		final int carriedQty = split == null ? 0 : BankReader.addClamped(split[1], split[2]);
-		final int offersQty = split == null ? 0 : split[3];
-		final long inBank = MovementMath.holdingValue(unit, bankQty);
-		final int withCarriedQty = BankReader.addClamped(bankQty, carriedQty);
-		final long withCarried = MovementMath.holdingValue(unit, withCarriedQty);
-		final long withOffers = MovementMath.holdingValue(unit, BankReader.addClamped(withCarriedQty, offersQty));
-		final long everything = MovementMath.holdingValue(unit, mergedQty);
+	private static void addBondHolding(long[] cells, @Nullable Long unit, @Nullable int[] split,
+		int mergedQty) {
+		int bankQty = split == null ? mergedQty : split[0];
+		int carriedQty = split == null ? 0 : BankReader.addClamped(split[1], split[2]);
+		int offersQty = split == null ? 0 : split[3];
+		long inBank = MovementMath.holdingValue(unit, bankQty);
+		int withCarriedQty = BankReader.addClamped(bankQty, carriedQty);
+		long withCarried = MovementMath.holdingValue(unit, withCarriedQty);
+		long withOffers = MovementMath.holdingValue(unit, BankReader.addClamped(withCarriedQty, offersQty));
+		long everything = MovementMath.holdingValue(unit, mergedQty);
 		cells[BankHistoryPoint.BANK_BONDS] = PortfolioMath.clampedAdd(cells[BankHistoryPoint.BANK_BONDS], inBank);
 		cells[BankHistoryPoint.CARRIED_BONDS] = PortfolioMath.clampedAdd(cells[BankHistoryPoint.CARRIED_BONDS],
 			Math.max(0L, withCarried - inBank));
@@ -5223,10 +4450,7 @@ public class PriceService
 
 	/** A price that counts - present and positive - or null, the way {@link PortfolioMath} reads one. */
 	@Nullable
-	private static Long positive(@Nullable final Long gp)
-	{
-		return gp == null || gp <= 0L ? null : gp;
-	}
+	private static Long positive(@Nullable Long gp) { return gp == null || gp <= 0L ? null : gp; }
 
 	/**
 	 * How far RuneLite's prices agree with R0, and R0's value for each bank item on the way (L3). The value is the
@@ -5236,22 +4460,14 @@ public class PriceService
 	 * <p>No R0 in memory means no value for anything and therefore no sample, and {@link #deriveNowTime} answers
 	 * {@link NowTime#NONE}: no baseline is picked and the rows fall back to RuneLite's own prices.
 	 */
-	private static Agreement agreement(final Inputs in, @Nullable final long[] guide, @Nullable final String[] names)
-	{
-		final int count = in.items.size();
-		final Long[] values = new Long[count];
-		if (in.r0.isEmpty())
-		{
-			return tally(values, guide);
-		}
-		for (int i = 0; i < count; i++)
-		{
-			final BankItem item = in.items.get(i);
+	private static Agreement agreement(Inputs in, @Nullable long[] guide, @Nullable String[] names) {
+		int count = in.items.size();
+		Long[] values = new Long[count];
+		if (in.r0.isEmpty()) { return tally(values, guide); }
+		for (int i = 0; i < count; i++) {
+			BankItem item = in.items.get(i);
 			// Untradeable: no guide price to compare with, so no sample and no name lookup to pay for (Q5).
-			if (item == null || item.untradeable)
-			{
-				continue;
-			}
+			if (item == null || item.untradeable) { continue; }
 			values[i] = r0Of(in, item, names == null ? null : names[i]);
 		}
 		return tally(values, guide);
@@ -5264,14 +4480,10 @@ public class PriceService
 	 * {@link #priceStacks} alike.
 	 */
 	@Nullable
-	private static Long r0Of(final Inputs in, final BankItem item, @Nullable final String membersName)
-	{
-		if (in.r0.isEmpty())
-		{
-			return null;
-		}
-		final PricePoint point = in.r0Map.get(item.id);
-		final Long value = point == null ? null : point.mid();
+	private static Long r0Of(Inputs in, BankItem item, @Nullable String membersName) {
+		if (in.r0.isEmpty()) { return null; }
+		PricePoint point = in.r0Map.get(item.id);
+		Long value = point == null ? null : point.mid();
 		return value != null ? value : fallbackThen(in.r0, membersName, item.name, item.id, in.owners);
 	}
 
@@ -5287,26 +4499,18 @@ public class PriceService
 	 *                 {@link Inputs#items}); null to have it read here, where the rule needs it
 	 * @param degraded the computation's L3 flag, as {@link #finish} decided it
 	 */
-	StackPrice[] priceStacks(final Inputs in, final List<BankItem> items, final Lookups lookups,
-		@Nullable final Long[] r0Values, final boolean degraded, final PartPrices partPrices, final Figures figures)
-	{
-		final StackPrice[] out = new StackPrice[items.size()];
-		for (int i = 0; i < out.length; i++)
-		{
-			final BankItem item = items.get(i);
-			if (item == null)
-			{
-				continue;
-			}
-			try
-			{
-				final boolean fromR0 = !item.untradeable && (degraded || lookups.rewrittenOf(item.id));
-				final Long r0 = !fromR0 ? null
+	StackPrice[] priceStacks(Inputs in, List<BankItem> items, Lookups lookups,
+		@Nullable Long[] r0Values, boolean degraded, PartPrices partPrices, Figures figures) {
+		StackPrice[] out = new StackPrice[items.size()];
+		for (int i = 0; i < out.length; i++) {
+			BankItem item = items.get(i);
+			if (item == null) { continue; }
+			try {
+				boolean fromR0 = !item.untradeable && (degraded || lookups.rewrittenOf(item.id));
+				Long r0 = !fromR0 ? null
 					: r0Values != null ? r0Values[i] : r0Of(in, item, lookups.nameOf(item.id));
 				out[i] = priceStack(item, lookups, r0, degraded, partPrices, figures);
-			}
-			catch (final RuntimeException e)
-			{
+			} catch (RuntimeException e) {
 				// 1.0.8: one stack that cannot be priced is one stack without a price - the same as an item the guide
 				// table does not name - and never the reason the rest of the bank is not shown. The "no price" value
 				// is a StackPrice of the kind the stack is with nothing in it, because every reader below treats a
@@ -5338,49 +4542,37 @@ public class PriceService
 	 *
 	 * @param r0 R0's value for a tradeable stack that takes its "now" from R0; ignored otherwise
 	 */
-	private static StackPrice priceStack(final BankItem item, final Lookups lookups, @Nullable final Long r0,
-		final boolean degraded, final PartPrices partPrices, final Figures figures)
-	{
-		if (item.untradeable)
-		{
-			if (item.hasParts())
-			{
-				final Long unit = partsSum(item.parts, partPrices.now::get);
-				if (unit != null)
-				{
+	private static StackPrice priceStack(BankItem item, Lookups lookups, @Nullable Long r0,
+		boolean degraded, PartPrices partPrices, Figures figures) {
+		if (item.untradeable) {
+			if (item.hasParts()) {
+				Long unit = partsSum(item.parts, partPrices.now::get);
+				if (unit != null) {
 					// L4 for a parts stack: each part at the price its own row would carry. Every part with a guide price
 					// has a row price, so this sum is there whenever the guide sum is.
-					final Long card = figures.active() ? partsSum(item.parts, partPrices.price::get) : unit;
-					final boolean live = card != null && anyGraded(item.parts, partPrices.graded);
+					Long card = figures.active() ? partsSum(item.parts, partPrices.price::get) : unit;
+					boolean live = card != null && anyGraded(item.parts, partPrices.graded);
 					return new StackPrice(StackKind.PARTS, unit, card != null ? card : unit, live);
 				}
 			}
-			final Long alch = item.alchPrice();
+			Long alch = item.alchPrice();
 			return new StackPrice(StackKind.ALCH, alch, alch, false);
 		}
-		final long price = lookups.guideOf(item.id);
+		long price = lookups.guideOf(item.id);
 		// R0 stands in as "now" in L3's degraded mode, and for an id RuneLite would answer another item's price for
 		// (the class javadoc's carve-out) - which leaves the stack unpriced when R0 cannot name it.
-		final boolean fromR0 = degraded || lookups.rewrittenOf(item.id);
-		final Long nowGp = fromR0 && r0 != null ? r0 : (price > 0 ? Long.valueOf(price) : null);
+		boolean fromR0 = degraded || lookups.rewrittenOf(item.id);
+		Long nowGp = fromR0 && r0 != null ? r0 : (price > 0 ? Long.valueOf(price) : null);
 		// L4: the 1d graded figure's price, asked once per item in the one place that spells it.
-		final Long graded = figures.price(item.id, nowGp);
+		Long graded = figures.price(item.id, nowGp);
 		return new StackPrice(StackKind.TRADEABLE, nowGp, graded != null ? graded : nowGp, graded != null);
 	}
 
 	/** Whether any of a stack's parts is priced from a graded figure. */
-	private static boolean anyGraded(final List<BankItem.Part> itemParts, final Set<Integer> graded)
-	{
-		if (graded.isEmpty())
-		{
-			return false;
-		}
-		for (final BankItem.Part part : itemParts)
-		{
-			if (part != null && graded.contains(part.id))
-			{
-				return true;
-			}
+	private static boolean anyGraded(List<BankItem.Part> itemParts, Set<Integer> graded) {
+		if (graded.isEmpty()) { return false; }
+		for (BankItem.Part part : itemParts) {
+			if (part != null && graded.contains(part.id)) { return true; }
 		}
 		return false;
 	}
@@ -5394,21 +4586,15 @@ public class PriceService
 	 * it drops out of the sample on its own. Deliberate: it would otherwise score a free match on every one of
 	 * them - its "now" IS the table's value - and bias the now time with items that cannot be compared at all.
 	 */
-	private static Agreement tally(final Long[] values, @Nullable final long[] guide)
-	{
+	private static Agreement tally(Long[] values, @Nullable long[] guide) {
 		int samples = 0;
 		int matches = 0;
-		for (int i = 0; i < values.length; i++)
-		{
-			final Long value = values[i];
-			final long price = guide == null ? 0L : guide[i];
-			if (price <= 0 || value == null)
-			{
-				continue;
-			}
+		for (int i = 0; i < values.length; i++) {
+			Long value = values[i];
+			long price = guide == null ? 0L : guide[i];
+			if (price <= 0 || value == null) { continue; }
 			samples++;
-			if (value == price)
-			{
+			if (value == price) {
 				matches++;
 			}
 		}
@@ -5433,36 +4619,35 @@ public class PriceService
 	 * @param partPrices the parts' guide "now" and their row prices (R2, L4)
 	 * @param figures    every graded figure of this computation; OFF while nothing is graded (contract 1.2.0)
 	 */
-	private Computed rowsAndPortfolio(final Inputs in, final Lookups lookups, final Long[] r0Values,
-		final boolean degraded, final PartPrices partPrices, final Figures figures)
-	{
-		final int count = in.items.size();
-		final List<MovementRow> all = new ArrayList<>(count);
+	private Computed rowsAndPortfolio(Inputs in, Lookups lookups, Long[] r0Values,
+		boolean degraded, PartPrices partPrices, Figures figures) {
+		int count = in.items.size();
+		List<MovementRow> all = new ArrayList<>(count);
 		// T4 / 1.2.0: per window, the pair each GRADED stack compares - its figure's mark and its figure's own "now" - for
 		// the bank value line; a graded stack with no figure in a window is in windowThen with a null, which keeps it out
 		// of that window's sums as its row's dash is. With nothing graded both stay empty and the card reads as before.
-		final Map<MovementWindow, Map<Integer, Long>> windowNow = new EnumMap<>(MovementWindow.class);
-		final Map<MovementWindow, Map<Integer, Long>> windowThen = new EnumMap<>(MovementWindow.class);
+		Map<MovementWindow, Map<Integer, Long>> windowNow = new EnumMap<>(MovementWindow.class);
+		Map<MovementWindow, Map<Integer, Long>> windowThen = new EnumMap<>(MovementWindow.class);
 		int live = 0;
 		int alch = 0;
 		// The portfolio's inputs (M3), gathered as the rows are built: the one "now" per canonical id the rows
 		// carry, and the names the L8 ladder resolves a "then" from, so every window's move is computed off exactly
 		// what the rows were.
-		final Map<Integer, Long> nowById = new HashMap<>(count * 2);
-		final Map<Integer, String> membersNames = new HashMap<>();
-		final Map<Integer, String> bankNames = new HashMap<>(count * 2);
+		Map<Integer, Long> nowById = new HashMap<>(count * 2);
+		Map<Integer, String> membersNames = new HashMap<>();
+		Map<Integer, String> bankNames = new HashMap<>(count * 2);
 		// R2/R3: the stacks that came out PARTS-priced, so the portfolio resolves their "then" the same way the
 		// rows just did - as a sum over the parts, never as a lookup of the untradeable id itself.
-		final Map<Integer, List<BankItem.Part>> partsById = new HashMap<>();
-		final Map<Integer, String> partNames = partPrices.parts.names;
-		final PriceMap baseline = in.baseline();
-		final GuideSnapshot table = in.table();
-		final MovementWindow current = in.filter.window();
+		Map<Integer, List<BankItem.Part>> partsById = new HashMap<>();
+		Map<Integer, String> partNames = partPrices.parts.names;
+		PriceMap baseline = in.baseline();
+		GuideSnapshot table = in.table();
+		MovementWindow current = in.filter.window();
 		// 1.2.0, L3: the card's grade, over exactly the stacks the bank value counts.
-		final GradeSummary.Tally tally = new GradeSummary.Tally(figures.active());
+		GradeSummary.Tally tally = new GradeSummary.Tally(figures.active());
 		// AV: the "now" of every stack, by the one rule - which of them the rows and the card add up is decided
 		// below, after pricing, because only pricing knows whether a parts stack ended on its parts or its alch.
-		final StackPrice[] prices = priceStacks(in, in.items, lookups, r0Values, degraded, partPrices, figures);
+		StackPrice[] prices = priceStacks(in, in.items, lookups, r0Values, degraded, partPrices, figures);
 		// AV2: the stacks left out because they ended on the alch rule while "Include alch-only untradeables" is
 		// off. Null until the first one, so a bank that loses none hands the summary the very list it had before.
 		boolean[] leftOut = null;
@@ -5470,37 +4655,29 @@ public class PriceService
 		// 1.1.0 part G: every stack that ended on the alch rule, counted or not.
 		int alchStacks = 0;
 		int priced = 0;
-		for (int i = 0; i < count; i++)
-		{
-			final BankItem item = in.items.get(i);
-			if (item == null)
-			{
-				continue;
-			}
-			final StackPrice price = prices[i];
+		for (int i = 0; i < count; i++) {
+			BankItem item = in.items.get(i);
+			if (item == null) { continue; }
+			StackPrice price = prices[i];
 			// R2: a stack the exchange does not list but RuneLite maps onto tradeable parts is worth the sum of
 			// those parts - a real guide price, with a real baseline and a real move - so it is built as an ordinary
 			// row over the two sums and then says where the price came from. Only a stack with no mapping, or one
 			// whose parts cannot ALL be priced, keeps Q5's alch rule below: half a sum is not the item's price.
-			if (price.kind == StackKind.PARTS)
-			{
-				final MovementRow row;
-				final Map<MovementWindow, GradedMove> moves = figures.parts(item.parts, partPrices);
-				if (moves != null)
-				{
+			if (price.kind == StackKind.PARTS) {
+				MovementRow row;
+				Map<MovementWindow, GradedMove> moves = figures.parts(item.parts, partPrices);
+				if (moves != null) {
 					// 1.2.0: the parts' figures summed, window by window, and graded as the worst of them.
 					row = gradedRow(item, price, moves, current).asParts(item.parts);
 					recordWindows(item.id, moves, windowNow, windowThen);
 					live += price.live ? 1 : 0;
-				}
-				else
-				{
-					final Long partsThen = partsSum(item.parts,
+				} else {
+					Long partsThen = partsSum(item.parts,
 						id -> thenPrice(baseline, table, id, partNames.get(id), partNames.get(id), in.owners));
 					row = MovementMath.row(item, guidePoint(price.guideUnit),
 						partsThen == null ? null : guidePoint(partsThen), 0).asParts(item.parts);
 				}
-				final MovementRow split = in.withSplit(row);
+				MovementRow split = in.withSplit(row);
 				all.add(split);
 				tally.add(split);
 				// Priced: every gp in that sum came out of the guide table or a graded figure, which is what the word
@@ -5513,25 +4690,21 @@ public class PriceService
 			// Q5: an untradeable stack with no parts value is its own little row - the alch value, no baseline, no
 			// move - and it takes no part in anything below it. It is not counted as PRICED either: that word means
 			// "the guide table has a price for it", and an alch value is a constant of the item.
-			if (price.kind == StackKind.ALCH)
-			{
+			if (price.kind == StackKind.ALCH) {
 				// 1.1.0 part G: the stack is a ROW whatever the switch says - the Items list decides whether to show it
 				// (its own tick, and the search) - and the switch decides only whether it is in the bank value.
-				final MovementRow alchRow = in.withSplit(MovementMath.alchRow(item));
+				MovementRow alchRow = in.withSplit(MovementMath.alchRow(item));
 				all.add(alchRow);
 				// An untradeable with no alch value becomes a row with no price, which the list drops like any unpriced
 				// row: it is not an alch row, and the alch counts the panel's "n of m" works with leave it out.
-				if (MovementMath.isAlch(alchRow))
-				{
+				if (MovementMath.isAlch(alchRow)) {
 					alchStacks++;
 				}
 				// AV2: with "Include alch-only untradeables" off such a stack is not in the bank value - whether it never
 				// had parts (keep() let it through only if it had) or one of its parts has no price today (the
 				// all-or-nothing rule of R2 stands). It is left out of the SUM below, and out of m.
-				if (!in.options.countUntradeables())
-				{
-					if (leftOut == null)
-					{
+				if (!in.options.countUntradeables()) {
+					if (leftOut == null) {
 						leftOut = new boolean[count];
 					}
 					leftOut[i] = true;
@@ -5542,58 +4715,50 @@ public class PriceService
 				alch++;
 				continue;
 			}
-			final Long nowGp = price.guideUnit;
-			final String membersName = lookups.nameOf(item.id);
-			final MovementRow row;
-			final Map<MovementWindow, GradedMove> moves = figures.of(item.id, nowGp);
-			if (moves != null)
-			{
+			Long nowGp = price.guideUnit;
+			String membersName = lookups.nameOf(item.id);
+			MovementRow row;
+			Map<MovementWindow, GradedMove> moves = figures.of(item.id, nowGp);
+			if (moves != null) {
 				// 1.2.0, L2-L4: the window's graded figure decides the row's then, move and percentage, and the 1d
 				// figure its price; the guide's own two ends play no part while the stack is graded.
 				row = gradedRow(item, price, moves, current);
 				recordWindows(item.id, moves, windowNow, windowThen);
 				live += price.live ? 1 : 0;
-			}
-			else
-			{
-				final PricePoint now = nowGp == null ? null : guidePoint(nowGp);
-				final Long thenGp = thenPrice(baseline, table, item.id, membersName, item.name, in.owners);
+			} else {
+				PricePoint now = nowGp == null ? null : guidePoint(nowGp);
+				Long thenGp = thenPrice(baseline, table, item.id, membersName, item.name, in.owners);
 				row = MovementMath.row(item, now, thenGp == null ? null : guidePoint(thenGp), 0);
 			}
-			if (row.unitPrice() != null)
-			{
+			if (row.unitPrice() != null) {
 				priced++;
 			}
-			final MovementRow split = in.withSplit(row);
+			MovementRow split = in.withSplit(row);
 			all.add(split);
 			tally.add(split);
 			// T5 / L4: the headline counts each stack at the price its own row prints.
-			if (price.cardUnit != null)
-			{
+			if (price.cardUnit != null) {
 				nowById.put(item.id, price.cardUnit);
 			}
-			if (membersName != null)
-			{
+			if (membersName != null) {
 				membersNames.put(item.id, membersName);
 			}
 			bankNames.put(item.id, item.name);
 		}
 		// 1.1.0 part G: the alch-only stacks the switch kept out of the computation are rows too, at their alch value, and
 		// nothing else: never summed, never priced, never counted - they are not in `summed` below and not in m.
-		for (final BankItem item : in.droppedAlch)
-		{
-			final MovementRow alchRow = MovementMath.alchRow(item);
+		for (BankItem item : in.droppedAlch) {
+			MovementRow alchRow = MovementMath.alchRow(item);
 			all.add(in.withSplit(alchRow));
-			if (MovementMath.isAlch(alchRow))
-			{
+			if (MovementMath.isAlch(alchRow)) {
 				alchStacks++;
 			}
 		}
 		// AV2: the list the bank value is summed over - the switched stacks, less the ones just left out.
-		final List<BankItem> summed = leftOut == null ? in.items : without(in.items, leftOut);
+		List<BankItem> summed = leftOut == null ? in.items : without(in.items, leftOut);
 		// EMPTY only when there is genuinely nothing: a bank of nothing but coins has a value, and P1 puts it on the
 		// card (the stacks are what EMPTY is about, and cash is not a stack).
-		final PortfolioSummary summary = summed.isEmpty() && in.currencyGp <= 0L
+		PortfolioSummary summary = summed.isEmpty() && in.currencyGp <= 0L
 			? PortfolioSummary.EMPTY
 			: summarise(in, summed, nowById, membersNames, bankNames, partsById, partNames, windowNow, windowThen,
 				live);
@@ -5602,13 +4767,10 @@ public class PriceService
 	}
 
 	/** {@code items} without the stacks {@code drop} marks - a fresh list, in the same order. */
-	private static List<BankItem> without(final List<BankItem> items, final boolean[] drop)
-	{
-		final List<BankItem> kept = new ArrayList<>(items.size());
-		for (int i = 0; i < items.size(); i++)
-		{
-			if (!drop[i])
-			{
+	private static List<BankItem> without(List<BankItem> items, boolean[] drop) {
+		List<BankItem> kept = new ArrayList<>(items.size());
+		for (int i = 0; i < items.size(); i++) {
+			if (!drop[i]) {
 				kept.add(items.get(i));
 			}
 		}
@@ -5624,21 +4786,18 @@ public class PriceService
 	 * ({@link MovementRow.PriceSource#LIVE} where the price is a graded figure's) and the day each window's figure
 	 * compared against.
 	 */
-	private static MovementRow gradedRow(final BankItem item, final StackPrice price,
-		final Map<MovementWindow, GradedMove> moves, final MovementWindow current)
-	{
-		final GradedMove move = moves.get(current);
-		final Long unit = price.cardUnit;
-		final boolean figure = unit != null && move != null && move.hasFigure();
-		final Map<MovementWindow, LocalDate> days = new EnumMap<>(MovementWindow.class);
-		for (final Map.Entry<MovementWindow, GradedMove> entry : moves.entrySet())
-		{
-			if (entry.getValue() != null && entry.getValue().hasFigure())
-			{
+	private static MovementRow gradedRow(BankItem item, StackPrice price,
+		Map<MovementWindow, GradedMove> moves, MovementWindow current) {
+		GradedMove move = moves.get(current);
+		Long unit = price.cardUnit;
+		boolean figure = unit != null && move != null && move.hasFigure();
+		Map<MovementWindow, LocalDate> days = new EnumMap<>(MovementWindow.class);
+		for (Map.Entry<MovementWindow, GradedMove> entry : moves.entrySet()) {
+			if (entry.getValue() != null && entry.getValue().hasFigure()) {
 				putDay(days, entry.getKey(), entry.getValue().thenDay());
 			}
 		}
-		final MovementRow.PriceSource source = unit == null ? MovementRow.PriceSource.NONE
+		MovementRow.PriceSource source = unit == null ? MovementRow.PriceSource.NONE
 			: price.live ? MovementRow.PriceSource.LIVE : MovementRow.PriceSource.GUIDE;
 		return new MovementRow(item.id, item.name, item.quantity, item.stackable, unit,
 			figure ? move.thenMark() : null, figure ? move.deltaGp() : null, figure ? move.move() * 100.0d : null,
@@ -5650,31 +4809,24 @@ public class PriceService
 	 * "now" where the window has a figure, and a null "then" where it has none - which leaves the stack out of that
 	 * window's sums, as its row's dash is.
 	 */
-	private static void recordWindows(final int id, final Map<MovementWindow, GradedMove> moves,
-		final Map<MovementWindow, Map<Integer, Long>> windowNow, final Map<MovementWindow, Map<Integer, Long>> windowThen)
-	{
-		for (final MovementWindow window : MovementWindow.values())
-		{
-			final GradedMove move = moves.get(window);
-			final Map<Integer, Long> then = windowThen.computeIfAbsent(window, w -> new HashMap<>());
-			if (move != null && move.hasFigure())
-			{
+	private static void recordWindows(int id, Map<MovementWindow, GradedMove> moves,
+		Map<MovementWindow, Map<Integer, Long>> windowNow, Map<MovementWindow, Map<Integer, Long>> windowThen) {
+		for (MovementWindow window : MovementWindow.values()) {
+			GradedMove move = moves.get(window);
+			Map<Integer, Long> then = windowThen.computeIfAbsent(window, w -> new HashMap<>());
+			if (move != null && move.hasFigure()) {
 				then.put(id, move.thenMark());
 				windowNow.computeIfAbsent(window, w -> new HashMap<>()).put(id, move.price());
-			}
-			else
-			{
+			} else {
 				then.put(id, null);
 			}
 		}
 	}
 
 	/** One day into the per-window map, null dropped: a window with no day is a window the row cannot date (U3). */
-	private static void putDay(final Map<MovementWindow, LocalDate> days, final MovementWindow window,
-		@Nullable final LocalDate day)
-	{
-		if (day != null)
-		{
+	private static void putDay(Map<MovementWindow, LocalDate> days, MovementWindow window,
+		@Nullable LocalDate day) {
+		if (day != null) {
 			days.put(window, day);
 		}
 	}
@@ -5687,21 +4839,15 @@ public class PriceService
 	 * RuneLite's price if it has one, and is absent from the map when it has none, which is what makes its stack
 	 * fall back to the alch rule.
 	 */
-	private static Map<Integer, Long> partsNow(final Inputs in, final Parts parts, final boolean degraded)
-	{
-		if (parts.isEmpty())
-		{
-			return Collections.emptyMap();
-		}
-		final Map<Integer, Long> now = new HashMap<>(parts.ids.length * 2);
-		for (int i = 0; i < parts.ids.length; i++)
-		{
-			final int id = parts.ids[i];
-			final Long fromR0 = degraded || parts.rewritten[i] ? r0Value(in, id, parts.names.get(id)) : null;
-			final Long gp = fromR0 != null ? fromR0
+	private static Map<Integer, Long> partsNow(Inputs in, Parts parts, boolean degraded) {
+		if (parts.isEmpty()) { return Collections.emptyMap(); }
+		Map<Integer, Long> now = new HashMap<>(parts.ids.length * 2);
+		for (int i = 0; i < parts.ids.length; i++) {
+			int id = parts.ids[i];
+			Long fromR0 = degraded || parts.rewritten[i] ? r0Value(in, id, parts.names.get(id)) : null;
+			Long gp = fromR0 != null ? fromR0
 				: (parts.guide[i] > 0 ? Long.valueOf(parts.guide[i]) : null);
-			if (gp != null && gp > 0L)
-			{
+			if (gp != null && gp > 0L) {
 				now.put(id, gp);
 			}
 		}
@@ -5714,14 +4860,10 @@ public class PriceService
 	 * a part id instead - which is why it takes the name rather than reading it off a {@link BankItem}.
 	 */
 	@Nullable
-	private static Long r0Value(final Inputs in, final int id, @Nullable final String name)
-	{
-		if (in.r0.isEmpty())
-		{
-			return null;
-		}
-		final PricePoint point = in.r0Map.get(id);
-		final Long value = point == null ? null : point.mid();
+	private static Long r0Value(Inputs in, int id, @Nullable String name) {
+		if (in.r0.isEmpty()) { return null; }
+		PricePoint point = in.r0Map.get(id);
+		Long value = point == null ? null : point.mid();
 		return value != null ? value : fallbackGp(in.r0, name, id, in.owners);
 	}
 
@@ -5738,40 +4880,23 @@ public class PriceService
 	 * @param price what one of a part id costs, or null when nothing names it
 	 */
 	@Nullable
-	private static Long partsSum(@Nullable final List<BankItem.Part> parts, final Function<Integer, Long> price)
-	{
-		if (parts == null || parts.isEmpty())
-		{
-			return null;
-		}
+	private static Long partsSum(@Nullable List<BankItem.Part> parts, Function<Integer, Long> price) {
+		if (parts == null || parts.isEmpty()) { return null; }
 		long sum = 0L;
-		for (final BankItem.Part part : parts)
-		{
-			if (part == null || part.quantity <= 0L)
-			{
-				return null;
-			}
-			final Long gp = price.apply(part.id);
-			if (gp == null || gp <= 0L)
-			{
-				return null;
-			}
+		for (BankItem.Part part : parts) {
+			if (part == null || part.quantity <= 0L) { return null; }
+			Long gp = price.apply(part.id);
+			if (gp == null || gp <= 0L) { return null; }
 			sum = PortfolioMath.clampedAdd(sum, clampedMultiply(gp, part.quantity) / part.divisor());
 		}
 		return sum <= 0L ? null : Long.valueOf(sum);
 	}
 
 	/** {@code gp x quantity} clamped at {@link Long#MAX_VALUE}; both operands are positive where this is called. */
-	private static long clampedMultiply(final long gp, final long quantity)
-	{
-		try
-		{
+	private static long clampedMultiply(long gp, long quantity) {
+		try {
 			return Math.multiplyExact(gp, quantity);
-		}
-		catch (final ArithmeticException overflow)
-		{
-			return Long.MAX_VALUE;
-		}
+		} catch (ArithmeticException overflow) { return Long.MAX_VALUE; }
 	}
 
 	/**
@@ -5789,35 +4914,27 @@ public class PriceService
 	 * {@link #submitWrite}, which {@link #flush()} covers at shutdown. A new owner's series is read from the store
 	 * here, on the executor, before the lock is taken.
 	 */
-	private void commit(final long generation, final Inputs in, final Computed computed, final NowTime now,
-		final Agreement against, final boolean degraded)
-	{
-		final long readAt = clockMillis.getAsLong();
+	private void commit(long generation, Inputs in, Computed computed, NowTime now,
+		Agreement against, boolean degraded) {
+		long readAt = clockMillis.getAsLong();
 		// 1.0.8: the history is guarded three times over - the local day, the read of a new owner's file and the fold
 		// below. A throw from any of them means this computation records nothing (readDay == null), leaves the series in
 		// memory as it was, and STILL builds the status and publishes: a bank that was read and priced must never stay
 		// hidden because the net worth reading beside it failed.
 		LocalDate readDay = null;
 		PriceStore.BankHistoryLoad load = null;
-		try
-		{
+		try {
 			readDay = BankHistoryMath.dayOf(readAt, zone);
 			load = loadBankHistoryFor(generation, in.priced);
-		}
-		catch (final RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			readDay = null;
 			historyGuard(e);
 		}
-		final boolean reconcileNow;
-		final boolean marked;
-		final BankHistoryWrite recorded;
-		synchronized (lock)
-		{
-			if (stopped || generation != computeGeneration)
-			{
-				return;
-			}
+		boolean reconcileNow;
+		boolean marked;
+		BankHistoryWrite recorded;
+		synchronized (lock) {
+			if (stopped || generation != computeGeneration) { return; }
 			rows = computed.rows;
 			portfolio = computed.summary;
 			// The switches these figures were built under, published beside them (Q): a later setOptions has
@@ -5837,11 +4954,9 @@ public class PriceService
 			// against and the day the tooltip prints).
 			liveDayUsed = in.liveDay;
 			windowDaysUsed.clear();
-			for (final MovementWindow window : MovementWindow.values())
-			{
-				final LocalDate day = in.tradedDayOf(window);
-				if (day != null)
-				{
+			for (MovementWindow window : MovementWindow.values()) {
+				LocalDate day = in.tradedDayOf(window);
+				if (day != null) {
 					windowDaysUsed.put(window, day);
 				}
 			}
@@ -5860,21 +4975,16 @@ public class PriceService
 			agreeSamples = against.samples;
 			anchorDegraded = degraded;
 			marked = now.ahead && !indexMarkedStale;
-			if (now.ahead || now.revId != 0L)
-			{
+			if (now.ahead || now.revId != 0L) {
 				// Ahead: the index lacks the table RuneLite holds. Matched (R0, or an older table): it does not.
 				indexMarkedStale = now.ahead;
 			}
 			BankHistoryWrite folded = null;
-			if (readDay != null)
-			{
-				final HistoryState before = historyStateLocked();
-				try
-				{
+			if (readDay != null) {
+				HistoryState before = historyStateLocked();
+				try {
 					folded = foldBankHistoryLocked(in.priced, load, computed.bankHistoryCells, readAt, readDay);
-				}
-				catch (final RuntimeException e)
-				{
+				} catch (RuntimeException e) {
 					restoreHistoryLocked(before);
 					folded = null;
 					historyGuard(e);
@@ -5883,18 +4993,15 @@ public class PriceService
 			recorded = folded;
 			status = buildStatusLocked(null);
 		}
-		if (recorded != null)
-		{
+		if (recorded != null) {
 			submitWrite("recording the bank history", () -> writeBankHistory(recorded));
 		}
 		publish();
-		if (marked)
-		{
+		if (marked) {
 			log.debug("bank-portfolio-tracker: RuneLite's prices match no indexed table ({} of {} agree with R0) - the"
 				+ " revision index is marked stale for the next tick", against.matches, against.samples);
 		}
-		if (reconcileNow)
-		{
+		if (reconcileNow) {
 			log.debug("bank-portfolio-tracker: now time {} (revision {}, R0 {}, {} of {} agree{})", now.seconds,
 				now.revId, in.r0.revId(), against.matches, against.samples, now.ahead ? ", ahead: the clock"
 					: now.behind ? ", behind" : "");
@@ -5912,39 +5019,26 @@ public class PriceService
 	 * again and ignores the failure backoff ({@link #nextRetryDelayLocked}) - a slow failing fetch would then loop at
 	 * its own timeout cadence. The tick and the index refresh reconcile anyway.
 	 */
-	private boolean nowDecidesPicksLocked(final NowTime now)
-	{
-		if (matchedRevId != now.revId || nowAhead != now.ahead)
-		{
-			return true;
-		}
-		if (!now.ahead)
-		{
-			return nowSeconds != now.seconds;
-		}
+	private boolean nowDecidesPicksLocked(NowTime now) {
+		if (matchedRevId != now.revId || nowAhead != now.ahead) { return true; }
+		if (!now.ahead) { return nowSeconds != now.seconds; }
 		return nowSeconds != now.seconds && !Arrays.equals(pickIdsLocked(nowSeconds), pickIdsLocked(now.seconds));
 	}
 
 	/** Under the lock. The revision each window would read at {@code atSeconds}, in {@link MovementWindow} order; 0 for none. */
-	private long[] pickIdsLocked(final long atSeconds)
-	{
-		final MovementWindow[] windows = MovementWindow.values();
-		final long[] ids = new long[windows.length];
-		if (atSeconds <= 0L)
-		{
-			return ids;
-		}
-		for (int i = 0; i < windows.length; i++)
-		{
-			final RevisionRef pick = RevisionRef.pickThen(index, windows[i].targetSeconds(atSeconds), knownTimes, 0L);
+	private long[] pickIdsLocked(long atSeconds) {
+		MovementWindow[] windows = MovementWindow.values();
+		long[] ids = new long[windows.length];
+		if (atSeconds <= 0L) { return ids; }
+		for (int i = 0; i < windows.length; i++) {
+			RevisionRef pick = RevisionRef.pickThen(index, windows[i].targetSeconds(atSeconds), knownTimes, 0L);
 			ids[i] = pick == null ? 0L : pick.revId();
 		}
 		return ids;
 	}
 
 	/** A throw out of the history's day, load or fold (1.0.8): raised once, and otherwise ignored by the commit. */
-	private void historyGuard(final RuntimeException e)
-	{
+	private void historyGuard(RuntimeException e) {
 		warn("history-fold", "bank-portfolio-tracker: the net worth history could not be updated - not"
 			+ " recorded this time", e);
 	}
@@ -5953,8 +5047,7 @@ public class PriceService
 	 * What {@link #foldBankHistoryLocked} may change of the service's state, taken before it runs so that a throw
 	 * halfway through can put every field back (1.0.8) - the fold writes several of them one after another.
 	 */
-	private static final class HistoryState
-	{
+	private static final class HistoryState {
 		final BankHistorySeries series;
 		final long hash;
 		final String profile;
@@ -5964,9 +5057,8 @@ public class PriceService
 		final long capture;
 		final int restarts;
 
-		HistoryState(final BankHistorySeries series, final long hash, final String profile, final boolean failed,
-			final BankHistorySeries unwritten, final BankHistorySeries behind, final long capture, final int restarts)
-		{
+		HistoryState(BankHistorySeries series, long hash, String profile, boolean failed,
+			BankHistorySeries unwritten, BankHistorySeries behind, long capture, int restarts) {
 			this.series = series;
 			this.hash = hash;
 			this.profile = profile;
@@ -5979,15 +5071,13 @@ public class PriceService
 	}
 
 	/** Under the lock. The fields {@link #foldBankHistoryLocked} writes, as they stand now. */
-	private HistoryState historyStateLocked()
-	{
+	private HistoryState historyStateLocked() {
 		return new HistoryState(bankHistory, bankHistoryHash, bankHistoryProfile, bankHistoryFailed,
 			bankHistoryUnwritten, bankHistoryBehind, bankHistoryCapture, placeholderRestarts);
 	}
 
 	/** Under the lock. Puts back what {@link #historyStateLocked} took. */
-	private void restoreHistoryLocked(final HistoryState state)
-	{
+	private void restoreHistoryLocked(HistoryState state) {
 		bankHistory = state.series;
 		bankHistoryHash = state.hash;
 		bankHistoryProfile = state.profile;
@@ -6005,26 +5095,17 @@ public class PriceService
 	 * owner, or the computation is already superseded. A store that answers null (a mock) reads as MISSING.
 	 */
 	@Nullable
-	private PriceStore.BankHistoryLoad loadBankHistoryFor(final long generation, final PricedBank bank)
-	{
-		if (!BankSnapshot.isAccount(bank.accountHash))
-		{
-			return null;
+	private PriceStore.BankHistoryLoad loadBankHistoryFor(long generation, PricedBank bank) {
+		if (!BankSnapshot.isAccount(bank.accountHash)) { return null; }
+		synchronized (lock) {
+			if (stopped || generation != computeGeneration || ownsBankHistoryLocked(bank)) { return null; }
 		}
-		synchronized (lock)
-		{
-			if (stopped || generation != computeGeneration || ownsBankHistoryLocked(bank))
-			{
-				return null;
-			}
-		}
-		final PriceStore.BankHistoryLoad load = store.loadBankHistory(bank.accountHash, bank.profileType);
+		PriceStore.BankHistoryLoad load = store.loadBankHistory(bank.accountHash, bank.profileType);
 		return load == null ? PriceStore.BankHistoryLoad.missing() : load;
 	}
 
 	/** Under the lock. Whether the series in memory is the one of the snapshot's owner. */
-	private boolean ownsBankHistoryLocked(final PricedBank bank)
-	{
+	private boolean ownsBankHistoryLocked(PricedBank bank) {
 		return BankSnapshot.isAccount(bankHistoryHash) && bankHistoryHash == bank.accountHash
 			&& bankHistoryProfile.equals(bank.profileType);
 	}
@@ -6033,8 +5114,7 @@ public class PriceService
 	 * Under the lock. Whether the series in memory is this owner's AND already holds a reading of the local day the
 	 * clock stands on now - {@link #setLoggedIn}'s test for "a re-login needs no computation" (review finding H3).
 	 */
-	private boolean hasBankHistoryTodayLocked(final long accountHash, final String profile)
-	{
+	private boolean hasBankHistoryTodayLocked(long accountHash, String profile) {
 		// A series still marked all-legacy (1.0.9 part 5) holds no reading of this build, whatever its newest day is.
 		return bankHistoryHash == accountHash && bankHistoryProfile.equals(profile)
 			&& !LocalDate.MAX.equals(bankHistory.freshFrom())
@@ -6092,11 +5172,9 @@ public class PriceService
 	 * @return what to hand the store - the owner, taken from the PRICED snapshot, and every reading not yet on disk
 	 */
 	@Nullable
-	private BankHistoryWrite foldBankHistoryLocked(final PricedBank bank, @Nullable final PriceStore.BankHistoryLoad load,
-		@Nullable final BankHistoryCells cells, final long readAt, final LocalDate today)
-	{
-		if (!BankSnapshot.isAccount(bank.accountHash))
-		{
+	private BankHistoryWrite foldBankHistoryLocked(PricedBank bank, @Nullable PriceStore.BankHistoryLoad load,
+		@Nullable BankHistoryCells cells, long readAt, LocalDate today) {
+		if (!BankSnapshot.isAccount(bank.accountHash)) {
 			// The drawn bank belongs to nobody: there is no one's history to draw.
 			bankHistory = BankHistorySeries.EMPTY;
 			bankHistoryHash = 0L;
@@ -6106,9 +5184,8 @@ public class PriceService
 			bankHistoryBehind = BankHistorySeries.EMPTY;
 			return null;
 		}
-		if (!ownsBankHistoryLocked(bank))
-		{
-			final PriceStore.BankHistoryLoad read = load == null ? PriceStore.BankHistoryLoad.missing() : load;
+		if (!ownsBankHistoryLocked(bank)) {
+			PriceStore.BankHistoryLoad read = load == null ? PriceStore.BankHistoryLoad.missing() : load;
 			bankHistoryHash = bank.accountHash;
 			bankHistoryProfile = bank.profileType;
 			bankHistoryFailed = read.state() == PriceStore.BankHistoryLoad.State.FAILED;
@@ -6119,53 +5196,44 @@ public class PriceService
 			log.debug("bank-portfolio-tracker: bank history {} with {} readings{}", read.state(), bankHistory.size(),
 				bankHistoryFailed ? " - kept in memory only, nothing is written to it this session" : "");
 		}
-		if (cells == null || !bank.persist || cells.unpriced)
-		{
-			return null;
-		}
-		final boolean ownerLoggedIn = loggedIn && bank.accountHash == loginHash && bank.profileType.equals(loginProfile);
-		final boolean logoutRead = bank.capturedAtMillis != bankHistoryCapture
+		if (cells == null || !bank.persist || cells.unpriced) { return null; }
+		boolean ownerLoggedIn = loggedIn && bank.accountHash == loginHash && bank.profileType.equals(loginProfile);
+		boolean logoutRead = bank.capturedAtMillis != bankHistoryCapture
 			&& today.equals(BankHistoryMath.dayOf(bank.capturedAtMillis, zone));
-		if (!ownerLoggedIn && !logoutRead)
-		{
-			return null;
-		}
+		if (!ownerLoggedIn && !logoutRead) { return null; }
 		bankHistoryCapture = bank.capturedAtMillis;
-		final BankHistoryPoint point = new BankHistoryPoint(today, readAt, bank.capturedAtMillis, cells.card, cells.guide);
-		final BankHistoryPoint held = bankHistory.on(today);
+		BankHistoryPoint point = new BankHistoryPoint(today, readAt, bank.capturedAtMillis, cells.card, cells.guide);
+		BankHistoryPoint held = bankHistory.on(today);
 		// 1.0.9 part 5: a series read from a file written before 1.0.9 has every day marked legacy until a reading is
 		// recorded into it. This reading IS that first one, so it is always written - even when a held reading of today
 		// has the same cells, which is how a player with no offers meets it - and the series in memory is stamped
 		// with its day, exactly as the store stamps the file, so the tab shows today's reading as soon as it is drawn.
-		final boolean firstSinceUpdate = LocalDate.MAX.equals(bankHistory.freshFrom());
+		boolean firstSinceUpdate = LocalDate.MAX.equals(bankHistory.freshFrom());
 		// 1.1.1 part B: the placeholder judgement, made once per series by the first reading of a fresh bank read (see the
 		// javadoc). A judgement is a change like the 1.0.9 stamp above - a restart or not - so its reading is always
 		// written, and the file is judged in the session that judged the series.
-		final BankHistorySeries.PlaceholderCheck check = bank.placeholderSlots >= 0
+		BankHistorySeries.PlaceholderCheck check = bank.placeholderSlots >= 0
 			&& bankHistory.placeholdersChecked() == null
 			? new BankHistorySeries.PlaceholderCheck(today, bank.placeholderSlots > 0 && hasDayBefore(bankHistory, today))
 			: null;
-		final boolean restart = check != null && check.restart();
+		boolean restart = check != null && check.restart();
 		// A held reading stamped after this one was taken under a clock that was AHEAD (walk-through AU-W1): it is not
 		// the day's last reading, whatever its cells say, so this one replaces it and is written.
-		final boolean changed = firstSinceUpdate || check != null || held == null || held.readAtMillis() > readAt
+		boolean changed = firstSinceUpdate || check != null || held == null || held.readAtMillis() > readAt
 			|| !sameCells(held, point);
 		BankHistorySeries added = changed ? bankHistory.with(point) : bankHistory;
-		if (firstSinceUpdate)
-		{
+		if (firstSinceUpdate) {
 			added = added.withFreshFrom(today);
 		}
-		final BankHistorySeries kept = added.upTo(today);
-		final int ahead = added.size() - kept.size();
-		if (ahead > 0 && ahead >= kept.size())
-		{
+		BankHistorySeries kept = added.upTo(today);
+		int ahead = added.size() - kept.size();
+		if (ahead > 0 && ahead >= kept.size()) {
 			// The clock is BEHIND the record, by the store's own rule (H1): the store would refuse the write, so none
 			// is sent - nor sent again later (AU-W2). The reading is drawn while the clock stays here and is dropped by
 			// the first reading taken with the clock right (below). Nor is the placeholder judgement made on a day the
 			// clock has wrong: it waits for a fresh read recorded with the clock right (1.1.1 part B).
 			bankHistory = added;
-			if (changed)
-			{
+			if (changed) {
 				bankHistoryBehind = bankHistoryBehind.with(point);
 				log.debug("bank-portfolio-tracker: bank history reading for {} kept in memory only - the clock is behind"
 					+ " {} of the readings", today, ahead);
@@ -6177,34 +5245,27 @@ public class PriceService
 		// stood behind the record.
 		bankHistory = withoutBehind(kept).judged(check);
 		bankHistoryBehind = BankHistorySeries.EMPTY;
-		if (restart)
-		{
+		if (restart) {
 			placeholderRestarts++;
 			log.debug("bank-portfolio-tracker: bank history restarted on {} - {} bank placeholders with a quantity were"
 				+ " counted before it", today, bank.placeholderSlots);
 		}
-		if (changed)
-		{
-			if (!bankHistoryFailed)
-			{
+		if (changed) {
+			if (!bankHistoryFailed) {
 				bankHistoryUnwritten = bankHistoryUnwritten.with(point);
 			}
 			log.debug("bank-portfolio-tracker: bank history reading for {}", today);
 		}
-		if (bankHistoryFailed || bankHistoryUnwritten.isEmpty())
-		{
-			return null;
-		}
-		final BankHistoryWrite write = new BankHistoryWrite(bank.accountHash, bank.profileType, bankHistoryUnwritten,
+		if (bankHistoryFailed || bankHistoryUnwritten.isEmpty()) { return null; }
+		BankHistoryWrite write = new BankHistoryWrite(bank.accountHash, bank.profileType, bankHistoryUnwritten,
 			today, bankHistory.placeholderCheck());
 		bankHistoryUnwritten = BankHistorySeries.EMPTY;
 		return write;
 	}
 
 	/** Whether {@code series} holds a reading of a day before {@code today} - what makes a placeholder judgement a restart. */
-	private static boolean hasDayBefore(final BankHistorySeries series, final LocalDate today)
-	{
-		final BankHistoryPoint first = series.first();
+	private static boolean hasDayBefore(BankHistorySeries series, LocalDate today) {
+		BankHistoryPoint first = series.first();
 		return first != null && first.day().isBefore(today);
 	}
 
@@ -6214,31 +5275,21 @@ public class PriceService
 	 * is still the owner's reading of its day in memory, so a failed write can never send an older reading over a
 	 * newer one that was taken meanwhile.
 	 */
-	private void writeBankHistory(final BankHistoryWrite write)
-	{
+	private void writeBankHistory(BankHistoryWrite write) {
 		BankHistorySeries failed = BankHistorySeries.EMPTY;
-		for (final BankHistoryPoint point : write.points.points())
-		{
-			if (!store.recordBankHistory(write.accountHash, write.profileType, point, write.today, write.check))
-			{
+		for (BankHistoryPoint point : write.points.points()) {
+			if (!store.recordBankHistory(write.accountHash, write.profileType, point, write.today, write.check)) {
 				failed = failed.with(point);
 			}
 		}
-		if (failed.isEmpty())
-		{
-			return;
-		}
-		synchronized (lock)
-		{
+		if (failed.isEmpty()) { return; }
+		synchronized (lock) {
 			if (stopped || bankHistoryFailed || bankHistoryHash != write.accountHash
-				|| !bankHistoryProfile.equals(write.profileType))
-			{
+				|| !bankHistoryProfile.equals(write.profileType)) {
 				return;
 			}
-			for (final BankHistoryPoint point : failed.points())
-			{
-				if (point.equals(bankHistory.on(point.day())) && bankHistoryUnwritten.on(point.day()) == null)
-				{
+			for (BankHistoryPoint point : failed.points()) {
+				if (point.equals(bankHistory.on(point.day())) && bankHistoryUnwritten.on(point.day()) == null) {
 					bankHistoryUnwritten = bankHistoryUnwritten.with(point);
 				}
 			}
@@ -6252,8 +5303,7 @@ public class PriceService
 	 * snapshot's, fixed there, so nothing that lands after the lock is released can send it to another account's
 	 * file. Immutable.
 	 */
-	private static final class BankHistoryWrite
-	{
+	private static final class BankHistoryWrite {
 		final long accountHash;
 		final String profileType;
 		/** Every reading to send, today's included; never empty. */
@@ -6267,9 +5317,8 @@ public class PriceService
 		@Nullable
 		final BankHistorySeries.PlaceholderCheck check;
 
-		BankHistoryWrite(final long accountHash, final String profileType, final BankHistorySeries points,
-			final LocalDate today, @Nullable final BankHistorySeries.PlaceholderCheck check)
-		{
+		BankHistoryWrite(long accountHash, String profileType, BankHistorySeries points,
+			LocalDate today, @Nullable BankHistorySeries.PlaceholderCheck check) {
 			this.accountHash = accountHash;
 			this.profileType = profileType;
 			this.points = points;
@@ -6285,25 +5334,18 @@ public class PriceService
 	 * updated under the lock, the status rebuilt and published, then the file written on the executor: the road a reading
 	 * takes. Only the notes change - no reading, and no other file, is touched.
 	 */
-	public boolean markTransfer(@Nullable final LocalDate day, final long gp, final boolean coins)
-	{
+	public boolean markTransfer(@Nullable LocalDate day, long gp, boolean coins) {
 		return setTransfer(day, gp == 0L ? null : new BankHistorySeries.Transfer(gp, coins));
 	}
 
 	/** The player takes the transfer off {@code day} (1.2.2): {@link #markTransfer}'s road with no note. False for a day with no reading. */
-	public boolean removeTransfer(@Nullable final LocalDate day)
-	{
-		return setTransfer(day, null);
-	}
+	public boolean removeTransfer(@Nullable LocalDate day) { return setTransfer(day, null); }
 
-	private boolean setTransfer(@Nullable final LocalDate day, @Nullable final BankHistorySeries.Transfer note)
-	{
-		final long hash;
-		final String profile;
-		synchronized (lock)
-		{
-			if (stopped || day == null || !BankSnapshot.isAccount(bankHistoryHash) || bankHistory.on(day) == null)
-			{
+	private boolean setTransfer(@Nullable LocalDate day, @Nullable BankHistorySeries.Transfer note) {
+		long hash;
+		String profile;
+		synchronized (lock) {
+			if (stopped || day == null || !BankSnapshot.isAccount(bankHistoryHash) || bankHistory.on(day) == null) {
 				return false;
 			}
 			bankHistory = bankHistory.withTransfer(day, note);
@@ -6325,15 +5367,12 @@ public class PriceService
 	 * memory; false when it holds no reading, and when stopped. The file is written on the executor unless it failed to read this
 	 * session.
 	 */
-	public boolean startHistoryFrom(@Nullable final LocalDate day)
-	{
-		final long hash;
-		final String profile;
-		final boolean write;
-		synchronized (lock)
-		{
-			if (stopped || day == null || !BankSnapshot.isAccount(bankHistoryHash) || bankHistory.isEmpty())
-			{
+	public boolean startHistoryFrom(@Nullable LocalDate day) {
+		long hash;
+		String profile;
+		boolean write;
+		synchronized (lock) {
+			if (stopped || day == null || !BankSnapshot.isAccount(bankHistoryHash) || bankHistory.isEmpty()) {
 				return false;
 			}
 			// The automatic cut it replaces stays with the account (BankHistorySeries#autoCut), so Restore can still warn.
@@ -6344,8 +5383,7 @@ public class PriceService
 			write = !bankHistoryFailed;
 		}
 		publishStatusOnly(null);
-		if (write)
-		{
+		if (write) {
 			submitWrite("saving the start of the history", () -> store.recordFreshStart(hash, profile, day));
 		}
 		return true;
@@ -6360,17 +5398,14 @@ public class PriceService
 	 * session, when the restore, like the reset it undoes ({@link #startHistoryFrom}), is kept in memory only: a mark written next to
 	 * a cut that was never saved would restore whatever older cut the file still holds.
 	 */
-	public boolean restoreHistory()
-	{
-		final long hash;
-		final String profile;
-		final boolean write;
-		final LocalDate cut;
-		synchronized (lock)
-		{
+	public boolean restoreHistory() {
+		long hash;
+		String profile;
+		boolean write;
+		LocalDate cut;
+		synchronized (lock) {
 			if (stopped || !BankSnapshot.isAccount(bankHistoryHash) || bankHistory.isEmpty() || bankHistory.restored()
-				|| !BankHistorySeries.WHY_PLAYER.equals(bankHistory.freshWhy()))
-			{
+				|| !BankHistorySeries.WHY_PLAYER.equals(bankHistory.freshWhy())) {
 				return false;
 			}
 			bankHistory = bankHistory.withRestored(true);
@@ -6380,8 +5415,7 @@ public class PriceService
 			cut = bankHistory.freshFrom();
 		}
 		publishStatusOnly(null);
-		if (write)
-		{
+		if (write) {
 			// The mark names the cut it restored, so a cut made later never reads as restored.
 			submitWrite("saving the restore of the history", () -> store.recordRestored(hash, profile, cut));
 		}
@@ -6389,17 +5423,11 @@ public class PriceService
 	}
 
 	/** Under the lock: {@code series} without the readings {@link #bankHistoryBehind} holds, each while it is still its day's. */
-	private BankHistorySeries withoutBehind(final BankHistorySeries series)
-	{
-		if (bankHistoryBehind.isEmpty())
-		{
-			return series;
-		}
-		final List<BankHistoryPoint> kept = new ArrayList<>(series.size());
-		for (final BankHistoryPoint point : series.points())
-		{
-			if (!point.equals(bankHistoryBehind.on(point.day())))
-			{
+	private BankHistorySeries withoutBehind(BankHistorySeries series) {
+		if (bankHistoryBehind.isEmpty()) { return series; }
+		List<BankHistoryPoint> kept = new ArrayList<>(series.size());
+		for (BankHistoryPoint point : series.points()) {
+			if (!point.equals(bankHistoryBehind.on(point.day()))) {
 				kept.add(point);
 			}
 		}
@@ -6411,14 +5439,9 @@ public class PriceService
 	}
 
 	/** Whether two readings carry the same eight cells, card and guide - what a write is decided on (plan 7.7 item 7). */
-	private static boolean sameCells(final BankHistoryPoint a, final BankHistoryPoint b)
-	{
-		for (int cell = 0; cell < BankHistoryPoint.CELLS; cell++)
-		{
-			if (a.card(cell) != b.card(cell) || a.guide(cell) != b.guide(cell))
-			{
-				return false;
-			}
+	private static boolean sameCells(BankHistoryPoint a, BankHistoryPoint b) {
+		for (int cell = 0; cell < BankHistoryPoint.CELLS; cell++) {
+			if (a.card(cell) != b.card(cell) || a.guide(cell) != b.guide(cell)) { return false; }
 		}
 		return true;
 	}
@@ -6449,27 +5472,19 @@ public class PriceService
 	 *
 	 * @param table the candidate; null or empty answers false
 	 */
-	private static boolean agrees(@Nullable final GuideSnapshot table, final Inputs in, @Nullable final long[] guide,
-		@Nullable final String[] names)
-	{
-		if (table == null || table.isEmpty() || guide == null)
-		{
-			return false;
-		}
-		final int count = in.items.size();
-		final Long[] values = new Long[count];
-		final Map<String, Long> prices = table.pricesByName();
-		for (int i = 0; i < count; i++)
-		{
-			final BankItem item = in.items.get(i);
-			if (item == null || guide[i] <= 0)
-			{
-				continue;
-			}
+	private static boolean agrees(@Nullable GuideSnapshot table, Inputs in, @Nullable long[] guide,
+		@Nullable String[] names) {
+		if (table == null || table.isEmpty() || guide == null) { return false; }
+		int count = in.items.size();
+		Long[] values = new Long[count];
+		Map<String, Long> prices = table.pricesByName();
+		for (int i = 0; i < count; i++) {
+			BankItem item = in.items.get(i);
+			if (item == null || guide[i] <= 0) { continue; }
 			// The folded key, not the wiki spelling: a table is keyed by exactly this, and folding the mapping's
 			// name here would repeat that work for every bank item on every disagreement (L8).
-			final String mapped = in.foldedNames.get(item.id);
-			final Long value = mapped == null ? null : prices.get(mapped);
+			String mapped = in.foldedNames.get(item.id);
+			Long value = mapped == null ? null : prices.get(mapped);
 			values[i] = value != null ? value
 				: fallbackThen(table, names == null ? null : names[i], item.name, item.id, in.owners);
 		}
@@ -6478,12 +5493,10 @@ public class PriceService
 
 	/** The L8 name ladder against a table in memory: the fresh members name first, then the bank's own name. */
 	@Nullable
-	private static Long fallbackThen(final GuideSnapshot table, @Nullable final String membersName,
-		@Nullable final String bankName, final int id, final Map<String, Integer> owners)
-	{
+	private static Long fallbackThen(GuideSnapshot table, @Nullable String membersName,
+		@Nullable String bankName, int id, Map<String, Integer> owners) {
 		Long gp = fallbackGp(table, membersName, id, owners);
-		if (gp == null && !Objects.equals(membersName, bankName))
-		{
+		if (gp == null && !Objects.equals(membersName, bankName)) {
 			gp = fallbackGp(table, bankName, id, owners);
 		}
 		return gp;
@@ -6496,18 +5509,11 @@ public class PriceService
 	 * belongs to another id). Null when nothing names the item.
 	 */
 	@Nullable
-	private static Long thenPrice(final PriceMap baseline, @Nullable final GuideSnapshot table, final int id,
-		@Nullable final String membersName, @Nullable final String bankName, final Map<String, Integer> owners)
-	{
-		final PricePoint point = baseline.get(id);
-		if (point != null)
-		{
-			return point.mid();
-		}
-		if (table == null || table.isEmpty())
-		{
-			return null;
-		}
+	private static Long thenPrice(PriceMap baseline, @Nullable GuideSnapshot table, int id,
+		@Nullable String membersName, @Nullable String bankName, Map<String, Integer> owners) {
+		PricePoint point = baseline.get(id);
+		if (point != null) { return point.mid(); }
+		if (table == null || table.isEmpty()) { return null; }
 		return fallbackThen(table, membersName, bankName, id, owners);
 	}
 
@@ -6531,55 +5537,40 @@ public class PriceService
 	 * @param partsById    the parts of every stack the rows priced as a parts sum, by that stack's id (R2)
 	 * @param partNames    the name the bank recorded for each part id, for that sum's own L8 ladder
 	 */
-	private static PortfolioSummary summarise(final Inputs in, final List<BankItem> items,
-		final Map<Integer, Long> nowById,
-		final Map<Integer, String> membersNames, final Map<Integer, String> bankNames,
-		final Map<Integer, List<BankItem.Part>> partsById, final Map<Integer, String> partNames,
-		final Map<MovementWindow, Map<Integer, Long>> windowNow,
-		final Map<MovementWindow, Map<Integer, Long>> windowThen, final int liveRows)
-	{
-		final Map<MovementWindow, Function<Integer, Long>> thenPrices = new EnumMap<>(MovementWindow.class);
-		final Map<MovementWindow, Function<Integer, Long>> nowPrices = new EnumMap<>(MovementWindow.class);
-		final Map<MovementWindow, LocalDate> thenDays = new EnumMap<>(MovementWindow.class);
-		for (final MovementWindow window : MovementWindow.values())
-		{
-			final PriceMap baseline = in.baselines.get(window);
-			if (baseline == null || !hasRevision(baseline))
-			{
-				continue;
-			}
-			final GuideSnapshot table = in.tables.get(window);
+	private static PortfolioSummary summarise(Inputs in, List<BankItem> items,
+		Map<Integer, Long> nowById,
+		Map<Integer, String> membersNames, Map<Integer, String> bankNames,
+		Map<Integer, List<BankItem.Part>> partsById, Map<Integer, String> partNames,
+		Map<MovementWindow, Map<Integer, Long>> windowNow,
+		Map<MovementWindow, Map<Integer, Long>> windowThen, int liveRows) {
+		Map<MovementWindow, Function<Integer, Long>> thenPrices = new EnumMap<>(MovementWindow.class);
+		Map<MovementWindow, Function<Integer, Long>> nowPrices = new EnumMap<>(MovementWindow.class);
+		Map<MovementWindow, LocalDate> thenDays = new EnumMap<>(MovementWindow.class);
+		for (MovementWindow window : MovementWindow.values()) {
+			PriceMap baseline = in.baselines.get(window);
+			if (baseline == null || !hasRevision(baseline)) { continue; }
+			GuideSnapshot table = in.tables.get(window);
 			// T4/T5: the traded "then" of a stack this window priced live, decided row by row in the loop above,
 			// so the card sums exactly what the rows compared. Empty with the switch off.
-			final Map<Integer, Long> tradedThen = windowThen.get(window);
-			thenPrices.put(window, id ->
-			{
-				if (id == null)
-				{
-					return null;
-				}
+			Map<Integer, Long> tradedThen = windowThen.get(window);
+			thenPrices.put(window, id -> {
+				if (id == null) { return null; }
 				// 1.2.0: a graded stack's "then" for this window is its figure's mark - and a stack with NO figure in this
 				// window (NONE) is in the map with a null, which keeps it out of this window's sums as its row's dash is.
-				if (tradedThen != null && tradedThen.containsKey(id))
-				{
-					return tradedThen.get(id);
-				}
-				final List<BankItem.Part> itemParts = partsById.get(id);
-				if (itemParts != null)
-				{
+				if (tradedThen != null && tradedThen.containsKey(id)) { return tradedThen.get(id); }
+				List<BankItem.Part> itemParts = partsById.get(id);
+				if (itemParts != null) {
 					return partsSum(itemParts, partId ->
 						thenPrice(baseline, table, partId, partNames.get(partId), partNames.get(partId), in.owners));
 				}
 				return thenPrice(baseline, table, id, membersNames.get(id), bankNames.get(id), in.owners);
 			});
-			final Map<Integer, Long> guideNow = windowNow.get(window);
-			if (guideNow != null && !guideNow.isEmpty())
-			{
+			Map<Integer, Long> guideNow = windowNow.get(window);
+			if (guideNow != null && !guideNow.isEmpty()) {
 				nowPrices.put(window, guideNow::get);
 			}
-			final LocalDate day = baseline.dataDay();
-			if (day != null)
-			{
+			LocalDate day = baseline.dataDay();
+			if (day != null) {
 				thenDays.put(window, day);
 			}
 		}
@@ -6588,15 +5579,10 @@ public class PriceService
 	}
 
 	/** A guide price is one number: both sides carry it, so {@code mid()} hands it back unchanged. */
-	private static PricePoint guidePoint(final Long gp)
-	{
-		return new PricePoint(gp, gp);
-	}
+	private static PricePoint guidePoint(Long gp) { return new PricePoint(gp, gp); }
 
-	private boolean superseded(final long generation)
-	{
-		synchronized (lock)
-		{
+	private boolean superseded(long generation) {
+		synchronized (lock) {
 			return stopped || generation != computeGeneration;
 		}
 	}
@@ -6604,50 +5590,34 @@ public class PriceService
 	// ---------------------------------------------------------------- status and publishing (C21, L7, L11, L13)
 
 	/** Republishes the current rows (same list instance) with a freshly built status. */
-	private void publishStatusOnly(@Nullable final Problem problemOverride)
-	{
-		synchronized (lock)
-		{
-			if (stopped)
-			{
-				return;
-			}
+	private void publishStatusOnly(@Nullable Problem problemOverride) {
+		synchronized (lock) {
+			if (stopped) { return; }
 			status = buildStatusLocked(problemOverride);
 		}
 		publish();
 	}
 
 	/** Hands the current rows and status to every listener, through {@code edt} and nowhere else. */
-	private void publish()
-	{
-		final List<MovementRow> currentRows;
-		final Status currentStatus;
-		synchronized (lock)
-		{
+	private void publish() {
+		List<MovementRow> currentRows;
+		Status currentStatus;
+		synchronized (lock) {
 			currentRows = rows;
 			currentStatus = status;
 		}
-		edt.accept(() ->
-		{
-			if (stopped)
-			{
-				return;
-			}
-			for (final Listener listener : listeners)
-			{
+		edt.accept(() -> {
+			if (stopped) { return; }
+			for (Listener listener : listeners) {
 				deliver(listener, currentRows, currentStatus);
 			}
 		});
 	}
 
-	private void deliver(final Listener listener, final List<MovementRow> rows, final Status status)
-	{
-		try
-		{
+	private void deliver(Listener listener, List<MovementRow> rows, Status status) {
+		try {
 			listener.onRows(rows, status);
-		}
-		catch (final RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			// Every publish reaches every listener, so a listener that throws would throw once per publish:
 			// 1.0.8 raises each kind of failure once at WARN and the rest at DEBUG.
 			warn("listener-threw " + e.getClass().getName(), "bank-portfolio-tracker: a listener threw", e);
@@ -6655,34 +5625,26 @@ public class PriceService
 	}
 
 	/** Under the lock. The C21/K13/L13 fields from the current state; {@code problemOverride} beats the derived one. */
-	private Status buildStatusLocked(@Nullable final Problem problemOverride)
-	{
-		final MovementWindow window = filter.window();
-		final PriceMap baseline = baselines.get(window);
-		final boolean loaded = hasRevision(baseline);
+	private Status buildStatusLocked(@Nullable Problem problemOverride) {
+		MovementWindow window = filter.window();
+		PriceMap baseline = baselines.get(window);
+		boolean loaded = hasRevision(baseline);
 		// T7 joins L3's and L11's flavours: the traded feed being unusable is a fallback the user should be told
 		// about in the same red the guide failure gets, and it comes LAST because a guide problem is the graver
 		// one - without the guide there is no movement at all, while without the traded feed there is still the
 		// series every other addendum shipped.
 		final boolean degraded = anchorDegraded || historyFailed || liveUnavailable;
-		final String reason;
-		if (anchorDegraded)
-		{
+		String reason;
+		if (anchorDegraded) {
 			reason = "fewer than " + AGREE_MIN_SAMPLES + " bank items compare with the newest guide table - it stands in as now";
-		}
-		else if (historyFailed)
-		{
+		} else if (historyFailed) {
 			reason = "the last wiki history fetch failed - showing stored baselines";
-		}
-		else if (liveUnavailable)
-		{
+		} else if (liveUnavailable) {
 			reason = LIVE_UNAVAILABLE;
-		}
-		else
-		{
+		} else {
 			reason = null;
 		}
-		final Problem problem = problemOverride != null ? problemOverride : problemLocked();
+		Problem problem = problemOverride != null ? problemOverride : problemLocked();
 		return new Status(
 			guideReadAtMillis,
 			bank.capturedAtMillis,
@@ -6740,10 +5702,7 @@ public class PriceService
 	 * it stays in memory and names bank items as they appear ({@link #finish}), and it is re-projected when the
 	 * mapping lands. {@link PriceMap#EMPTY} and a trade-era file both carry revision 0.
 	 */
-	private static boolean hasRevision(final PriceMap map)
-	{
-		return map.revId() > 0L;
-	}
+	private static boolean hasRevision(PriceMap map) { return map.revId() > 0L; }
 
 	/**
 	 * Under the lock. The K7/L11 sentences, derived from state rather than from the last event so that two
@@ -6753,23 +5712,12 @@ public class PriceService
 	 * now time, bodies ends by serving the current window); and "unavailable" once the last attempt failed or every
 	 * candidate revision proved unusable.
 	 */
-	private Problem problemLocked()
-	{
-		final MovementWindow window = filter.window();
-		if (hasRevision(baselines.get(window)))
-		{
-			return Problem.NONE;
-		}
-		if (noHistory.contains(window))
-		{
-			return Problem.of(problemNoHistory(window), ProblemKind.NO_HISTORY);
-		}
-		if (indexInFlight || tablesInFlight)
-		{
-			return Problem.of(problemHistoryPending(window), ProblemKind.PENDING);
-		}
-		if (historyFailed || baselineFailed.contains(window) || exhausted.contains(window))
-		{
+	private Problem problemLocked() {
+		MovementWindow window = filter.window();
+		if (hasRevision(baselines.get(window))) { return Problem.NONE; }
+		if (noHistory.contains(window)) { return Problem.of(problemNoHistory(window), ProblemKind.NO_HISTORY); }
+		if (indexInFlight || tablesInFlight) { return Problem.of(problemHistoryPending(window), ProblemKind.PENDING); }
+		if (historyFailed || baselineFailed.contains(window) || exhausted.contains(window)) {
 			return Problem.of(problemHistoryUnavailable(), ProblemKind.HISTORY_DOWN);
 		}
 		return Problem.NONE;
@@ -6782,14 +5730,12 @@ public class PriceService
 	 * computation that found RuneLite holding a table the index has not seen ({@link #indexMarkedStale}, contract
 	 * 1.1.2).
 	 */
-	private boolean indexStaleLocked(final long now)
-	{
+	private boolean indexStaleLocked(long now) {
 		return index.isEmpty() || indexMarkedStale || expired(indexAtMillis, now, HISTORY_MAX_AGE_MS);
 	}
 
 	/** Under the lock. Absent, unstamped, or fetched at least {@link #MAPPING_MAX_AGE_MS} ago. */
-	private boolean mappingStaleLocked(final long now)
-	{
+	private boolean mappingStaleLocked(long now) {
 		return mapping.isEmpty() || expired(mappingAtMillis, now, MAPPING_MAX_AGE_MS);
 	}
 
@@ -6797,8 +5743,7 @@ public class PriceService
 	 * Under the lock. The traded snapshot is not usable: none in memory, unstamped, older than
 	 * {@link #LIVE_LATEST_MAX_AGE_MS}, or stamped in the future (T7; {@link #expired} explains the last).
 	 */
-	private boolean latestStaleLocked(final long now)
-	{
+	private boolean latestStaleLocked(long now) {
 		return latest.isEmpty() || expired(latestAtMillis, now, LIVE_LATEST_MAX_AGE_MS);
 	}
 
@@ -6812,8 +5757,7 @@ public class PriceService
 	 * price from, so trusting it as "fetched moments ago" would keep every row on the guide until real time caught
 	 * up with the stamp.
 	 */
-	private boolean latestDueLocked(final long now)
-	{
+	private boolean latestDueLocked(long now) {
 		return latest.isEmpty() || expired(latestAtMillis, now, LATEST_MIN_AGE_MS);
 	}
 
@@ -6828,17 +5772,14 @@ public class PriceService
 	 * long as the correction was worth, with the tick silently declining to refetch. A stamp from the future
 	 * cannot be trusted at all, so it counts as expired.
 	 */
-	private static boolean expired(final long stampedAt, final long now, final long maxAgeMs)
-	{
+	private static boolean expired(long stampedAt, long now, long maxAgeMs) {
 		final long age = now - stampedAt;
 		return stampedAt <= 0L || age < 0L || age >= maxAgeMs;
 	}
 
 	/** A snapshot with a capture time whose account hash and profile are the given ones. EMPTY never belongs. */
-	private static boolean belongsTo(@Nullable final BankSnapshot snapshot, final long accountHash, final String profile)
-	{
-		if (snapshot == null || snapshot.capturedAtMillis <= 0L || snapshot.accountHash != accountHash)
-		{
+	private static boolean belongsTo(@Nullable BankSnapshot snapshot, long accountHash, String profile) {
+		if (snapshot == null || snapshot.capturedAtMillis <= 0L || snapshot.accountHash != accountHash) {
 			return false;
 		}
 		return profile.equals(snapshot.profileType == null ? "" : snapshot.profileType);
@@ -6859,34 +5800,20 @@ public class PriceService
 	 * {@code okhttp3.Call#execute()} trivially clean. The machine check is signature-based over bytecode and
 	 * would not have confused the two either way - do not contort other code to avoid a method NAME.
 	 */
-	private void execute(final Runnable task)
-	{
-		if (stopped)
-		{
-			return;
-		}
-		try
-		{
-			executor.submit(() ->
-			{
-				if (stopped)
-				{
-					return;
-				}
-				try
-				{
+	private void execute(Runnable task) {
+		if (stopped) { return; }
+		try {
+			executor.submit(() -> {
+				if (stopped) { return; }
+				try {
 					task.run();
-				}
-				catch (final Throwable e)
-				{
+				} catch (Throwable e) {
 					// 1.0.8: one WARN per distinct failure, however often it repeats; the rest are debug.
 					warn("task-failed " + e.getClass().getName() + ": " + e.getMessage(),
 						"bank-portfolio-tracker: background task failed", e);
 				}
 			});
-		}
-		catch (final RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			// RejectedExecutionException: the client is shutting its executor down.
 			log.debug("bank-portfolio-tracker: the executor refused a task", e);
 		}
@@ -6896,34 +5823,23 @@ public class PriceService
 	 * Queues a store write that runs even after {@link #stop()} and is tracked for {@link #flush()}. The store
 	 * never throws (C18), so the catch is for a mock or a future change; the future completes either way.
 	 */
-	private void submitWrite(final String what, final Runnable write)
-	{
-		final CompletableFuture<Void> done = new CompletableFuture<>();
-		synchronized (lock)
-		{
+	private void submitWrite(String what, Runnable write) {
+		CompletableFuture<Void> done = new CompletableFuture<>();
+		synchronized (lock) {
 			pendingWrites.removeIf(CompletableFuture::isDone);
 			pendingWrites.add(done);
 		}
-		try
-		{
-			executor.submit(() ->
-			{
-				try
-				{
+		try {
+			executor.submit(() -> {
+				try {
 					write.run();
-				}
-				catch (final RuntimeException e)
-				{
+				} catch (RuntimeException e) {
 					warn("write-failed " + what, "bank-portfolio-tracker: {} failed", what, e);
-				}
-				finally
-				{
+				} finally {
 					done.complete(null);
 				}
 			});
-		}
-		catch (final RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			done.complete(null);
 			warn("write-queue " + what, "bank-portfolio-tracker: {} could not be queued", what, e);
 		}
@@ -6931,38 +5847,25 @@ public class PriceService
 
 	/** A periodic task on the executor; null when the executor refuses (client shutting down). */
 	@Nullable
-	private ScheduledFuture<?> schedule(final String what, final Runnable task, final long initialDelayMs, final long periodMs)
-	{
-		try
-		{
-			return executor.scheduleWithFixedDelay(() ->
-			{
-				if (stopped)
-				{
-					return;
-				}
-				try
-				{
+	private ScheduledFuture<?> schedule(String what, Runnable task, long initialDelayMs, long periodMs) {
+		try {
+			return executor.scheduleWithFixedDelay(() -> {
+				if (stopped) { return; }
+				try {
 					task.run();
-				}
-				catch (final RuntimeException e)
-				{
+				} catch (RuntimeException e) {
 					// A periodic task fails again at its next period: once at WARN, then DEBUG (1.0.8).
 					warn("periodic " + what, "bank-portfolio-tracker: {} failed", what, e);
 				}
 			}, initialDelayMs, periodMs, TimeUnit.MILLISECONDS);
-		}
-		catch (final RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			log.debug("bank-portfolio-tracker: could not schedule {}", what, e);
 			return null;
 		}
 	}
 
-	private static void cancel(@Nullable final ScheduledFuture<?> future)
-	{
-		if (future != null)
-		{
+	private static void cancel(@Nullable ScheduledFuture<?> future) {
+		if (future != null) {
 			future.cancel(false);
 		}
 	}
@@ -6971,30 +5874,22 @@ public class PriceService
 	 * Whether {@code key} is being raised for the FIRST time this session: true once, false ever after. The kinds are
 	 * short and carry no ids or names.
 	 */
-	boolean warnOnce(final String key)
-	{
-		return warnedKinds.add(key);
-	}
+	boolean warnOnce(String key) { return warnedKinds.add(key); }
 
 	/**
 	 * Logs at WARN the first time {@code key} is raised this session and at DEBUG every time after - the plugin's one
 	 * rule for trouble that can repeat. {@code args} follow SLF4J's rule: a trailing exception is the throwable.
 	 */
-	private void warn(final String key, final String message, final Object... args)
-	{
-		if (warnOnce(key))
-		{
+	private void warn(String key, String message, Object... args) {
+		if (warnOnce(key)) {
 			log.warn(message, args);
-		}
-		else
-		{
+		} else {
 			log.debug(message, args);
 		}
 	}
 
-	private static <T> CompletableFuture<T> failed(final Throwable error)
-	{
-		final CompletableFuture<T> future = new CompletableFuture<>();
+	private static <T> CompletableFuture<T> failed(Throwable error) {
+		CompletableFuture<T> future = new CompletableFuture<>();
 		future.completeExceptionally(error);
 		return future;
 	}
@@ -7005,9 +5900,8 @@ public class PriceService
 	 * {@code revindex.json}, which writes exactly this, is pruned. The fetched copy wins a collision, since its
 	 * metadata is the fresher reading of the same immutable revision.
 	 */
-	private static List<RevisionRef> mergedIndex(final Collection<RevisionRef> held, final Collection<RevisionRef> fetched)
-	{
-		final List<RevisionRef> both = new ArrayList<>(fetched.size() + held.size());
+	private static List<RevisionRef> mergedIndex(Collection<RevisionRef> held, Collection<RevisionRef> fetched) {
+		List<RevisionRef> both = new ArrayList<>(fetched.size() + held.size());
 		both.addAll(fetched);
 		both.addAll(held);
 		return RevisionRef.pruned(both);
@@ -7030,18 +5924,15 @@ public class PriceService
 	 * <p>Refusing costs one refetch of that window - the same one the six-hour cadence makes anyway - and the
 	 * window says "No 1d history yet" until it lands. The file is left on disk; the next save replaces it whole.
 	 */
-	private static PriceMap guideOrEmpty(@Nullable final PriceMap map)
-	{
+	private static PriceMap guideOrEmpty(@Nullable PriceMap map) {
 		return map == null || map.revId() <= 0L || map.schema() < PriceMapDto.SCHEMA ? PriceMap.EMPTY : map;
 	}
 
-	private static Map<Integer, String> orEmpty(@Nullable final Map<Integer, String> names)
-	{
+	private static Map<Integer, String> orEmpty(@Nullable Map<Integer, String> names) {
 		return names == null ? Collections.emptyMap() : names;
 	}
 
-	private static List<RevisionRef> orEmptyList(@Nullable final List<RevisionRef> refs)
-	{
+	private static List<RevisionRef> orEmptyList(@Nullable List<RevisionRef> refs) {
 		return refs == null ? Collections.emptyList() : refs;
 	}
 
@@ -7050,12 +5941,8 @@ public class PriceService
 	 * lock. Every stack, untradeable ones included - {@link #stacksOf(BankSnapshot, ViewOptions)} is the one the
 	 * computation takes.
 	 */
-	private static List<BankItem> itemsOf(@Nullable final BankSnapshot snapshot)
-	{
-		if (snapshot == null || snapshot.items == null || snapshot.items.isEmpty())
-		{
-			return Collections.emptyList();
-		}
+	private static List<BankItem> itemsOf(@Nullable BankSnapshot snapshot) {
+		if (snapshot == null || snapshot.items == null || snapshot.items.isEmpty()) { return Collections.emptyList(); }
 		return new ArrayList<>(snapshot.items);
 	}
 
@@ -7078,52 +5965,43 @@ public class PriceService
 	 * <p>Then "Include alch-only untradeables" (Q5, split by addendum AV), over the merged list: a worn or carried
 	 * untradeable follows that switch exactly as a banked one does ({@link #keep}).
 	 */
-	private static Stacks stacksOf(@Nullable final BankSnapshot snapshot, final ViewOptions options)
-	{
-		final boolean bonds = options.countBonds();
-		final boolean carried = carriedMerges(snapshot, options);
-		final boolean offered = exchangeMerges(snapshot, options);
-		final boolean pouched = pouchMerges(snapshot, options);
-		if (snapshot == null || (!carried && !offered && !pouched))
-		{
-			final List<BankItem> own = itemsOf(snapshot);
-			if (!bonds)
-			{
+	private static Stacks stacksOf(@Nullable BankSnapshot snapshot, ViewOptions options) {
+		boolean bonds = options.countBonds();
+		boolean carried = carriedMerges(snapshot, options);
+		boolean offered = exchangeMerges(snapshot, options);
+		boolean pouched = pouchMerges(snapshot, options);
+		if (snapshot == null || (!carried && !offered && !pouched)) {
+			List<BankItem> own = itemsOf(snapshot);
+			if (!bonds) {
 				own.removeIf(item -> item != null && isBond(item.id));
 			}
 			return new Stacks(keep(ruled(own), options), Collections.<Integer, int[]>emptyMap());
 		}
 
-		final Map<Integer, BankItem> merged = new LinkedHashMap<>();
-		final Map<Integer, int[]> splits = new HashMap<>();
+		Map<Integer, BankItem> merged = new LinkedHashMap<>();
+		Map<Integer, int[]> splits = new HashMap<>();
 		// The bank first, so a stack held in two places keeps the name, the stackable flag and the untradeable
 		// marks the BANK captured for it; the inventory before the worn gear and the Grand Exchange offers last, which
 		// is the order the hover reads. Release 1.2.4: the bond pouch comes after them, and "Include bonds" is ON TOP of
 		// the place switches - a bond is folded from a place only while that place's own switch merges it.
 		fold(merged, splits, snapshot.items, 0, bonds);
-		if (carried)
-		{
+		if (carried) {
 			fold(merged, splits, snapshot.inventory, 1, bonds);
 			fold(merged, splits, snapshot.worn, 2, bonds);
 		}
-		if (offered)
-		{
+		if (offered) {
 			fold(merged, splits, snapshot.exchange, 3, bonds);
 		}
-		if (pouched)
-		{
+		if (pouched) {
 			fold(merged, splits, pouchStacks(snapshot), 4, true);
 		}
-		final List<BankItem> rows = new ArrayList<>(merged.values());
+		List<BankItem> rows = new ArrayList<>(merged.values());
 		rows.sort(BankReader.BY_NAME_THEN_ID);
 		return new Stacks(keep(ruled(rows), options), splits);
 	}
 
 	/** Whether {@code id} is one of the two bonds the "Include bonds" switch covers (release 1.2.4). */
-	static boolean isBond(final int id)
-	{
-		return id == ItemID.OSRS_BOND || id == ItemID.OSRS_BOND_UNTRADEABLE;
-	}
+	static boolean isBond(int id) { return id == ItemID.OSRS_BOND || id == ItemID.OSRS_BOND_UNTRADEABLE; }
 
 	/**
 	 * The untradeable bond's price rule (release 1.2.4): one such bond is nine tenths of a tradeable one - worth
@@ -7132,25 +6010,20 @@ public class PriceService
 	 * (a part of quantity 9 and divisor 10 on the tradeable bond), so the row, the card, the windows and the history all
 	 * price it by the one path. A copy: the stacks belong to the snapshot.
 	 */
-	private static BankItem bondRule(final BankItem item)
-	{
-		final BankItem.Part part = new BankItem.Part(ItemID.OSRS_BOND, BOND_RULE_NUMERATOR, BOND_NAME);
+	private static BankItem bondRule(BankItem item) {
+		BankItem.Part part = new BankItem.Part(ItemID.OSRS_BOND, BOND_RULE_NUMERATOR, BOND_NAME);
 		part.per = BOND_RULE_DENOMINATOR;
 		return new BankItem(item.id, item.quantity, item.name, item.stackable, true, item.haPrice,
 			Collections.singletonList(part));
 	}
 
 	/** {@code stacks} with every untradeable bond put under the bond rule; the list itself when it holds none. */
-	private static List<BankItem> ruled(final List<BankItem> stacks)
-	{
+	private static List<BankItem> ruled(List<BankItem> stacks) {
 		List<BankItem> out = null;
-		for (int i = 0; i < stacks.size(); i++)
-		{
-			final BankItem item = stacks.get(i);
-			if (item != null && item.id == ItemID.OSRS_BOND_UNTRADEABLE)
-			{
-				if (out == null)
-				{
+		for (int i = 0; i < stacks.size(); i++) {
+			BankItem item = stacks.get(i);
+			if (item != null && item.id == ItemID.OSRS_BOND_UNTRADEABLE) {
+				if (out == null) {
 					out = new ArrayList<>(stacks);
 				}
 				out.set(i, bondRule(item));
@@ -7160,15 +6033,12 @@ public class PriceService
 	}
 
 	/** The bond pouch as stacks (release 1.2.4): the tradeable and the untradeable bonds counted at the last read. */
-	private static List<BankItem> pouchStacks(final BankSnapshot snapshot)
-	{
-		final List<BankItem> stacks = new ArrayList<>(2);
-		if (snapshot.pouchTradeable > 0)
-		{
+	private static List<BankItem> pouchStacks(BankSnapshot snapshot) {
+		List<BankItem> stacks = new ArrayList<>(2);
+		if (snapshot.pouchTradeable > 0) {
 			stacks.add(new BankItem(ItemID.OSRS_BOND, snapshot.pouchTradeable, BOND_NAME, false));
 		}
-		if (snapshot.pouchUntradeable > 0)
-		{
+		if (snapshot.pouchUntradeable > 0) {
 			stacks.add(new BankItem(ItemID.OSRS_BOND_UNTRADEABLE, snapshot.pouchUntradeable, BOND_UNTRADEABLE_NAME, false,
 				true, 0));
 		}
@@ -7176,14 +6046,12 @@ public class PriceService
 	}
 
 	/** The bond pouch merges into the stacks: bonds count and the pouch holds one. */
-	private static boolean pouchMerges(@Nullable final BankSnapshot snapshot, final ViewOptions options)
-	{
+	private static boolean pouchMerges(@Nullable BankSnapshot snapshot, ViewOptions options) {
 		return snapshot != null && options.countBonds() && (snapshot.pouchTradeable > 0 || snapshot.pouchUntradeable > 0);
 	}
 
 	/** Whether a snapshot has a carried half worth merging - a pre-Y file, and a logged-out one, have none. */
-	private static boolean nothingCarried(final BankSnapshot snapshot)
-	{
+	private static boolean nothingCarried(BankSnapshot snapshot) {
 		return (snapshot.inventory == null || snapshot.inventory.isEmpty())
 			&& (snapshot.worn == null || snapshot.worn.isEmpty());
 	}
@@ -7192,20 +6060,17 @@ public class PriceService
 	 * Whether a snapshot has Grand Exchange stacks worth merging - a file written before 1.0.9 part 3, a logged-out
 	 * read and a player with no offers holding an item have none.
 	 */
-	private static boolean nothingInExchange(final BankSnapshot snapshot)
-	{
+	private static boolean nothingInExchange(BankSnapshot snapshot) {
 		return snapshot.exchange == null || snapshot.exchange.isEmpty();
 	}
 
 	/** The carried half merges into the stacks: its switch is on and there is something in it. */
-	private static boolean carriedMerges(@Nullable final BankSnapshot snapshot, final ViewOptions options)
-	{
+	private static boolean carriedMerges(@Nullable BankSnapshot snapshot, ViewOptions options) {
 		return snapshot != null && options.countInventory() && !nothingCarried(snapshot);
 	}
 
 	/** The Grand Exchange offers merge into the stacks: their switch is on and there is something in them. */
-	private static boolean exchangeMerges(@Nullable final BankSnapshot snapshot, final ViewOptions options)
-	{
+	private static boolean exchangeMerges(@Nullable BankSnapshot snapshot, ViewOptions options) {
 		return snapshot != null && options.countGrandExchange() && !nothingInExchange(snapshot);
 	}
 
@@ -7220,34 +6085,23 @@ public class PriceService
 	 * @param slot   which of the five figures these stacks count towards
 	 * @param bonds  whether a bond stack is folded at all ("Include bonds")
 	 */
-	private static void fold(final Map<Integer, BankItem> merged, final Map<Integer, int[]> splits,
-		@Nullable final List<BankItem> stacks, final int slot, final boolean bonds)
-	{
-		if (stacks == null)
-		{
-			return;
-		}
+	private static void fold(Map<Integer, BankItem> merged, Map<Integer, int[]> splits,
+		@Nullable List<BankItem> stacks, int slot, boolean bonds) {
+		if (stacks == null) { return; }
 
-		for (final BankItem item : stacks)
-		{
-			if (item == null || item.id <= 0 || item.quantity <= 0 || (!bonds && isBond(item.id)))
-			{
-				continue;
-			}
+		for (BankItem item : stacks) {
+			if (item == null || item.id <= 0 || item.quantity <= 0 || (!bonds && isBond(item.id))) { continue; }
 
-			final BankItem existing = merged.get(item.id);
+			BankItem existing = merged.get(item.id);
 			merged.put(item.id, existing == null
 				? item.withQuantity(item.quantity)
 				: existing.withQuantity(BankReader.addClamped(existing.quantity, item.quantity)));
-			final int[] split = splits.get(item.id);
-			if (split == null)
-			{
-				final int[] fresh = new int[5];
+			int[] split = splits.get(item.id);
+			if (split == null) {
+				int[] fresh = new int[5];
 				fresh[slot] = item.quantity;
 				splits.put(item.id, fresh);
-			}
-			else
-			{
+			} else {
 				split[slot] = BankReader.addClamped(split[slot], item.quantity);
 			}
 		}
@@ -7260,17 +6114,11 @@ public class PriceService
 	 * leaves it out again only if it ends on the alch rule ({@link #rowsAndPortfolio}). A fresh list when anything
 	 * is dropped - the caller's may be the snapshot's own.
 	 */
-	private static List<BankItem> keep(final List<BankItem> stacks, final ViewOptions options)
-	{
-		if (options.countUntradeables() || stacks.isEmpty())
-		{
-			return stacks;
-		}
-		final List<BankItem> kept = new ArrayList<>(stacks.size());
-		for (final BankItem item : stacks)
-		{
-			if (!alchOnly(item))
-			{
+	private static List<BankItem> keep(List<BankItem> stacks, ViewOptions options) {
+		if (options.countUntradeables() || stacks.isEmpty()) { return stacks; }
+		List<BankItem> kept = new ArrayList<>(stacks.size());
+		for (BankItem item : stacks) {
+			if (!alchOnly(item)) {
 				kept.add(item);
 			}
 		}
@@ -7278,19 +6126,15 @@ public class PriceService
 	}
 
 	/** An untradeable stack with no tradeable parts - what AV's switch alone admits (AV1); null is not one. */
-	private static boolean alchOnly(@Nullable final BankItem item)
-	{
+	private static boolean alchOnly(@Nullable BankItem item) {
 		return item != null && item.untradeable && !item.hasParts() && item.id != ItemID.OSRS_BOND_UNTRADEABLE;
 	}
 
 	/** The alch-only stacks of {@code stacks} (1.1.0 part G), in their order: what {@link #keep} drops while the switch is off. */
-	private static List<BankItem> alchOnlyOf(final List<BankItem> stacks)
-	{
-		final List<BankItem> only = new ArrayList<>();
-		for (final BankItem item : stacks)
-		{
-			if (alchOnly(item))
-			{
+	private static List<BankItem> alchOnlyOf(List<BankItem> stacks) {
+		List<BankItem> only = new ArrayList<>();
+		for (BankItem item : stacks) {
+			if (alchOnly(item)) {
 				only.add(item);
 			}
 		}
@@ -7307,31 +6151,23 @@ public class PriceService
 	 * the mapping does not cover would be the one row on the sidebar with no baseline. With "Include inventory and
 	 * worn gear" off it is the bank's own tradeable stacks exactly, so those files are the bytes they were.
 	 */
-	private static List<BankItem> tradeableItemsOf(@Nullable final BankSnapshot snapshot, final ViewOptions options)
-	{
+	private static List<BankItem> tradeableItemsOf(@Nullable BankSnapshot snapshot, ViewOptions options) {
 		return tradeableOnly(stacksOf(snapshot, options).items);
 	}
 
 	/** One stack list without the stacks the Grand Exchange does not list; a fresh list, nulls kept as they were. */
-	private static List<BankItem> tradeableOnly(final List<BankItem> stacks)
-	{
-		if (stacks.isEmpty())
-		{
-			return stacks;
-		}
-		final List<BankItem> tradeable = new ArrayList<>(stacks.size());
-		for (final BankItem item : stacks)
-		{
-			if (item == null || !item.untradeable)
-			{
+	private static List<BankItem> tradeableOnly(List<BankItem> stacks) {
+		if (stacks.isEmpty()) { return stacks; }
+		List<BankItem> tradeable = new ArrayList<>(stacks.size());
+		for (BankItem item : stacks) {
+			if (item == null || !item.untradeable) {
 				tradeable.add(item);
 			}
 		}
 		return tradeable;
 	}
 
-	private static int itemCount(@Nullable final BankSnapshot snapshot)
-	{
+	private static int itemCount(@Nullable BankSnapshot snapshot) {
 		return snapshot == null || snapshot.items == null ? 0 : snapshot.items.size();
 	}
 
@@ -7343,28 +6179,18 @@ public class PriceService
 	 * rule is counted here and taken off again by {@link #buildStatusLocked} ({@link #leftOutRows}, AV2): only
 	 * pricing can tell.
 	 */
-	private static int itemCount(@Nullable final BankSnapshot snapshot, final ViewOptions options)
-	{
-		if (snapshot == null || snapshot.items == null)
-		{
-			return 0;
-		}
+	private static int itemCount(@Nullable BankSnapshot snapshot, ViewOptions options) {
+		if (snapshot == null || snapshot.items == null) { return 0; }
 		if (carriedMerges(snapshot, options) || exchangeMerges(snapshot, options) || pouchMerges(snapshot, options)
-			|| !options.countBonds())
-		{
+			|| !options.countBonds()) {
 			return stacksOf(snapshot, options).items.size();
 		}
-		if (options.countUntradeables())
-		{
-			return snapshot.items.size();
-		}
+		if (options.countUntradeables()) { return snapshot.items.size(); }
 		// AV1: an untradeable stack with tradeable parts is offered to the computation whatever the switch says,
 		// so it is one of the stacks counted here too; only the alch-only ones wait for the switch.
 		int count = 0;
-		for (final BankItem item : snapshot.items)
-		{
-			if (!alchOnly(item))
-			{
+		for (BankItem item : snapshot.items) {
+			if (!alchOnly(item)) {
 				count++;
 			}
 		}
@@ -7376,31 +6202,21 @@ public class PriceService
 	 * player's own pockets while "Include inventory and worn items" is on, plus the coins the Grand Exchange offers
 	 * hold while "Include Grand Exchange offers" is (1.0.9 part 3) - and 0 with the cash switch off.
 	 */
-	private static long cashOf(@Nullable final BankSnapshot snapshot, final ViewOptions options)
-	{
-		if (snapshot == null || !options.countCash())
-		{
-			return 0L;
-		}
+	private static long cashOf(@Nullable BankSnapshot snapshot, ViewOptions options) {
+		if (snapshot == null || !options.countCash()) { return 0L; }
 		long cash = snapshot.currencyGp;
-		if (options.countInventory())
-		{
+		if (options.countInventory()) {
 			cash = PortfolioMath.clampedAdd(cash, snapshot.carriedGp);
 		}
-		if (options.countGrandExchange())
-		{
+		if (options.countGrandExchange()) {
 			cash = PortfolioMath.clampedAdd(cash, Math.max(0L, snapshot.exchangeGp));
 		}
 		return cash;
 	}
 
-	private static String describe(@Nullable final Throwable error)
-	{
-		if (error == null)
-		{
-			return "no table";
-		}
-		final String message = error.getMessage();
+	private static String describe(@Nullable Throwable error) {
+		if (error == null) { return "no table"; }
+		String message = error.getMessage();
 		return error.getClass().getSimpleName() + (message == null ? "" : ": " + message);
 	}
 }

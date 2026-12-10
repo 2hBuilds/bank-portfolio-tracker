@@ -29,8 +29,7 @@ import javax.annotation.Nullable;
  * player means by "bank value", so {@link #currencyGp} rides here beside the stacks and {@link #valueNow()} is the
  * two added. {@link #itemsPriced()} and {@link #itemsTotal()} still count stacks only.
  */
-public final class PortfolioSummary
-{
+public final class PortfolioSummary {
 	/** No bank computed yet: nothing is worth anything, no stacks, no cash, no windows (M3: "EMPTY until the first compute"). */
 	public static final PortfolioSummary EMPTY = new PortfolioSummary(0L, 0, 0, Collections.emptyMap(), 0L);
 
@@ -56,9 +55,8 @@ public final class PortfolioSummary
 	 * @param moves       one move per window WITH a baseline; copied into an unmodifiable {@link EnumMap}, null keys or
 	 *                    values dropped, null reads as empty
 	 */
-	public PortfolioSummary(final long valueStacks, final int itemsPriced, final int itemsTotal,
-		@Nullable final Map<MovementWindow, WindowMove> moves)
-	{
+	public PortfolioSummary(long valueStacks, int itemsPriced, int itemsTotal,
+		@Nullable Map<MovementWindow, WindowMove> moves) {
 		this(valueStacks, itemsPriced, itemsTotal, moves, 0L);
 	}
 
@@ -72,9 +70,8 @@ public final class PortfolioSummary
 	 * @param currencyGp  the bank's coins and platinum tokens in gp ({@link BankSnapshot#currencyGp}, P1); a negative
 	 *                    reads as 0, because there is no such thing as a negative fortune
 	 */
-	public PortfolioSummary(final long valueStacks, final int itemsPriced, final int itemsTotal,
-		@Nullable final Map<MovementWindow, WindowMove> moves, final long currencyGp)
-	{
+	public PortfolioSummary(long valueStacks, int itemsPriced, int itemsTotal,
+		@Nullable Map<MovementWindow, WindowMove> moves, long currencyGp) {
 		this(valueStacks, itemsPriced, itemsTotal, moves, currencyGp, 0);
 	}
 
@@ -86,21 +83,17 @@ public final class PortfolioSummary
 	 * @param liveRows how many stacks {@link #valueStacks()} counted at a live traded mid rather than at a guide
 	 *                 price; a negative reads as 0, and 0 is every summary of addenda K to S
 	 */
-	public PortfolioSummary(final long valueStacks, final int itemsPriced, final int itemsTotal,
-		@Nullable final Map<MovementWindow, WindowMove> moves, final long currencyGp, final int liveRows)
-	{
+	public PortfolioSummary(long valueStacks, int itemsPriced, int itemsTotal,
+		@Nullable Map<MovementWindow, WindowMove> moves, long currencyGp, int liveRows) {
 		this.valueStacks = valueStacks;
 		this.itemsPriced = itemsPriced;
 		this.itemsTotal = itemsTotal;
 		this.currencyGp = Math.max(0L, currencyGp);
 		this.liveRows = Math.max(0, liveRows);
-		final EnumMap<MovementWindow, WindowMove> copy = new EnumMap<>(MovementWindow.class);
-		if (moves != null)
-		{
-			for (final Map.Entry<MovementWindow, WindowMove> entry : moves.entrySet())
-			{
-				if (entry.getKey() != null && entry.getValue() != null)
-				{
+		EnumMap<MovementWindow, WindowMove> copy = new EnumMap<>(MovementWindow.class);
+		if (moves != null) {
+			for (Map.Entry<MovementWindow, WindowMove> entry : moves.entrySet()) {
+				if (entry.getKey() != null && entry.getValue() != null) {
 					copy.put(entry.getKey(), entry.getValue());
 				}
 			}
@@ -113,10 +106,7 @@ public final class PortfolioSummary
 	 * {@link #currencyGp} in the bank (P1). The headline figure on the card, and clamped at
 	 * {@link Long#MAX_VALUE} like every other sum here.
 	 */
-	public long valueNow()
-	{
-		return PortfolioMath.clampedAdd(valueStacks, currencyGp);
-	}
+	public long valueNow() { return PortfolioMath.clampedAdd(valueStacks, currencyGp); }
 
 	/**
 	 * {@link #valueNow()} without the cash: what the STACKS alone are worth - the {@link #itemsPriced()} with a
@@ -126,10 +116,7 @@ public final class PortfolioSummary
 	 * number - so this is for a reader who wants the two halves apart (a test, or a live session subtracting the
 	 * cash) rather than for anything drawn.
 	 */
-	public long valueStacks()
-	{
-		return valueStacks;
-	}
+	public long valueStacks() { return valueStacks; }
 
 	/**
 	 * Stacks with a GUIDE price - the market prices behind {@link #valueStacks()}. Cash is not a stack, and
@@ -138,19 +125,13 @@ public final class PortfolioSummary
 	 * untradeable stack valued at the sum of its TRADEABLE PARTS does count (R3): every gp of that sum is a guide
 	 * price, and it moves with them.
 	 */
-	public int itemsPriced()
-	{
-		return itemsPriced;
-	}
+	public int itemsPriced() { return itemsPriced; }
 
 	/**
 	 * Every stack the summary was given, priced or not - including the untradeable ones while they are being
 	 * counted (Q5). Cash is not one of them.
 	 */
-	public int itemsTotal()
-	{
-		return itemsTotal;
-	}
+	public int itemsTotal() { return itemsTotal; }
 
 	/**
 	 * How many of the {@link #itemsPriced()} stacks were valued at a LIVE traded mid rather than at the Jagex
@@ -158,36 +139,20 @@ public final class PortfolioSummary
 	 * AF took that hover down to the bank value alone; it now reaches a reader through the dev bridge. 0 whenever the
 	 * {@code livePrices} switch is off, which is every summary of addenda K to S.
 	 */
-	public int liveRows()
-	{
-		return liveRows;
-	}
+	public int liveRows() { return liveRows; }
 
 	/** One move per window with a baseline in memory, in window order; unmodifiable, never null. */
-	public Map<MovementWindow, WindowMove> moves()
-	{
-		return moves;
-	}
+	public Map<MovementWindow, WindowMove> moves() { return moves; }
 
 	/** The move for one window, or null when that window has no baseline (the panel prints "1d   -   -"). */
 	@Nullable
-	public WindowMove move(@Nullable final MovementWindow window)
-	{
-		return window == null ? null : moves.get(window);
-	}
+	public WindowMove move(@Nullable MovementWindow window) { return window == null ? null : moves.get(window); }
 
 	@Override
-	public boolean equals(final Object o)
-	{
-		if (this == o)
-		{
-			return true;
-		}
-		if (!(o instanceof PortfolioSummary))
-		{
-			return false;
-		}
-		final PortfolioSummary other = (PortfolioSummary) o;
+	public boolean equals(Object o) {
+		if (this == o) { return true; }
+		if (!(o instanceof PortfolioSummary)) { return false; }
+		PortfolioSummary other = (PortfolioSummary) o;
 		// The stacks and the cash separately, not their sum: two banks that add up to the same clamped total are
 		// still two different banks.
 		return valueStacks == other.valueStacks
@@ -199,8 +164,5 @@ public final class PortfolioSummary
 	}
 
 	@Override
-	public int hashCode()
-	{
-		return Objects.hash(valueStacks, itemsPriced, itemsTotal, currencyGp, liveRows, moves);
-	}
+	public int hashCode() { return Objects.hash(valueStacks, itemsPriced, itemsTotal, currencyGp, liveRows, moves); }
 }

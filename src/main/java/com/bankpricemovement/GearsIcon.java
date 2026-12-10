@@ -23,8 +23,7 @@ import javax.swing.ImageIcon;
  * ({@value #SMALL_TOOTH_HALF} either side) and a hole of radius {@value #SMALL_HOLE}. The first tooth of each points along
  * the positive x axis.
  */
-final class GearsIcon
-{
+final class GearsIcon {
 	/** The box's side in px: the same 12 px the settings icon and the eye are drawn at. */
 	static final int SIZE = 12;
 
@@ -46,26 +45,21 @@ final class GearsIcon
 	static final double SMALL_TOOTH_HALF = 0.7;
 	static final double SMALL_HOLE = 0.8;
 
-	private GearsIcon()
-	{
+	private GearsIcon() {
 	}
 
 	/** The two gears as an icon, every pixel {@code ink} with the coverage the anti-aliasing gives it, the rest clear. */
-	static ImageIcon icon(final Color ink)
-	{
-		final BufferedImage image = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB);
-		final Graphics2D g = image.createGraphics();
-		try
-		{
+	static ImageIcon icon(Color ink) {
+		BufferedImage image = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = image.createGraphics();
+		try {
 			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
 			g.setColor(new Color(ink.getRed(), ink.getGreen(), ink.getBlue()));
 			g.fill(gear(BIG_X, BIG_Y, BIG_BODY, BIG_TEETH, BIG_TOOTH_IN, BIG_TOOTH_OUT, BIG_TOOTH_HALF, BIG_HOLE));
 			g.fill(gear(SMALL_X, SMALL_Y, SMALL_BODY, SMALL_TEETH, SMALL_TOOTH_IN, SMALL_TOOTH_OUT, SMALL_TOOTH_HALF,
 				SMALL_HOLE));
-		}
-		finally
-		{
+		} finally {
 			g.dispose();
 		}
 		return new ImageIcon(image);
@@ -75,13 +69,11 @@ final class GearsIcon
 	 * One gear's outline: the body disc, the teeth (rectangles standing on the body, evenly round it, the first along the
 	 * positive x axis) and then the hole cut out of the lot.
 	 */
-	private static Area gear(final double centreX, final double centreY, final double body, final int teeth,
-		final double toothIn, final double toothOut, final double toothHalf, final double hole)
-	{
-		final Area area = new Area(new Ellipse2D.Double(centreX - body, centreY - body, body * 2.0, body * 2.0));
-		for (int i = 0; i < teeth; i++)
-		{
-			final Area tooth = new Area(new Rectangle2D.Double(toothIn, -toothHalf, toothOut - toothIn, toothHalf * 2.0));
+	private static Area gear(double centreX, double centreY, double body, int teeth,
+		double toothIn, double toothOut, double toothHalf, double hole) {
+		Area area = new Area(new Ellipse2D.Double(centreX - body, centreY - body, body * 2.0, body * 2.0));
+		for (int i = 0; i < teeth; i++) {
+			Area tooth = new Area(new Rectangle2D.Double(toothIn, -toothHalf, toothOut - toothIn, toothHalf * 2.0));
 			tooth.transform(AffineTransform.getRotateInstance(i * 2.0 * Math.PI / teeth));
 			tooth.transform(AffineTransform.getTranslateInstance(centreX, centreY));
 			area.add(tooth);

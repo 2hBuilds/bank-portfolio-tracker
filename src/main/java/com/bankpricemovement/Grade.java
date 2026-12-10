@@ -9,8 +9,7 @@ package com.bankpricemovement;
  * SOFT one, and every SOFT one before every NONE one - so a soft figure, however large, never heads the list above a
  * solid one ({@link MovementMath#comparator}).
  */
-public enum Grade
-{
+public enum Grade {
 	/**
 	 * Both sides traded today and yesterday, inside the plausibility anchor, with real money behind the thinner side, a
 	 * price of at least 100 gp, and the two sides agreeing to within ten points ({@link GradeMath} has every line of

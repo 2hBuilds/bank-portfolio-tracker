@@ -19,8 +19,7 @@ import javax.annotation.Nullable;
  * <p>Immutable, like {@link MovementRow}: built on the service's executor and read on the EDT and by the dev bridge.
  * Sums are {@code long} clamped at {@link Long#MAX_VALUE} by {@link PortfolioMath}, never wrapped.
  */
-public final class WindowMove
-{
+public final class WindowMove {
 	private final MovementWindow window;
 	@Nullable
 	private final LocalDate thenDay;
@@ -48,9 +47,8 @@ public final class WindowMove
 	 * @param deltaPct        {@code deltaGp x 100 / valueThen}, or null when {@code valueThen} is 0 (M1)
 	 * @param itemsCovered    how many stacks were priced on both days
 	 */
-	public WindowMove(@Nullable final MovementWindow window, @Nullable final LocalDate thenDay, final long valueThen,
-		final long valueNowCovered, final long deltaGp, @Nullable final Double deltaPct, final int itemsCovered)
-	{
+	public WindowMove(@Nullable MovementWindow window, @Nullable LocalDate thenDay, long valueThen,
+		long valueNowCovered, long deltaGp, @Nullable Double deltaPct, int itemsCovered) {
 		this.window = window == null ? MovementWindow.DEFAULT : window;
 		this.thenDay = thenDay;
 		this.valueThen = valueThen;
@@ -61,49 +59,30 @@ public final class WindowMove
 	}
 
 	/** Never null. */
-	public MovementWindow window()
-	{
-		return window;
-	}
+	public MovementWindow window() { return window; }
 
 	/** The baseline table's own UTC day (L7), the day the tooltip prints ("1d vs 07 Sep"); null when unknown. */
 	@Nullable
-	public LocalDate thenDay()
-	{
-		return thenDay;
-	}
+	public LocalDate thenDay() { return thenDay; }
 
 	/**
 	 * {@link #valueNowCovered} minus {@link #valueThen}; the sign that colours the line (L2). The cash cancels,
 	 * so this is the covered stacks' move and nothing else (P1).
 	 */
-	public long deltaGp()
-	{
-		return deltaGp;
-	}
+	public long deltaGp() { return deltaGp; }
 
 	/**
 	 * The move as a percentage of {@link #valueThen} - cash included in that base since P1 - untruncated; null
 	 * when nothing was worth anything then, which is also the case of a window that covers no stack at all.
 	 */
 	@Nullable
-	public Double deltaPct()
-	{
-		return deltaPct;
-	}
+	public Double deltaPct() { return deltaPct; }
 
 	@Override
-	public boolean equals(final Object o)
-	{
-		if (this == o)
-		{
-			return true;
-		}
-		if (!(o instanceof WindowMove))
-		{
-			return false;
-		}
-		final WindowMove other = (WindowMove) o;
+	public boolean equals(Object o) {
+		if (this == o) { return true; }
+		if (!(o instanceof WindowMove)) { return false; }
+		WindowMove other = (WindowMove) o;
 		return window == other.window
 			&& Objects.equals(thenDay, other.thenDay)
 			&& valueThen == other.valueThen
@@ -114,8 +93,7 @@ public final class WindowMove
 	}
 
 	@Override
-	public int hashCode()
-	{
+	public int hashCode() {
 		return Objects.hash(window, thenDay, valueThen, valueNowCovered, deltaGp, deltaPct, itemsCovered);
 	}
 }

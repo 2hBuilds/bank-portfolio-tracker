@@ -27,8 +27,7 @@ import java.util.Objects;
  * {@link #get(int)} answering null means "no baseline for this item", which the row renders as "-" and sorts
  * last (design D6).
  */
-public final class PriceMap
-{
+public final class PriceMap {
 	/**
 	 * The "nothing fetched yet" map: no points, no timestamp, no revision. Safe to share - this is immutable.
 	 */
@@ -49,8 +48,7 @@ public final class PriceMap
 	 * @param fetchedAtMillis when the response arrived, epoch millis
 	 * @param bucketSeconds   the moment the prices belong to, unix seconds, or 0 when there is none
 	 */
-	public PriceMap(final Map<Integer, PricePoint> points, final long fetchedAtMillis, final long bucketSeconds)
-	{
+	public PriceMap(Map<Integer, PricePoint> points, long fetchedAtMillis, long bucketSeconds) {
 		this(points, fetchedAtMillis, bucketSeconds, 0L);
 	}
 
@@ -64,9 +62,8 @@ public final class PriceMap
 	 *                        {@code %LAST_UPDATE%} since addendum L (L7), not the revision's save time
 	 * @param revId           the wiki revision the prices came from, or 0 when they came from somewhere else
 	 */
-	public PriceMap(final Map<Integer, PricePoint> points, final long fetchedAtMillis, final long bucketSeconds,
-		final long revId)
-	{
+	public PriceMap(Map<Integer, PricePoint> points, long fetchedAtMillis, long bucketSeconds,
+		long revId) {
 		this(points, fetchedAtMillis, bucketSeconds, revId, PriceMapDto.SCHEMA);
 	}
 
@@ -79,16 +76,12 @@ public final class PriceMap
 	 * @param schema          the document shape this map was READ from ({@link PriceMapDto#schema}); 0 when the
 	 *                        file predates the marker
 	 */
-	public PriceMap(final Map<Integer, PricePoint> points, final long fetchedAtMillis, final long bucketSeconds,
-		final long revId, final int schema)
-	{
-		final Map<Integer, PricePoint> copy = new HashMap<>();
-		if (points != null)
-		{
-			for (final Map.Entry<Integer, PricePoint> entry : points.entrySet())
-			{
-				if (entry.getKey() != null && entry.getValue() != null)
-				{
+	public PriceMap(Map<Integer, PricePoint> points, long fetchedAtMillis, long bucketSeconds,
+		long revId, int schema) {
+		Map<Integer, PricePoint> copy = new HashMap<>();
+		if (points != null) {
+			for (Map.Entry<Integer, PricePoint> entry : points.entrySet()) {
+				if (entry.getKey() != null && entry.getValue() != null) {
 					copy.put(entry.getKey(), entry.getValue());
 				}
 			}
@@ -104,28 +97,16 @@ public final class PriceMap
 	/**
 	 * The item's prices, or null when this response did not carry that id.
 	 */
-	public PricePoint get(final int id)
-	{
-		return points.get(id);
-	}
+	public PricePoint get(int id) { return points.get(id); }
 
-	public int size()
-	{
-		return points.size();
-	}
+	public int size() { return points.size(); }
 
-	public boolean isEmpty()
-	{
-		return points.isEmpty();
-	}
+	public boolean isEmpty() { return points.isEmpty(); }
 
 	/**
 	 * When the response arrived, epoch millis; 0 when this map came from nowhere ({@link #EMPTY}).
 	 */
-	public long fetchedAtMillis()
-	{
-		return fetchedAtMillis;
-	}
+	public long fetchedAtMillis() { return fetchedAtMillis; }
 
 	/**
 	 * The moment these prices belong to, in unix seconds: since addendum L, the table's own
@@ -140,10 +121,7 @@ public final class PriceMap
 	 *
 	 * @see #dataDay()
 	 */
-	public long bucketSeconds()
-	{
-		return bucketSeconds;
-	}
+	public long bucketSeconds() { return bucketSeconds; }
 
 	/**
 	 * The UTC calendar day these prices belong to, or null when the map carries no marker ({@link #EMPTY}, or a
@@ -155,10 +133,7 @@ public final class PriceMap
 	 * put a user east of Greenwich a whole day out. What the marker itself rests on - the bot running after the
 	 * day's rollover rather than any midnight stamp - is spelled out on {@code GuideSnapshot.dataDay()}.
 	 */
-	public LocalDate dataDay()
-	{
-		return bucketSeconds <= 0L ? null : RevisionRef.dayOf(bucketSeconds);
-	}
+	public LocalDate dataDay() { return bucketSeconds <= 0L ? null : RevisionRef.dayOf(bucketSeconds); }
 
 	/**
 	 * The wiki revision of {@code Module:GEPrices/data.json} these prices are the content of, or 0 when they
@@ -166,10 +141,7 @@ public final class PriceMap
 	 * held real-time TRADE averages. Those produced the absurd figures the addendum exists to fix, so
 	 * {@code PriceStore.deleteStaleFiles()} treats a stored 0 as the marker to sweep the file away.
 	 */
-	public long revId()
-	{
-		return revId;
-	}
+	public long revId() { return revId; }
 
 	/**
 	 * The document shape this map was read from: {@link PriceMapDto#SCHEMA} for anything built in memory or
@@ -181,18 +153,12 @@ public final class PriceMap
 	 * shape. {@code PriceService.guideOrEmpty} refuses a map below the current schema, so such a file is
 	 * refetched instead of being believed.
 	 */
-	public int schema()
-	{
-		return schema;
-	}
+	public int schema() { return schema; }
 
 	/**
 	 * Every point, unmodifiable.
 	 */
-	public Map<Integer, PricePoint> points()
-	{
-		return points;
-	}
+	public Map<Integer, PricePoint> points() { return points; }
 
 	/**
 	 * This map in its on-disk form, stamped with the shape it holds ({@link #schema()}) rather than with the
@@ -200,18 +166,16 @@ public final class PriceMap
 	 * read from an older file would claim its fields mean what this build reads them as, which is the very
 	 * thing the marker exists to deny.
 	 */
-	public PriceMapDto toDto()
-	{
-		final PriceMapDto dto = new PriceMapDto();
+	public PriceMapDto toDto() {
+		PriceMapDto dto = new PriceMapDto();
 		dto.schema = schema;
 		dto.fetchedAtMillis = fetchedAtMillis;
 		dto.bucketSeconds = bucketSeconds;
 		dto.revId = revId;
 		dto.points = new HashMap<>(points.size());
 
-		for (final Map.Entry<Integer, PricePoint> entry : points.entrySet())
-		{
-			final PricePoint point = entry.getValue();
+		for (Map.Entry<Integer, PricePoint> entry : points.entrySet()) {
+			PricePoint point = entry.getValue();
 			dto.points.put(
 				Integer.toString(entry.getKey()),
 				new long[]{PriceMapDto.encode(point.high()), PriceMapDto.encode(point.low())});
@@ -229,29 +193,17 @@ public final class PriceMap
 	 * @param dto the parsed file, or null
 	 * @return the map, {@link #EMPTY} when the dto carried nothing usable
 	 */
-	public static PriceMap fromDto(final PriceMapDto dto)
-	{
-		if (dto == null)
-		{
-			return EMPTY;
-		}
+	public static PriceMap fromDto(PriceMapDto dto) {
+		if (dto == null) { return EMPTY; }
 
-		final Map<Integer, PricePoint> points = new HashMap<>();
-		if (dto.points != null)
-		{
-			for (final Map.Entry<String, long[]> entry : dto.points.entrySet())
-			{
-				final long[] sides = entry.getValue();
-				if (entry.getKey() == null || sides == null || sides.length < 2)
-				{
-					continue;
-				}
+		Map<Integer, PricePoint> points = new HashMap<>();
+		if (dto.points != null) {
+			for (Map.Entry<String, long[]> entry : dto.points.entrySet()) {
+				long[] sides = entry.getValue();
+				if (entry.getKey() == null || sides == null || sides.length < 2) { continue; }
 
-				final Integer id = parseId(entry.getKey());
-				if (id == null)
-				{
-					continue;
-				}
+				Integer id = parseId(entry.getKey());
+				if (id == null) { continue; }
 
 				points.put(id, new PricePoint(PriceMapDto.decode(sides[0]), PriceMapDto.decode(sides[1])));
 			}
@@ -260,16 +212,10 @@ public final class PriceMap
 		return new PriceMap(points, dto.fetchedAtMillis, dto.bucketSeconds, dto.revId, dto.schema);
 	}
 
-	private static Integer parseId(final String key)
-	{
-		try
-		{
+	private static Integer parseId(String key) {
+		try {
 			return Integer.valueOf(key.trim());
-		}
-		catch (NumberFormatException e)
-		{
-			return null;
-		}
+		} catch (NumberFormatException e) { return null; }
 	}
 
 	/**
@@ -278,19 +224,12 @@ public final class PriceMap
 	 * are the same map whoever's bytes they came out of.
 	 */
 	@Override
-	public boolean equals(final Object o)
-	{
-		if (this == o)
-		{
-			return true;
-		}
+	public boolean equals(Object o) {
+		if (this == o) { return true; }
 
-		if (!(o instanceof PriceMap))
-		{
-			return false;
-		}
+		if (!(o instanceof PriceMap)) { return false; }
 
-		final PriceMap other = (PriceMap) o;
+		PriceMap other = (PriceMap) o;
 		return fetchedAtMillis == other.fetchedAtMillis
 			&& bucketSeconds == other.bucketSeconds
 			&& revId == other.revId
@@ -298,8 +237,5 @@ public final class PriceMap
 	}
 
 	@Override
-	public int hashCode()
-	{
-		return Objects.hash(points, fetchedAtMillis, bucketSeconds, revId);
-	}
+	public int hashCode() { return Objects.hash(points, fetchedAtMillis, bucketSeconds, revId); }
 }

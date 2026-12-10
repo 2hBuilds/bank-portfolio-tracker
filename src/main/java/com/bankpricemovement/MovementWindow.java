@@ -26,8 +26,7 @@ package com.bankpricemovement;
  * ({@code ConfigManager.java:1279-1281} writes {@code ((Enum) object).name()}, {@code :1205-1207} reads it back
  * with {@code Enum.valueOf}). Overriding the display text therefore cannot corrupt a saved setting.
  */
-public enum MovementWindow
-{
+public enum MovementWindow {
 	D1("1d", 1),
 	D7("7d", 7),
 	D30("30d", 30),
@@ -46,8 +45,7 @@ public enum MovementWindow
 	private final String label;
 	private final int days;
 
-	MovementWindow(final String label, final int days)
-	{
+	MovementWindow(String label, int days) {
 		this.label = label;
 		this.days = days;
 	}
@@ -55,19 +53,13 @@ public enum MovementWindow
 	/**
 	 * The chip text the sidebar draws ("1d", "7d", "30d", "90d", "180d").
 	 */
-	public String label()
-	{
-		return label;
-	}
+	public String label() { return label; }
 
 	/**
 	 * How many days back the baseline sits: the "then" table is at least {@code days() x 24 h} older than the "now"
 	 * table (contract 1.1.2, T1).
 	 */
-	public int days()
-	{
-		return days;
-	}
+	public int days() { return days; }
 
 	/**
 	 * The latest time, unix seconds, this window's "then" table may carry: {@code nowSeconds - days() x 24 h}
@@ -81,14 +73,8 @@ public enum MovementWindow
 	 *                   with no "now" gets no target, picks no baseline and shows "-" rather than guessing one
 	 * @return the target time, or 0 when {@code nowSeconds} is not positive
 	 */
-	public long targetSeconds(final long nowSeconds)
-	{
-		return nowSeconds <= 0L ? 0L : nowSeconds - days * DAY_SECONDS;
-	}
+	public long targetSeconds(long nowSeconds) { return nowSeconds <= 0L ? 0L : nowSeconds - days * DAY_SECONDS; }
 
 	@Override
-	public String toString()
-	{
-		return label;
-	}
+	public String toString() { return label; }
 }

@@ -27,8 +27,7 @@ import java.util.function.Supplier;
  *
  * <p>Volatile because it is written on the EDT (plugin start/stop) and read on the lab's HTTP thread.
  */
-public final class BpmDevBridge
-{
+public final class BpmDevBridge {
 	/** The running panel's command handler while a developer-mode client has the plugin on; null otherwise. */
 	public static volatile Function<String, String> handler;
 
@@ -40,14 +39,12 @@ public final class BpmDevBridge
 	 * the plugin last saw on the client thread (the hash is 0 when nobody is logged in), and the directory is the
 	 * plugin's own, {@code this::getPluginDirectory} - the handler joins whatever folder it writes under it.
 	 */
-	interface Factory
-	{
+	interface Factory {
 		Function<String, String> create(BankPriceMovementPanel panel, PriceService service, Gson gson,
 			LongSupplier accountHash, Supplier<String> profileType, PriceStore.Directory directory,
 			BooleanSupplier showing);
 	}
 
-	private BpmDevBridge()
-	{
+	private BpmDevBridge() {
 	}
 }

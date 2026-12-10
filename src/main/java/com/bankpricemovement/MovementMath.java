@@ -33,8 +33,7 @@ import net.runelite.client.util.QuantityFormatter;
  * {@code quantityToStackSize} :80-115, {@code parseQuantity} :165-170, {@code formatNumber} :177-180),
  * so "12.3k" here means exactly what it means on an item stack in the game.
  */
-public final class MovementMath
-{
+public final class MovementMath {
 	/**
 	 * What every "there is no number here" cell reads. One dash, everywhere, so a missing baseline is never
 	 * mistaken for a zero move.
@@ -63,8 +62,7 @@ public final class MovementMath
 	 */
 	private static final int PCT_DECIMALS = 1;
 
-	private MovementMath()
-	{
+	private MovementMath() {
 	}
 
 	// ---------------------------------------------------------------- rows (C8)
@@ -98,37 +96,30 @@ public final class MovementMath
 	 * @param runeliteFallbackPrice a fallback price with no history behind it, or 0 for "do not fall back"
 	 * @return the row, never null
 	 */
-	public static MovementRow row(final BankItem item, final PricePoint now, final PricePoint then,
-		final int runeliteFallbackPrice)
-	{
+	public static MovementRow row(BankItem item, PricePoint now, PricePoint then,
+		int runeliteFallbackPrice) {
 		Objects.requireNonNull(item, "item");
 
-		final Long guideNow = now == null ? null : now.mid();
+		Long guideNow = now == null ? null : now.mid();
 
-		final Long unitPrice;
-		final MovementRow.PriceSource source;
-		if (guideNow != null && guideNow > 0L)
-		{
+		Long unitPrice;
+		MovementRow.PriceSource source;
+		if (guideNow != null && guideNow > 0L) {
 			unitPrice = guideNow;
 			source = MovementRow.PriceSource.GUIDE;
-		}
-		else if (runeliteFallbackPrice > 0)
-		{
+		} else if (runeliteFallbackPrice > 0) {
 			unitPrice = (long) runeliteFallbackPrice;
 			source = MovementRow.PriceSource.RUNELITE;
-		}
-		else
-		{
+		} else {
 			unitPrice = null;
 			source = MovementRow.PriceSource.NONE;
 		}
 
-		final Long thenPrice = then == null ? null : then.mid();
+		Long thenPrice = then == null ? null : then.mid();
 
 		Long deltaGp = null;
 		Double deltaPct = null;
-		if (source == MovementRow.PriceSource.GUIDE && thenPrice != null && thenPrice > 0L)
-		{
+		if (source == MovementRow.PriceSource.GUIDE && thenPrice != null && thenPrice > 0L) {
 			deltaGp = unitPrice - thenPrice;
 			deltaPct = deltaGp * 100.0d / thenPrice;
 		}
@@ -151,11 +142,10 @@ public final class MovementMath
 	 *             price here at all and renders as the dash - the caller decides whether such a row is worth
 	 *             drawing ({@code MovementMath.apply} drops it)
 	 */
-	public static MovementRow alchRow(final BankItem item)
-	{
+	public static MovementRow alchRow(BankItem item) {
 		Objects.requireNonNull(item, "item");
 
-		final Long alch = item.alchPrice();
+		Long alch = item.alchPrice();
 		return new MovementRow(item.id, item.name, item.quantity, item.stackable, alch, null, null, null,
 			holdingValue(alch, item.quantity),
 			alch == null ? MovementRow.PriceSource.NONE : MovementRow.PriceSource.ALCH);
@@ -168,21 +158,12 @@ public final class MovementMath
 	 *
 	 * @return 0 when there is no price or nothing to hold
 	 */
-	public static long holdingValue(final Long unitPrice, final int quantity)
-	{
-		if (unitPrice == null || quantity <= 0)
-		{
-			return 0L;
-		}
+	public static long holdingValue(Long unitPrice, int quantity) {
+		if (unitPrice == null || quantity <= 0) { return 0L; }
 
-		try
-		{
+		try {
 			return Math.multiplyExact(unitPrice, (long) quantity);
-		}
-		catch (ArithmeticException overflow)
-		{
-			return Long.MAX_VALUE;
-		}
+		} catch (ArithmeticException overflow) { return Long.MAX_VALUE; }
 	}
 
 	/**
@@ -198,21 +179,12 @@ public final class MovementMath
 	 * @return 0 when there is no move or nothing to hold; otherwise the product, clamped to
 	 *         {@link Long#MAX_VALUE} or {@link Long#MIN_VALUE} by the change's own sign
 	 */
-	public static long holdingDelta(@Nullable final Long deltaGp, final int quantity)
-	{
-		if (deltaGp == null || quantity <= 0)
-		{
-			return 0L;
-		}
+	public static long holdingDelta(@Nullable Long deltaGp, int quantity) {
+		if (deltaGp == null || quantity <= 0) { return 0L; }
 
-		try
-		{
+		try {
 			return Math.multiplyExact(deltaGp, (long) quantity);
-		}
-		catch (ArithmeticException overflow)
-		{
-			return deltaGp > 0L ? Long.MAX_VALUE : Long.MIN_VALUE;
-		}
+		} catch (ArithmeticException overflow) { return deltaGp > 0L ? Long.MAX_VALUE : Long.MIN_VALUE; }
 	}
 
 	// ---------------------------------------------------------------- filter and sort (C9)
@@ -233,22 +205,15 @@ public final class MovementMath
 	 * @param filter the band, sort, direction and window; null reads as {@link RowFilter#DEFAULT}
 	 * @return a new unmodifiable list
 	 */
-	public static List<MovementRow> apply(final List<MovementRow> rows, final RowFilter filter)
-	{
-		final RowFilter used = filter == null ? RowFilter.DEFAULT : filter;
-		final List<MovementRow> kept = new ArrayList<>();
+	public static List<MovementRow> apply(List<MovementRow> rows, RowFilter filter) {
+		RowFilter used = filter == null ? RowFilter.DEFAULT : filter;
+		List<MovementRow> kept = new ArrayList<>();
 
-		if (rows != null)
-		{
-			for (final MovementRow row : rows)
-			{
-				if (row == null || row.unitPrice() == null)
-				{
-					continue;
-				}
+		if (rows != null) {
+			for (MovementRow row : rows) {
+				if (row == null || row.unitPrice() == null) { continue; }
 
-				if (inBand(row.unitPrice(), used.gpMin(), used.gpMax()))
-				{
+				if (inBand(row.unitPrice(), used.gpMin(), used.gpMax())) {
 					kept.add(row);
 				}
 			}
@@ -271,13 +236,9 @@ public final class MovementMath
 	 * @param name  the item's name; null matches nothing
 	 * @param query what was typed; null reads as blank
 	 */
-	public static boolean matches(@Nullable final String name, @Nullable final String query)
-	{
-		final String wanted = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-		if (wanted.isEmpty())
-		{
-			return true;
-		}
+	public static boolean matches(@Nullable String name, @Nullable String query) {
+		String wanted = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+		if (wanted.isEmpty()) { return true; }
 
 		return name != null && name.toLowerCase(Locale.ROOT).contains(wanted);
 	}
@@ -297,20 +258,14 @@ public final class MovementMath
 	 * @param query what was typed; null reads as blank
 	 * @return the rows given when the query is blank, otherwise a new unmodifiable list
 	 */
-	public static List<MovementRow> search(final List<MovementRow> rows, @Nullable final String query)
-	{
-		final List<MovementRow> held = rows == null ? Collections.<MovementRow>emptyList() : rows;
-		final String wanted = query == null ? "" : query.trim();
-		if (wanted.isEmpty())
-		{
-			return held;
-		}
+	public static List<MovementRow> search(List<MovementRow> rows, @Nullable String query) {
+		List<MovementRow> held = rows == null ? Collections.<MovementRow>emptyList() : rows;
+		String wanted = query == null ? "" : query.trim();
+		if (wanted.isEmpty()) { return held; }
 
-		final List<MovementRow> kept = new ArrayList<>();
-		for (final MovementRow row : held)
-		{
-			if (row != null && matches(row.name(), wanted))
-			{
+		List<MovementRow> kept = new ArrayList<>();
+		for (MovementRow row : held) {
+			if (row != null && matches(row.name(), wanted)) {
 				kept.add(row);
 			}
 		}
@@ -323,8 +278,7 @@ public final class MovementMath
 	 * value ({@link MovementRow.PriceSource#ALCH}). False for null. The one test the list rule, the sort rule and the
 	 * counts share.
 	 */
-	public static boolean isAlch(@Nullable final MovementRow row)
-	{
+	public static boolean isAlch(@Nullable MovementRow row) {
 		return row != null && row.source() == MovementRow.PriceSource.ALCH;
 	}
 
@@ -341,30 +295,19 @@ public final class MovementMath
 	 * @param query    what was typed; null reads as blank
 	 * @param showAlch whether the tick is on
 	 */
-	public static List<MovementRow> list(final List<MovementRow> rows, @Nullable final String query, final boolean showAlch)
-	{
-		final List<MovementRow> held = rows == null ? Collections.<MovementRow>emptyList() : rows;
-		final String wanted = query == null ? "" : query.trim();
-		if (showAlch || !wanted.isEmpty())
-		{
-			return search(held, wanted);
-		}
+	public static List<MovementRow> list(List<MovementRow> rows, @Nullable String query, boolean showAlch) {
+		List<MovementRow> held = rows == null ? Collections.<MovementRow>emptyList() : rows;
+		String wanted = query == null ? "" : query.trim();
+		if (showAlch || !wanted.isEmpty()) { return search(held, wanted); }
 
 		List<MovementRow> kept = null;
-		for (int i = 0; i < held.size(); i++)
-		{
-			final MovementRow row = held.get(i);
-			if (isAlch(row))
-			{
-				if (kept == null)
-				{
+		for (int i = 0; i < held.size(); i++) {
+			MovementRow row = held.get(i);
+			if (isAlch(row)) {
+				if (kept == null) {
 					kept = new ArrayList<>(held.subList(0, i));
 				}
-			}
-			else if (kept != null)
-			{
-				kept.add(row);
-			}
+			} else if (kept != null) { kept.add(row); }
 		}
 
 		return kept == null ? held : Collections.unmodifiableList(kept);
@@ -400,42 +343,27 @@ public final class MovementMath
 	 * @param sort       which key to compare; null reads as {@link SortMode#PERCENT_MOVE}
 	 * @param descending true for biggest first
 	 */
-	public static Comparator<MovementRow> comparator(final SortMode sort, final boolean descending)
-	{
-		final SortMode used = sort == null ? SortMode.PERCENT_MOVE : sort;
+	public static Comparator<MovementRow> comparator(SortMode sort, boolean descending) {
+		SortMode used = sort == null ? SortMode.PERCENT_MOVE : sort;
 
-		return (a, b) ->
-		{
-			final boolean alchA = isAlch(a);
-			final boolean alchB = isAlch(b);
-			if (alchA != alchB)
-			{
-				return alchA ? 1 : -1;
-			}
+		return (a, b) -> {
+			boolean alchA = isAlch(a);
+			boolean alchB = isAlch(b);
+			if (alchA != alchB) { return alchA ? 1 : -1; }
 
-			final Double keyA = key(a, used);
-			final Double keyB = key(b, used);
+			Double keyA = key(a, used);
+			Double keyB = key(b, used);
 
-			if (keyA == null || keyB == null)
-			{
-				if (keyA != null)
-				{
-					return -1;
-				}
+			if (keyA == null || keyB == null) {
+				if (keyA != null) { return -1; }
 
-				if (keyB != null)
-				{
-					return 1;
-				}
+				if (keyB != null) { return 1; }
 
 				return byNameThenId(a, b);
 			}
 
-			final int byKey = Double.compare(keyA, keyB);
-			if (byKey != 0)
-			{
-				return descending ? -byKey : byKey;
-			}
+			int byKey = Double.compare(keyA, keyB);
+			if (byKey != 0) { return descending ? -byKey : byKey; }
 
 			return byNameThenId(a, b);
 		};
@@ -445,8 +373,7 @@ public final class MovementMath
 	 * Whether a unit price sits inside the band, where a maximum of 0 means "no upper bound" (contract C10) -
 	 * the reading an empty Max field writes.
 	 */
-	public static boolean inBand(final long unit, final long min, final long max)
-	{
+	public static boolean inBand(long unit, long min, long max) {
 		return unit >= min && (max == 0L || unit <= max);
 	}
 
@@ -466,10 +393,8 @@ public final class MovementMath
 	 *
 	 * @return null when this row has no such key - the "always last" case
 	 */
-	private static Double key(final MovementRow row, final SortMode sort)
-	{
-		switch (sort)
-		{
+	private static Double key(MovementRow row, SortMode sort) {
+		switch (sort) {
 			case PERCENT_MOVE:
 				return row.deltaPct();
 			case GP_MOVE:
@@ -488,9 +413,8 @@ public final class MovementMath
 	 * "Abyssal whip" and "abyssal whip" land together), then by id so two items sharing a name still have a
 	 * fixed order.
 	 */
-	private static int byNameThenId(final MovementRow a, final MovementRow b)
-	{
-		final int byName = String.CASE_INSENSITIVE_ORDER.compare(a.name(), b.name());
+	private static int byNameThenId(MovementRow a, MovementRow b) {
+		int byName = String.CASE_INSENSITIVE_ORDER.compare(a.name(), b.name());
 		return byName != 0 ? byName : Integer.compare(a.id(), b.id());
 	}
 
@@ -508,19 +432,12 @@ public final class MovementMath
 	 * @throws ParseException when the text names no non-negative amount - the panel turns the field's border
 	 *                        red and leaves the filter alone (design C29 (5))
 	 */
-	public static long parseGp(final String text) throws ParseException
-	{
-		final String trimmed = text == null ? "" : text.trim();
-		if (trimmed.isEmpty())
-		{
-			throw new ParseException("Enter a gp amount", 0);
-		}
+	public static long parseGp(String text) throws ParseException {
+		String trimmed = text == null ? "" : text.trim();
+		if (trimmed.isEmpty()) { throw new ParseException("Enter a gp amount", 0); }
 
-		final long value = QuantityFormatter.parseQuantity(trimmed);
-		if (value < 0L)
-		{
-			throw new ParseException("A price cannot be negative: " + trimmed, 0);
-		}
+		long value = QuantityFormatter.parseQuantity(trimmed);
+		if (value < 0L) { throw new ParseException("A price cannot be negative: " + trimmed, 0); }
 
 		return value;
 	}
@@ -533,19 +450,13 @@ public final class MovementMath
 	 * <p>Note the client's own threshold rides along: anything under 10,000 is written out in full with
 	 * commas ("4,100", not "4.1k").
 	 */
-	public static String formatGp(final long gp)
-	{
-		return lowerSuffix(QuantityFormatter.quantityToStackSize(gp));
-	}
+	public static String formatGp(long gp) { return lowerSuffix(QuantityFormatter.quantityToStackSize(gp)); }
 
 	/**
 	 * The same amount in full, comma grouped ({@code QuantityFormatter.formatNumber},
 	 * {@code QuantityFormatter.java:177-180}) - what the tooltip shows, where there is room for every digit.
 	 */
-	public static String formatExact(final long gp)
-	{
-		return QuantityFormatter.formatNumber(gp);
-	}
+	public static String formatExact(long gp) { return QuantityFormatter.formatNumber(gp); }
 
 	/**
 	 * A price change with its sign: "+12.3k", "-4,100", "0", or {@link #DASH} when there is no move to show
@@ -554,17 +465,10 @@ public final class MovementMath
 	 * <p>A negative is formatted through the formatter's own minus rather than by negating the value, so
 	 * {@link Long#MIN_VALUE} cannot overflow on its way to the screen.
 	 */
-	public static String formatDelta(final Long gp)
-	{
-		if (gp == null)
-		{
-			return DASH;
-		}
+	public static String formatDelta(Long gp) {
+		if (gp == null) { return DASH; }
 
-		if (gp > 0L)
-		{
-			return "+" + formatGp(gp);
-		}
+		if (gp > 0L) { return "+" + formatGp(gp); }
 
 		return formatGp(gp);
 	}
@@ -576,10 +480,7 @@ public final class MovementMath
 	 * <p>The sign comes from the percentage itself here; the {@link #formatPct(Double, Long)} overload takes it
 	 * from the gp change instead, which is what a row shows (L2).
 	 */
-	public static String formatPct(@Nullable final Double pct)
-	{
-		return formatPct(pct, null);
-	}
+	public static String formatPct(@Nullable Double pct) { return formatPct(pct, null); }
 
 	/**
 	 * The same percentage, signed by the gp change beside it (L2).
@@ -601,14 +502,10 @@ public final class MovementMath
 	 * @param pct     the move in percent, or null / non-finite for {@link #DASH}
 	 * @param deltaGp the gp change the percentage was computed from; null takes the sign from {@code pct}
 	 */
-	public static String formatPct(@Nullable final Double pct, @Nullable final Long deltaGp)
-	{
-		if (pct == null || !Double.isFinite(pct))
-		{
-			return DASH;
-		}
+	public static String formatPct(@Nullable Double pct, @Nullable Long deltaGp) {
+		if (pct == null || !Double.isFinite(pct)) { return DASH; }
 
-		final BigDecimal truncated = BigDecimal.valueOf(pct).setScale(PCT_DECIMALS, RoundingMode.DOWN);
+		BigDecimal truncated = BigDecimal.valueOf(pct).setScale(PCT_DECIMALS, RoundingMode.DOWN);
 		// toPlainString, not toString: a percentage this large is nonsense data rather than "1.0E+2" on a row.
 		return signedPct(truncated.abs().toPlainString(), pct, deltaGp);
 	}
@@ -626,54 +523,33 @@ public final class MovementMath
 	 * @param pct     the move in percent, or null / non-finite for {@link #DASH}
 	 * @param deltaGp the gp change the percentage was computed from; null takes the sign from {@code pct}
 	 */
-	public static String formatPctCompact(@Nullable final Double pct, @Nullable final Long deltaGp)
-	{
-		if (pct == null || !Double.isFinite(pct))
-		{
-			return DASH;
-		}
+	public static String formatPctCompact(@Nullable Double pct, @Nullable Long deltaGp) {
+		if (pct == null || !Double.isFinite(pct)) { return DASH; }
 
-		final double size = Math.abs(pct);
-		if (size < 100d)
-		{
-			return formatPct(pct, deltaGp);
-		}
+		double size = Math.abs(pct);
+		if (size < 100d) { return formatPct(pct, deltaGp); }
 
 		// Whole units of 1, 1,000, 1,000,000 or 1,000,000,000 percent, truncated toward zero like the decimal
 		// form: the face never prints a move larger than it is.
-		final String digits;
-		if (size < 10_000d)
-		{
+		String digits;
+		if (size < 10_000d) {
 			digits = Long.toString((long) size);
-		}
-		else if (size < 1_000_000d)
-		{
+		} else if (size < 1_000_000d) {
 			digits = (long) (size / 1_000d) + "k";
-		}
-		else if (size < 1_000_000_000d)
-		{
+		} else if (size < 1_000_000_000d) {
 			digits = (long) (size / 1_000_000d) + "m";
-		}
-		else
-		{
+		} else {
 			digits = (long) (size / 1_000_000_000d) + "b";
 		}
 		return signedPct(digits, pct, deltaGp);
 	}
 
 	/** {@code digits} with a percent sign and the sign of {@code deltaGp} (or of {@code pct} without one), L2. */
-	private static String signedPct(final String digits, final double pct, @Nullable final Long deltaGp)
-	{
-		final int sign = deltaGp != null ? Long.signum(deltaGp) : signum(pct);
-		if (sign > 0)
-		{
-			return "+" + digits + "%";
-		}
+	private static String signedPct(String digits, double pct, @Nullable Long deltaGp) {
+		int sign = deltaGp != null ? Long.signum(deltaGp) : signum(pct);
+		if (sign > 0) { return "+" + digits + "%"; }
 
-		if (sign < 0)
-		{
-			return "-" + digits + "%";
-		}
+		if (sign < 0) { return "-" + digits + "%"; }
 
 		return digits + "%";
 	}
@@ -682,12 +558,8 @@ public final class MovementMath
 	 * The sign of a double as -1, 0 or 1, with negative zero counted as zero - {@code Math.signum} answers
 	 * {@code -0.0} for it, which would print a minus in front of an unmoved row.
 	 */
-	private static int signum(final double value)
-	{
-		if (value > 0.0d)
-		{
-			return 1;
-		}
+	private static int signum(double value) {
+		if (value > 0.0d) { return 1; }
 
 		return value < 0.0d ? -1 : 0;
 	}
@@ -698,12 +570,8 @@ public final class MovementMath
 	 * @param millis epoch millis; 0 or less - the "never fetched" reading of every timestamp in this plugin -
 	 *               gives {@link #DASH} rather than 1970
 	 */
-	public static String formatTime(final long millis)
-	{
-		if (millis <= 0L)
-		{
-			return DASH;
-		}
+	public static String formatTime(long millis) {
+		if (millis <= 0L) { return DASH; }
 
 		return CLOCK.format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()));
 	}
@@ -725,12 +593,8 @@ public final class MovementMath
 	 *
 	 * @param day the UTC calendar date; null - no baseline day known yet - gives {@link #DASH}
 	 */
-	public static String formatDay(@Nullable final LocalDate day)
-	{
-		if (day == null)
-		{
-			return DASH;
-		}
+	public static String formatDay(@Nullable LocalDate day) {
+		if (day == null) { return DASH; }
 
 		return DAY.format(day);
 	}
@@ -744,14 +608,10 @@ public final class MovementMath
 	 *
 	 * @param seconds the table's own {@code %LAST_UPDATE%}, unix seconds; 0 or less gives {@link #DASH}
 	 */
-	public static String formatTableTime(final long seconds)
-	{
-		if (seconds <= 0L)
-		{
-			return DASH;
-		}
+	public static String formatTableTime(long seconds) {
+		if (seconds <= 0L) { return DASH; }
 
-		final OffsetDateTime at = Instant.ofEpochSecond(seconds).atOffset(ZoneOffset.UTC);
+		OffsetDateTime at = Instant.ofEpochSecond(seconds).atOffset(ZoneOffset.UTC);
 		return DAY.format(at) + " " + CLOCK.format(at) + " UTC";
 	}
 
@@ -762,12 +622,8 @@ public final class MovementMath
 	 *
 	 * @param seconds the print's own time, unix seconds; 0 or less gives {@link #DASH}
 	 */
-	public static String formatUtcClock(final long seconds)
-	{
-		if (seconds <= 0L)
-		{
-			return DASH;
-		}
+	public static String formatUtcClock(long seconds) {
+		if (seconds <= 0L) { return DASH; }
 
 		return CLOCK.format(Instant.ofEpochSecond(seconds).atOffset(ZoneOffset.UTC)) + " UTC";
 	}
@@ -782,19 +638,16 @@ public final class MovementMath
 	 *
 	 * @param day the baseline's UTC calendar date; null - no baseline settled - gives {@link #DASH}
 	 */
-	public static String formatSince(@Nullable final LocalDate day)
-	{
+	public static String formatSince(@Nullable LocalDate day) {
 		return day == null ? DASH : "since " + formatDay(day);
 	}
 
 	/**
 	 * Lower-cases a trailing K/M/B so a stack size reads as a price.
 	 */
-	private static String lowerSuffix(final String text)
-	{
-		final int last = text.length() - 1;
-		if (last >= 0 && Character.isLetter(text.charAt(last)))
-		{
+	private static String lowerSuffix(String text) {
+		int last = text.length() - 1;
+		if (last >= 0 && Character.isLetter(text.charAt(last))) {
 			return text.substring(0, last) + Character.toLowerCase(text.charAt(last));
 		}
 

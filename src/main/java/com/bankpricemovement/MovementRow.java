@@ -34,14 +34,12 @@ import javax.annotation.Nullable;
  * RuneLite's copy of the guide table now, the wiki's copy of it at the baseline revision - so the difference is
  * exactly the "today" figure the GE web site shows.
  */
-public final class MovementRow
-{
+public final class MovementRow {
 	/**
 	 * Where {@link MovementRow#unitPrice()} came from, which the row shows so a reader always knows which
 	 * series a number belongs to.
 	 */
-	public enum PriceSource
-	{
+	public enum PriceSource {
 		/**
 		 * The Jagex Grand Exchange GUIDE price - every priced row since addendum K. Normally RuneLite's own table
 		 * ({@code ItemManager.getItemPriceWithSource(id, false)}, K1); for the handful of ids RuneLite rewrites
@@ -163,10 +161,9 @@ public final class MovementRow
 	 * @param holdingValue unit price times quantity ({@link MovementMath#holdingValue}), 0 when there is no price
 	 * @param source       where {@code unitPrice} came from; null becomes {@link PriceSource#NONE}
 	 */
-	public MovementRow(final int id, final String name, final int quantity, final boolean stackable,
-		final Long unitPrice, final Long thenPrice, final Long deltaGp, final Double deltaPct,
-		final long holdingValue, final PriceSource source)
-	{
+	public MovementRow(int id, String name, int quantity, boolean stackable,
+		Long unitPrice, Long thenPrice, Long deltaGp, Double deltaPct,
+		long holdingValue, PriceSource source) {
 		this(id, name, quantity, stackable, unitPrice, thenPrice, deltaGp, deltaPct, holdingValue, source, null, null,
 			0, 0, 0, 0, null);
 	}
@@ -188,24 +185,22 @@ public final class MovementRow
 	 * @param graded            the graded live figure of the row's window (contract 1.2.0, L2-L4), or null for an
 	 *                          ungraded row
 	 */
-	public MovementRow(final int id, final String name, final int quantity, final boolean stackable,
-		final Long unitPrice, final Long thenPrice, final Long deltaGp, final Double deltaPct,
-		final long holdingValue, final PriceSource source, @Nullable final List<BankItem.Part> parts,
-		@Nullable final Map<MovementWindow, LocalDate> windowDays, final int bankQuantity,
-		final int inventoryQuantity, final int wornQuantity, final int exchangeQuantity,
-		@Nullable final GradedMove graded)
-	{
+	public MovementRow(int id, String name, int quantity, boolean stackable,
+		Long unitPrice, Long thenPrice, Long deltaGp, Double deltaPct,
+		long holdingValue, PriceSource source, @Nullable List<BankItem.Part> parts,
+		@Nullable Map<MovementWindow, LocalDate> windowDays, int bankQuantity,
+		int inventoryQuantity, int wornQuantity, int exchangeQuantity,
+		@Nullable GradedMove graded) {
 		this(id, name, quantity, stackable, unitPrice, thenPrice, deltaGp, deltaPct, holdingValue, source, parts, windowDays,
 			bankQuantity, inventoryQuantity, wornQuantity, exchangeQuantity, 0, graded);
 	}
 
-	private MovementRow(final int id, final String name, final int quantity, final boolean stackable,
-		final Long unitPrice, final Long thenPrice, final Long deltaGp, final Double deltaPct,
-		final long holdingValue, final PriceSource source, @Nullable final List<BankItem.Part> parts,
-		@Nullable final Map<MovementWindow, LocalDate> windowDays, final int bankQuantity,
-		final int inventoryQuantity, final int wornQuantity, final int exchangeQuantity, final int pouchQuantity,
-		@Nullable final GradedMove graded)
-	{
+	private MovementRow(int id, String name, int quantity, boolean stackable,
+		Long unitPrice, Long thenPrice, Long deltaGp, Double deltaPct,
+		long holdingValue, PriceSource source, @Nullable List<BankItem.Part> parts,
+		@Nullable Map<MovementWindow, LocalDate> windowDays, int bankQuantity,
+		int inventoryQuantity, int wornQuantity, int exchangeQuantity, int pouchQuantity,
+		@Nullable GradedMove graded) {
 		this.id = id;
 		this.name = name == null ? "" : name;
 		this.quantity = quantity;
@@ -230,40 +225,25 @@ public final class MovementRow
 
 	/** One defensive copy, null keys and values dropped; an empty map is stored as null - the pre-T shape. */
 	@Nullable
-	private static <V> Map<MovementWindow, V> copyByWindow(@Nullable final Map<MovementWindow, V> values)
-	{
-		if (values == null || values.isEmpty())
-		{
-			return null;
-		}
-		final EnumMap<MovementWindow, V> copy = new EnumMap<>(MovementWindow.class);
-		for (final Map.Entry<MovementWindow, V> entry : values.entrySet())
-		{
-			if (entry.getKey() != null && entry.getValue() != null)
-			{
+	private static <V> Map<MovementWindow, V> copyByWindow(@Nullable Map<MovementWindow, V> values) {
+		if (values == null || values.isEmpty()) { return null; }
+		EnumMap<MovementWindow, V> copy = new EnumMap<>(MovementWindow.class);
+		for (Map.Entry<MovementWindow, V> entry : values.entrySet()) {
+			if (entry.getKey() != null && entry.getValue() != null) {
 				copy.put(entry.getKey(), entry.getValue());
 			}
 		}
 		return copy.isEmpty() ? null : Collections.unmodifiableMap(copy);
 	}
 
-	public int id()
-	{
-		return id;
-	}
+	public int id() { return id; }
 
 	/**
 	 * Never null.
 	 */
-	public String name()
-	{
-		return name;
-	}
+	public String name() { return name; }
 
-	public int quantity()
-	{
-		return quantity;
-	}
+	public int quantity() { return quantity; }
 
 	/**
 	 * How many of {@link #quantity()} the BANK holds (addendum Y, line Y3), or 0 on a row computed with "Include
@@ -274,97 +254,63 @@ public final class MovementRow
 	 * WEARS answers 0 here, and that is not the same answer as the switch being off - any of the four figures above 0
 	 * says the row knows where its quantity is.
 	 */
-	public int bankQuantity()
-	{
-		return bankQuantity;
-	}
+	public int bankQuantity() { return bankQuantity; }
 
 	/** How many of {@link #quantity()} are in the INVENTORY (Y3); 0 while the switch is off. */
-	public int inventoryQuantity()
-	{
-		return inventoryQuantity;
-	}
+	public int inventoryQuantity() { return inventoryQuantity; }
 
 	/** How many of {@link #quantity()} are WORN (Y3); 0 while the switch is off. */
-	public int wornQuantity()
-	{
-		return wornQuantity;
-	}
+	public int wornQuantity() { return wornQuantity; }
 
 	/**
 	 * How many of {@link #quantity()} are in the player's Grand Exchange OFFERS (1.0.9 part 3) - unsold in a sell
 	 * offer, bought and not yet collected in a buy offer; 0 while "Include Grand Exchange offers" is off.
 	 */
-	public int exchangeQuantity()
-	{
-		return exchangeQuantity;
-	}
+	public int exchangeQuantity() { return exchangeQuantity; }
 
 	/** How many of {@link #quantity()} are in the player's bond pouch (release 1.2.4); 0 for anything but a bond. */
-	public int pouchQuantity()
-	{
-		return pouchQuantity;
-	}
+	public int pouchQuantity() { return pouchQuantity; }
 
 	/**
 	 * Whether the whole stack is in the bank - the test the row's hover line is drawn on: it is printed only while
 	 * something is carried, worn or in an offer (Y3), because "3 in bank" alone tells a reader nothing they cannot
 	 * see. True for a row with no split at all, which is what a switched-off row is.
 	 */
-	public boolean allInBank()
-	{
+	public boolean allInBank() {
 		return inventoryQuantity == 0 && wornQuantity == 0 && exchangeQuantity == 0 && pouchQuantity == 0;
 	}
 
-	public boolean stackable()
-	{
-		return stackable;
-	}
+	public boolean stackable() { return stackable; }
 
 	/**
 	 * The guide price of one, or null when RuneLite's table has none (0 there reads as none, K1). A row with
 	 * no unit price is filtered out entirely ({@link MovementMath#apply}) because a gp band cannot say anything
 	 * about it.
 	 */
-	public Long unitPrice()
-	{
-		return unitPrice;
-	}
+	public Long unitPrice() { return unitPrice; }
 
 	/**
 	 * The guide price of one at the baseline revision - the wiki's {@code Module:GEPrices/data.json} as it
 	 * stood at or before now minus the window - or null when neither the mapping nor the composition name
 	 * found the item in it.
 	 */
-	public Long thenPrice()
-	{
-		return thenPrice;
-	}
+	public Long thenPrice() { return thenPrice; }
 
 	/**
 	 * {@link #unitPrice()} minus {@link #thenPrice()}, or null when no move can be computed.
 	 */
-	public Long deltaGp()
-	{
-		return deltaGp;
-	}
+	public Long deltaGp() { return deltaGp; }
 
 	/**
 	 * {@link #deltaGp()} as a percentage of {@link #thenPrice()}, or null.
 	 */
-	public Double deltaPct()
-	{
-		return deltaPct;
-	}
+	public Double deltaPct() { return deltaPct; }
 
 	/**
 	 * What the stack is worth: unit price times quantity, clamped rather than overflowed
 	 * ({@link MovementMath#holdingValue}). Shown small and in the tooltip; never filtered on (design D4).
 	 */
-	public long holdingValue()
-	{
-		return holdingValue;
-	}
+	public long holdingValue() { return holdingValue; }
 
 	/**
 	 * What the WHOLE STACK's price changed by: {@link #deltaGp()} times {@link #quantity()}, the figure a row
@@ -375,18 +321,12 @@ public final class MovementRow
 	 * caller tells the two apart with {@link #hasMovement()}, exactly as it does for {@link #deltaGp()}. Clamped
 	 * by sign rather than wrapped ({@link MovementMath#holdingDelta}): a fall must never come out as a gain.
 	 */
-	public long holdingDeltaGp()
-	{
-		return MovementMath.holdingDelta(deltaGp, quantity);
-	}
+	public long holdingDeltaGp() { return MovementMath.holdingDelta(deltaGp, quantity); }
 
 	/**
 	 * Where {@link #unitPrice()} came from. Never null.
 	 */
-	public PriceSource source()
-	{
-		return source;
-	}
+	public PriceSource source() { return source; }
 
 	/**
 	 * The tradeable items this row's price was summed from (addendum R, line R2) - for a Crystal body, one part of
@@ -397,10 +337,7 @@ public final class MovementRow
 	 * armour seed".
 	 */
 	@Nullable
-	public List<BankItem.Part> parts()
-	{
-		return parts;
-	}
+	public List<BankItem.Part> parts() { return parts; }
 
 	/**
 	 * This same row, re-sourced as {@link PriceSource#PARTS} and carrying the parts it was valued from (R2).
@@ -412,12 +349,8 @@ public final class MovementRow
 	 * @param parts the parts; null or empty, or a row with no price at all, answers this row unchanged, because a
 	 *              row that names no price is not "valued as its parts"
 	 */
-	public MovementRow asParts(@Nullable final List<BankItem.Part> parts)
-	{
-		if (parts == null || parts.isEmpty() || unitPrice == null)
-		{
-			return this;
-		}
+	public MovementRow asParts(@Nullable List<BankItem.Part> parts) {
+		if (parts == null || parts.isEmpty() || unitPrice == null) { return this; }
 
 		return new MovementRow(id, name, quantity, stackable, unitPrice, thenPrice, deltaGp, deltaPct, holdingValue,
 			PriceSource.PARTS, parts, windowDays, bankQuantity, inventoryQuantity, wornQuantity, exchangeQuantity,
@@ -436,13 +369,9 @@ public final class MovementRow
 	 * @param wornQuantity      how many are worn
 	 * @param exchangeQuantity  how many are in the Grand Exchange offers
 	 */
-	public MovementRow withSplit(final int bankQuantity, final int inventoryQuantity, final int wornQuantity,
-		final int exchangeQuantity)
-	{
-		if (bankQuantity <= 0 && inventoryQuantity <= 0 && wornQuantity <= 0 && exchangeQuantity <= 0)
-		{
-			return this;
-		}
+	public MovementRow withSplit(int bankQuantity, int inventoryQuantity, int wornQuantity,
+		int exchangeQuantity) {
+		if (bankQuantity <= 0 && inventoryQuantity <= 0 && wornQuantity <= 0 && exchangeQuantity <= 0) { return this; }
 
 		return new MovementRow(id, name, quantity, stackable, unitPrice, thenPrice, deltaGp, deltaPct, holdingValue,
 			source, parts, windowDays, bankQuantity, inventoryQuantity, wornQuantity, exchangeQuantity, pouchQuantity,
@@ -453,12 +382,8 @@ public final class MovementRow
 	 * This same row with the bond pouch's share of its quantity named (release 1.2.4), the last copy the service makes.
 	 * Every figure is untouched; zero or less answers this row unchanged.
 	 */
-	public MovementRow withPouch(final int pouchQuantity)
-	{
-		if (pouchQuantity <= 0)
-		{
-			return this;
-		}
+	public MovementRow withPouch(int pouchQuantity) {
+		if (pouchQuantity <= 0) { return this; }
 
 		return new MovementRow(id, name, quantity, stackable, unitPrice, thenPrice, deltaGp, deltaPct, holdingValue,
 			source, parts, windowDays, bankQuantity, inventoryQuantity, wornQuantity, exchangeQuantity, pouchQuantity,
@@ -487,8 +412,7 @@ public final class MovementRow
 	 * @param window the window; null answers null
 	 */
 	@Nullable
-	public LocalDate windowDay(@Nullable final MovementWindow window)
-	{
+	public LocalDate windowDay(@Nullable MovementWindow window) {
 		return windowDays == null || window == null ? null : windowDays.get(window);
 	}
 
@@ -503,33 +427,20 @@ public final class MovementRow
 	 * the row's price, which on the 1d window is {@link GradedMove#price()} itself (L4).
 	 */
 	@Nullable
-	public GradedMove graded()
-	{
-		return graded;
-	}
+	public GradedMove graded() { return graded; }
 
 	/**
 	 * True when this row has a move to show; false when it renders "-" and sorts last.
 	 */
-	public boolean hasMovement()
-	{
-		return deltaGp != null;
-	}
+	public boolean hasMovement() { return deltaGp != null; }
 
 	@Override
-	public boolean equals(final Object o)
-	{
-		if (this == o)
-		{
-			return true;
-		}
+	public boolean equals(Object o) {
+		if (this == o) { return true; }
 
-		if (!(o instanceof MovementRow))
-		{
-			return false;
-		}
+		if (!(o instanceof MovementRow)) { return false; }
 
-		final MovementRow other = (MovementRow) o;
+		MovementRow other = (MovementRow) o;
 		return id == other.id
 			&& quantity == other.quantity
 			&& stackable == other.stackable
@@ -557,8 +468,7 @@ public final class MovementRow
 	}
 
 	@Override
-	public int hashCode()
-	{
+	public int hashCode() {
 		return Objects.hash(id, name, quantity, stackable, unitPrice, thenPrice, deltaGp, deltaPct,
 			holdingValue, source, parts, windowDays, bankQuantity, inventoryQuantity, wornQuantity,
 			exchangeQuantity, pouchQuantity, graded);

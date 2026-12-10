@@ -30,8 +30,7 @@ import java.util.Objects;
  * still be told apart from the current account - the service checks them before showing a snapshot as this
  * account's bank (C23).
  */
-public class BankSnapshot
-{
+public class BankSnapshot {
 	/**
 	 * The profile type used when a file names none - RuneLite's ordinary main-game profile
 	 * ({@code RuneScapeProfileType.STANDARD}).
@@ -171,13 +170,9 @@ public class BankSnapshot
 	 *
 	 * @param accountHash {@code Client.getAccountHash()} or a stored owner hash
 	 */
-	public static boolean isAccount(final long accountHash)
-	{
-		return accountHash != 0L && accountHash != -1L;
-	}
+	public static boolean isAccount(long accountHash) { return accountHash != 0L && accountHash != -1L; }
 
-	public BankSnapshot()
-	{
+	public BankSnapshot() {
 		items = new ArrayList<>();
 		profileType = DEFAULT_PROFILE_TYPE;
 		inventory = new ArrayList<>();
@@ -185,15 +180,13 @@ public class BankSnapshot
 		exchange = new ArrayList<>();
 	}
 
-	public BankSnapshot(final List<BankItem> items, final long capturedAtMillis, final long accountHash,
-		final String profileType)
-	{
+	public BankSnapshot(List<BankItem> items, long capturedAtMillis, long accountHash,
+		String profileType) {
 		this(items, capturedAtMillis, accountHash, profileType, 0L);
 	}
 
-	public BankSnapshot(final List<BankItem> items, final long capturedAtMillis, final long accountHash,
-		final String profileType, final long currencyGp)
-	{
+	public BankSnapshot(List<BankItem> items, long capturedAtMillis, long accountHash,
+		String profileType, long currencyGp) {
 		this(items, capturedAtMillis, accountHash, profileType, currencyGp, Collections.emptyList(),
 			Collections.emptyList(), 0L, 0L);
 	}
@@ -208,10 +201,9 @@ public class BankSnapshot
 	 * @param carriedGp       the coins and platinum tokens in hand, in gp
 	 * @param carriedAtMillis when the two carried containers were read; 0 = never
 	 */
-	public BankSnapshot(final List<BankItem> items, final long capturedAtMillis, final long accountHash,
-		final String profileType, final long currencyGp, final List<BankItem> inventory, final List<BankItem> worn,
-		final long carriedGp, final long carriedAtMillis)
-	{
+	public BankSnapshot(List<BankItem> items, long capturedAtMillis, long accountHash,
+		String profileType, long currencyGp, List<BankItem> inventory, List<BankItem> worn,
+		long carriedGp, long carriedAtMillis) {
 		this(items, capturedAtMillis, accountHash, profileType, currencyGp, inventory, worn, Collections.emptyList(),
 			carriedGp, 0L, carriedAtMillis);
 	}
@@ -227,10 +219,9 @@ public class BankSnapshot
 	 * @param exchangeGp      the coins the offers hold, in gp
 	 * @param carriedAtMillis when the carried containers and the offers were read; 0 = never
 	 */
-	public BankSnapshot(final List<BankItem> items, final long capturedAtMillis, final long accountHash,
-		final String profileType, final long currencyGp, final List<BankItem> inventory, final List<BankItem> worn,
-		final List<BankItem> exchange, final long carriedGp, final long exchangeGp, final long carriedAtMillis)
-	{
+	public BankSnapshot(List<BankItem> items, long capturedAtMillis, long accountHash,
+		String profileType, long currencyGp, List<BankItem> inventory, List<BankItem> worn,
+		List<BankItem> exchange, long carriedGp, long exchangeGp, long carriedAtMillis) {
 		this.items = items;
 		this.capturedAtMillis = capturedAtMillis;
 		this.accountHash = accountHash;
@@ -257,10 +248,9 @@ public class BankSnapshot
 	 * @param carried what the player carries and wears; null clears the carried part, which is what a read with no
 	 *                client logged in would have found
 	 */
-	public BankSnapshot withCarried(final BankReader.Carried carried)
-	{
-		final BankReader.Carried next = carried == null ? BankReader.Carried.EMPTY : carried;
-		final BankSnapshot copy = new BankSnapshot(items, capturedAtMillis, accountHash, profileType, currencyGp,
+	public BankSnapshot withCarried(BankReader.Carried carried) {
+		BankReader.Carried next = carried == null ? BankReader.Carried.EMPTY : carried;
+		BankSnapshot copy = new BankSnapshot(items, capturedAtMillis, accountHash, profileType, currencyGp,
 			next.inventory, next.worn, next.exchange, next.carriedGp, next.exchangeGp, next.readAtMillis);
 		// 1.1.1 part B: the same bank, read the same way - a fresh read keeps its count through the carried half the
 		// plugin folds into it, and a bank from disk stays unjudged.
@@ -276,9 +266,8 @@ public class BankSnapshot
 	 * This same snapshot with the bond pouch's counts and clock replaced (release 1.2.4). A copy, for
 	 * {@link #withCarried}'s reason; the stacks are shared.
 	 */
-	public BankSnapshot withPouch(final int tradeable, final int untradeable, final long atMillis)
-	{
-		final BankSnapshot copy = new BankSnapshot(items, capturedAtMillis, accountHash, profileType, currencyGp,
+	public BankSnapshot withPouch(int tradeable, int untradeable, long atMillis) {
+		BankSnapshot copy = new BankSnapshot(items, capturedAtMillis, accountHash, profileType, currencyGp,
 			inventory, worn, exchange, carriedGp, exchangeGp, carriedAtMillis);
 		copy.placeholderSlots = placeholderSlots;
 		copy.pouchTradeable = Math.max(0, tradeable);
@@ -292,10 +281,7 @@ public class BankSnapshot
 	 * nothing but coins has no movement rows to draw, which is the question every caller asks this. What the card
 	 * at the top of a row-less bank should say about the coins in it is the panel's call, made on the row count.
 	 */
-	public boolean isEmpty()
-	{
-		return items == null || items.isEmpty();
-	}
+	public boolean isEmpty() { return items == null || items.isEmpty(); }
 
 	/**
 	 * The same bank, of the same account and profile, whatever MOMENT the two were captured at - which
@@ -316,17 +302,10 @@ public class BankSnapshot
 	 *
 	 * @param other anything, including null (which is never the same content)
 	 */
-	public boolean sameContentAs(final BankSnapshot other)
-	{
-		if (other == null)
-		{
-			return false;
-		}
+	public boolean sameContentAs(BankSnapshot other) {
+		if (other == null) { return false; }
 
-		if (this == other)
-		{
-			return true;
-		}
+		if (this == other) { return true; }
 
 		return accountHash == other.accountHash
 			&& currencyGp == other.currencyGp
@@ -355,8 +334,7 @@ public class BankSnapshot
 	 * <p>Void, like {@code BeamLayer.normalize()}: it repairs this object in place and is called once, right
 	 * after the file is parsed.
 	 */
-	public void normalize()
-	{
+	public void normalize() {
 		items = cleaned(items);
 		// Y2: a file written before addendum Y has neither list, and Gson leaves an absent field at whatever the
 		// no-arg constructor set - or at null when it instantiates without one. Both read as "carrying nothing",
@@ -367,43 +345,36 @@ public class BankSnapshot
 		// "nothing in the Grand Exchange".
 		exchange = cleaned(exchange);
 
-		if (profileType == null || profileType.isEmpty())
-		{
+		if (profileType == null || profileType.isEmpty()) {
 			profileType = DEFAULT_PROFILE_TYPE;
 		}
 
-		if (capturedAtMillis < 0)
-		{
+		if (capturedAtMillis < 0) {
 			capturedAtMillis = 0;
 		}
 
 		// A hand-edited or truncated file could carry a negative worth, and a negative would be SUBTRACTED from
 		// the bank's total. Absent reads as 0 through Gson already; this is the other half of that.
-		if (currencyGp < 0)
-		{
+		if (currencyGp < 0) {
 			currencyGp = 0;
 		}
 
-		if (carriedGp < 0)
-		{
+		if (carriedGp < 0) {
 			carriedGp = 0;
 		}
 
-		if (exchangeGp < 0)
-		{
+		if (exchangeGp < 0) {
 			exchangeGp = 0;
 		}
 
-		if (carriedAtMillis < 0)
-		{
+		if (carriedAtMillis < 0) {
 			carriedAtMillis = 0;
 		}
 
 		// 1.2.4: absent reads as 0 through Gson; a hand-edited negative count is nothing.
 		pouchTradeable = Math.max(0, pouchTradeable);
 		pouchUntradeable = Math.max(0, pouchUntradeable);
-		if (pouchAtMillis < 0)
-		{
+		if (pouchAtMillis < 0) {
 			pouchAtMillis = 0;
 		}
 	}
@@ -415,20 +386,13 @@ public class BankSnapshot
 	 *
 	 * <p>The one rule, so the bank's stacks and the carried stacks of Y2 cannot be cleaned two different ways.
 	 */
-	private static List<BankItem> cleaned(final List<BankItem> stacks)
-	{
-		final List<BankItem> clean = new ArrayList<>();
-		if (stacks != null)
-		{
-			for (final BankItem item : stacks)
-			{
-				if (item == null || item.id <= 0 || item.quantity <= 0)
-				{
-					continue;
-				}
+	private static List<BankItem> cleaned(List<BankItem> stacks) {
+		List<BankItem> clean = new ArrayList<>();
+		if (stacks != null) {
+			for (BankItem item : stacks) {
+				if (item == null || item.id <= 0 || item.quantity <= 0) { continue; }
 
-				if (item.name == null)
-				{
+				if (item.name == null) {
 					item.name = "";
 				}
 
@@ -445,25 +409,17 @@ public class BankSnapshot
 	 * forgotten here.
 	 */
 	@Override
-	public boolean equals(final Object o)
-	{
-		if (this == o)
-		{
-			return true;
-		}
+	public boolean equals(Object o) {
+		if (this == o) { return true; }
 
-		if (!(o instanceof BankSnapshot))
-		{
-			return false;
-		}
+		if (!(o instanceof BankSnapshot)) { return false; }
 
-		final BankSnapshot other = (BankSnapshot) o;
+		BankSnapshot other = (BankSnapshot) o;
 		return capturedAtMillis == other.capturedAtMillis && sameContentAs(other);
 	}
 
 	@Override
-	public int hashCode()
-	{
+	public int hashCode() {
 		int result = items == null ? 0 : items.hashCode();
 		result = 31 * result + (int) (capturedAtMillis ^ (capturedAtMillis >>> 32));
 		result = 31 * result + (int) (accountHash ^ (accountHash >>> 32));

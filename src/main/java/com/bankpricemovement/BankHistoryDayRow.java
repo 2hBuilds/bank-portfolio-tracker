@@ -56,8 +56,7 @@ import net.runelite.client.ui.ColorScheme;
  * changed (plan 7.2 item 9) and a test can build the widest honest row directly. Plain labels only: no
  * {@code <html>}, no tooltip (amendment 9.13).
  */
-final class BankHistoryDayRow extends JPanel
-{
+final class BankHistoryDayRow extends JPanel {
 	/** A day with a reading. */
 	static final int HEIGHT = 36;
 	/** A carried day: no reading of its own. */
@@ -121,20 +120,18 @@ final class BankHistoryDayRow extends JPanel
 	 * tallest label, line 2's by the extra depth of line 1 and the extra ascent of line 2, and the row grows by that and by the
 	 * extra depth of line 2. A smaller face grows nothing - the row never shrinks below what the Normal sizes draw.
 	 */
-	static final class Fit
-	{
+	static final class Fit {
 		final Font pctFont;
 		final Font gpFont;
 		final int baseline1;
 		final int baseline2;
 		final int height;
 
-		private Fit(final ChangeSize gp, final ChangeSize pct)
-		{
+		private Fit(ChangeSize gp, ChangeSize pct) {
 			pctFont = Widgets.sansBold(pct.historyPctPx());
 			gpFont = Widgets.sans(gp.gpPx());
-			final int[] now = bands(pctFont, gpFont);
-			final int[] was = bands(Widgets.sansBold(ChangeSize.NORMAL.historyPctPx()), Widgets.sans(ChangeSize.NORMAL.gpPx()));
+			int[] now = bands(pctFont, gpFont);
+			int[] was = bands(Widgets.sansBold(ChangeSize.NORMAL.historyPctPx()), Widgets.sans(ChangeSize.NORMAL.gpPx()));
 			baseline1 = LINE1_BASELINE + Math.max(0, now[0] - was[0]);
 			baseline2 = baseline1 + LINE2_BASELINE - LINE1_BASELINE + Math.max(0, now[1] - was[1]) + Math.max(0, now[2] - was[2]);
 			height = HEIGHT + baseline2 - LINE2_BASELINE + Math.max(0, now[3] - was[3]);
@@ -145,20 +142,17 @@ final class BankHistoryDayRow extends JPanel
 		 * depth is what a label's box reaches below its baseline (descent and leading, the height less the ascent), so the gap between
 		 * the two lines' boxes at Normal is the gap at every size.
 		 */
-		private static int[] bands(final Font pct, final Font gp)
-		{
-			final FontMetrics[] one = {MovementRowPanel.metrics(DATE_FONT), MovementRowPanel.metrics(TOTAL_FONT),
+		private static int[] bands(Font pct, Font gp) {
+			FontMetrics[] one = {MovementRowPanel.metrics(DATE_FONT), MovementRowPanel.metrics(TOTAL_FONT),
 				MovementRowPanel.metrics(pct)};
-			final FontMetrics[] two = {MovementRowPanel.metrics(SUB_FONT), MovementRowPanel.metrics(EXACT_FONT),
+			FontMetrics[] two = {MovementRowPanel.metrics(SUB_FONT), MovementRowPanel.metrics(EXACT_FONT),
 				MovementRowPanel.metrics(gp)};
-			final int[] out = new int[4];
-			for (final FontMetrics m : one)
-			{
+			int[] out = new int[4];
+			for (FontMetrics m : one) {
 				out[0] = Math.max(out[0], m.getAscent());
 				out[1] = Math.max(out[1], m.getHeight() - m.getAscent());
 			}
-			for (final FontMetrics m : two)
-			{
+			for (FontMetrics m : two) {
 				out[2] = Math.max(out[2], m.getAscent());
 				out[3] = Math.max(out[3], m.getHeight() - m.getAscent());
 			}
@@ -170,21 +164,16 @@ final class BankHistoryDayRow extends JPanel
 	private static final Fit[] FITS = new Fit[ChangeSize.values().length * ChangeSize.values().length];
 
 	/** The {@link Fit} of one pair of sizes, measured the first time and kept. */
-	static synchronized Fit fit(final ChangeSize gp, final ChangeSize pct)
-	{
-		final int slot = gp.ordinal() * ChangeSize.values().length + pct.ordinal();
-		if (FITS[slot] == null)
-		{
+	static synchronized Fit fit(ChangeSize gp, ChangeSize pct) {
+		int slot = gp.ordinal() * ChangeSize.values().length + pct.ordinal();
+		if (FITS[slot] == null) {
 			FITS[slot] = new Fit(gp, pct);
 		}
 		return FITS[slot];
 	}
 
 	/** How tall a day row WITH a reading is at these settings, in px: {@link #HEIGHT} at Normal / Normal, more when the faces need it. */
-	static int rowHeight(final ChangeText text)
-	{
-		return fit(text.gp(), text.pct()).height;
-	}
+	static int rowHeight(ChangeText text) { return fit(text.gp(), text.pct()).height; }
 
 	/** The grey of a carried row's ground: between the card grey and the sidebar's, as mock 5 draws it. */
 	static final Color CARRIED_GROUND = ColorScheme.DARK_GRAY_HOVER_COLOR;
@@ -194,8 +183,7 @@ final class BankHistoryDayRow extends JPanel
 	private static final DateTimeFormatter WEEKDAY = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH);
 
 	/** The strings one row prints, and the sign its colours follow. Value equality: the view reuses equal rows. */
-	static final class Model
-	{
+	static final class Model {
 		private final LocalDate day;
 		/** A carried day: no reading of its own. */
 		final boolean carried;
@@ -213,16 +201,14 @@ final class BankHistoryDayRow extends JPanel
 		/** 1.2.3: with {@link #marked}, the note's gp is minus and the orange word reads "sent"; otherwise "got". */
 		final boolean sent;
 
-		Model(final LocalDate day, final boolean carried, final String date, final String sub, final String total,
-			final String exact, final String pct, final String gp, final int signum, final boolean first)
-		{
+		Model(LocalDate day, boolean carried, String date, String sub, String total,
+			String exact, String pct, String gp, int signum, boolean first) {
 			this(day, carried, date, sub, total, exact, pct, gp, signum, first, false, false);
 		}
 
-		Model(final LocalDate day, final boolean carried, final String date, final String sub, final String total,
-			final String exact, final String pct, final String gp, final int signum, final boolean first, final boolean marked,
-			final boolean sent)
-		{
+		Model(LocalDate day, boolean carried, String date, String sub, String total,
+			String exact, String pct, String gp, int signum, boolean first, boolean marked,
+			boolean sent) {
 			this.day = Objects.requireNonNull(day, "day");
 			this.carried = carried;
 			this.date = text(date);
@@ -237,36 +223,22 @@ final class BankHistoryDayRow extends JPanel
 			this.sent = sent;
 		}
 
-		private static String text(@Nullable final String s)
-		{
-			return s == null ? "" : s;
-		}
+		private static String text(@Nullable String s) { return s == null ? "" : s; }
 
-		LocalDate day()
-		{
-			return day;
-		}
+		LocalDate day() { return day; }
 
 		@Override
-		public boolean equals(final Object o)
-		{
-			if (this == o)
-			{
-				return true;
-			}
-			if (!(o instanceof Model))
-			{
-				return false;
-			}
-			final Model m = (Model) o;
+		public boolean equals(Object o) {
+			if (this == o) { return true; }
+			if (!(o instanceof Model)) { return false; }
+			Model m = (Model) o;
 			return carried == m.carried && signum == m.signum && first == m.first && marked == m.marked && sent == m.sent && day.equals(m.day)
 				&& date.equals(m.date) && sub.equals(m.sub) && total.equals(m.total) && exact.equals(m.exact)
 				&& pct.equals(m.pct) && gp.equals(m.gp);
 		}
 
 		@Override
-		public int hashCode()
-		{
+		public int hashCode() {
 			return Objects.hash(day, carried, date, sub, total, exact, pct, gp, signum, first, marked, sent);
 		}
 	}
@@ -283,49 +255,39 @@ final class BankHistoryDayRow extends JPanel
 	 *
 	 * @param series the series already cut to {@code today}
 	 */
-	static Model model(final BankHistorySeries series, final BankHistoryMath.Day day, final LocalDate today,
-		@Nullable final ViewOptions options, final boolean hideAmounts)
-	{
-		final String date = dayText(day.day(), today);
-		if (day.carried())
-		{
-			return new Model(day.day(), true, date, "", "", "", "", "", 0, false);
-		}
-		final String total = AmountMask.amount(hideAmounts, MovementMath.formatGp(day.valueGp()));
-		final String exact = AmountMask.amount(hideAmounts, MovementMath.formatExact(day.valueGp()));
-		final BankHistoryMath.Change change = BankHistoryMath.vsPrevious(series, day.day(), options);
-		if (change == null)
-		{
+	static Model model(BankHistorySeries series, BankHistoryMath.Day day, LocalDate today,
+		@Nullable ViewOptions options, boolean hideAmounts) {
+		String date = dayText(day.day(), today);
+		if (day.carried()) { return new Model(day.day(), true, date, "", "", "", "", "", 0, false); }
+		String total = AmountMask.amount(hideAmounts, MovementMath.formatGp(day.valueGp()));
+		String exact = AmountMask.amount(hideAmounts, MovementMath.formatExact(day.valueGp()));
+		BankHistoryMath.Change change = BankHistoryMath.vsPrevious(series, day.day(), options);
+		if (change == null) {
 			return new Model(day.day(), false, date, FIRST_READING, total, exact, MovementMath.DASH, "", 0, true);
 		}
-		final long delta = change.deltaGp();
-		final int span = change.spanDays();
-		final BankHistorySeries.Transfer note = series.transfers().get(day.day());
-		final boolean marked = note != null && note.counts((options == null ? ViewOptions.DEFAULT : options).countCash());
+		long delta = change.deltaGp();
+		int span = change.spanDays();
+		BankHistorySeries.Transfer note = series.transfers().get(day.day());
+		boolean marked = note != null && note.counts((options == null ? ViewOptions.DEFAULT : options).countCash());
 		// A marked row says sent or got instead of its span (the date already shows a gap) and prints the note where the gp change stands.
-		final String sub = "vs " + MovementMath.formatDay(change.fromDay())
+		String sub = "vs " + MovementMath.formatDay(change.fromDay())
 			+ (marked ? "," : span > 1 ? ", " + span + " days" : "");
-		final long shown = marked ? note.gp() : delta;
+		long shown = marked ? note.gp() : delta;
 		return new Model(day.day(), false, date, sub, total, exact, MovementMath.formatPctCompact(change.pct(), delta),
 			shown == 0L ? "" : AmountMask.change(hideAmounts, MovementRowPanel.signedGp(shown)), Long.signum(delta), false, marked,
 			marked && BankHistoryMath.sent(note.gp()));
 	}
 
 	/** "Tue 22 Sep" (amendment 9.14's weekday form). */
-	static String weekday(final LocalDate day)
-	{
-		return WEEKDAY.format(day) + " " + MovementMath.formatDay(day);
-	}
+	static String weekday(LocalDate day) { return WEEKDAY.format(day) + " " + MovementMath.formatDay(day); }
 
 	/**
 	 * A list row's date: the weekday form, or - for a day more than {@value #YEAR_AFTER_DAYS} days before today -
 	 * amendment 9.14's {@code formatDay + " " + year} ("30 Sep 2025"), which leaves the weekday out so the year fits
 	 * the date column.
 	 */
-	static String dayText(final LocalDate day, final LocalDate today)
-	{
-		if (ChronoUnit.DAYS.between(day, today) > YEAR_AFTER_DAYS)
-		{
+	static String dayText(LocalDate day, LocalDate today) {
+		if (ChronoUnit.DAYS.between(day, today) > YEAR_AFTER_DAYS) {
 			return MovementMath.formatDay(day) + " " + day.getYear();
 		}
 		return weekday(day);
@@ -355,38 +317,25 @@ final class BankHistoryDayRow extends JPanel
 	 * @param text the History tab's own change settings (release 1.2.1 part 2): the sizes of the percentage and the gp figure and
 	 *             the opacity of the gp figure. A carried day has none of them and is the same row whatever they say.
 	 */
-	BankHistoryDayRow(final Model model, final ChangeText text)
-	{
-		this(model, text, null);
-	}
+	BankHistoryDayRow(Model model, ChangeText text) { this(model, text, null); }
 
 	/** @param menus the menu of a day, asked at every right-click (1.2.2); null for a row with none */
-	BankHistoryDayRow(final Model model, final ChangeText text, @Nullable final Function<LocalDate, JPopupMenu> menus)
-	{
+	BankHistoryDayRow(Model model, ChangeText text, @Nullable Function<LocalDate, JPopupMenu> menus) {
 		super(null);
 		this.model = Objects.requireNonNull(model, "model");
 		this.fit = fit(text.gp(), text.pct());
 		this.menus = menus;
 		setOpaque(true);
-		if (menus != null)
-		{
-			addMouseListener(new MouseAdapter()
-			{
+		if (menus != null) {
+			addMouseListener(new MouseAdapter() {
 				@Override
-				public void mousePressed(final MouseEvent e)
-				{
-					popup(e);
-				}
+				public void mousePressed(MouseEvent e) { popup(e); }
 
 				@Override
-				public void mouseReleased(final MouseEvent e)
-				{
-					popup(e);
-				}
+				public void mouseReleased(MouseEvent e) { popup(e); }
 			});
 		}
-		if (model.carried)
-		{
+		if (model.carried) {
 			setBackground(CARRIED_GROUND);
 			setBorder(new EmptyBorder(0, CARRIED_INDENT, 0, PAD_RIGHT));
 			dateLabel = add(Widgets.label(model.date, CARRIED_FONT, Widgets.PLACEHOLDER_COLOR));
@@ -400,7 +349,7 @@ final class BankHistoryDayRow extends JPanel
 			return;
 		}
 		setBackground(ColorScheme.DARKER_GRAY_COLOR);
-		final Color edge = model.signum == 0 ? FLAT_EDGE : Widgets.move(model.signum, Widgets.Kind.EDGE);
+		Color edge = model.signum == 0 ? FLAT_EDGE : Widgets.move(model.signum, Widgets.Kind.EDGE);
 		setBorder(Widgets.card(edge, new Insets(0, PAD_LEFT, 0, PAD_RIGHT)));
 		dateLabel = add(Widgets.label(model.date, DATE_FONT, Color.WHITE));
 		subLabel = add(Widgets.label(model.sub, SUB_FONT, ColorScheme.LIGHT_GRAY_COLOR));
@@ -414,78 +363,58 @@ final class BankHistoryDayRow extends JPanel
 
 	/** This day's right-click menu as the panel builds it now, or null when it has none (1.2.2). */
 	@Nullable
-	JPopupMenu menu()
-	{
-		return menus == null ? null : menus.apply(model.day());
-	}
+	JPopupMenu menu() { return menus == null ? null : menus.apply(model.day()); }
 
-	private void popup(final MouseEvent e)
-	{
-		final JPopupMenu menu = e.isPopupTrigger() && isShowing() ? menu() : null;
-		if (menu != null)
-		{
+	private void popup(MouseEvent e) {
+		JPopupMenu menu = e.isPopupTrigger() && isShowing() ? menu() : null;
+		if (menu != null) {
 			menu.show(this, e.getX(), e.getY());
 		}
 	}
 
-	private JLabel add(final JLabel label)
-	{
+	private JLabel add(JLabel label) {
 		super.add(label);
 		return label;
 	}
 
-	Model model()
-	{
-		return model;
-	}
+	Model model() { return model; }
 
 	/** Columns from the row's own width, so the same row is right at 213 px and at 230. */
 	@Override
-	public void doLayout()
-	{
-		final Insets in = getInsets();
+	public void doLayout() {
+		Insets in = getInsets();
 		final int left = in.left;
-		final int right = getWidth() - in.right;
-		if (model.carried)
-		{
+		int right = getWidth() - in.right;
+		if (model.carried) {
 			place(dateLabel, left, right - left, (getHeight() - height(dateLabel)) / 2);
 			return;
 		}
 		final int middle = left + LEFT_COLUMN + GAP;
-		final int pctX = right - width(pctLabel);
-		final int gpX = right - width(gpLabel);
+		int pctX = right - width(pctLabel);
+		int gpX = right - width(gpLabel);
 		place(pctLabel, pctX, width(pctLabel), top(pctLabel, fit.baseline1));
 		place(gpLabel, gpX, width(gpLabel), top(gpLabel, fit.baseline2));
 		place(totalLabel, middle, Math.min(width(totalLabel), pctX - GAP - middle), top(totalLabel, fit.baseline1));
 		place(exactLabel, middle, Math.min(width(exactLabel), gpX - GAP - middle), top(exactLabel, fit.baseline2));
 		place(dateLabel, left, Math.min(width(dateLabel), middle - GAP - left), top(dateLabel, fit.baseline1));
 		place(subLabel, left, Math.min(width(subLabel), middle - GAP - left), top(subLabel, fit.baseline2));
-		if (tagLabel != null)
-		{
-			final int x = left + width(subLabel) + getFontMetrics(SUB_FONT).charWidth(' ');
+		if (tagLabel != null) {
+			int x = left + width(subLabel) + getFontMetrics(SUB_FONT).charWidth(' ');
 			place(tagLabel, x, Math.min(width(tagLabel), middle - GAP - x), top(tagLabel, fit.baseline2));
 		}
 	}
 
-	private static int width(final JLabel label)
-	{
-		return label.getPreferredSize().width;
-	}
+	private static int width(JLabel label) { return label.getPreferredSize().width; }
 
-	private static int height(final JLabel label)
-	{
-		return label.getPreferredSize().height;
-	}
+	private static int height(JLabel label) { return label.getPreferredSize().height; }
 
 	/** Where a label's top goes for its text to stand on {@code baseline}. */
-	private static int top(final JLabel label, final int baseline)
-	{
-		final FontMetrics fm = label.getFontMetrics(label.getFont());
+	private static int top(JLabel label, int baseline) {
+		FontMetrics fm = label.getFontMetrics(label.getFont());
 		return baseline - fm.getAscent();
 	}
 
-	private static void place(final JLabel label, final int x, final int width, final int y)
-	{
+	private static void place(JLabel label, int x, int width, int y) {
 		label.setBounds(x, y, Math.max(0, width), height(label));
 	}
 
@@ -493,19 +422,16 @@ final class BankHistoryDayRow extends JPanel
 	 * The "Day / Bank Total / Change" header over the list, on the sidebar's own ground, its words standing over the
 	 * columns of {@link BankHistoryDayRow}.
 	 */
-	static JPanel header()
-	{
-		final JLabel day = Widgets.label(DAY_HEADER, HEADER_FONT, ColorScheme.LIGHT_GRAY_COLOR);
-		final JLabel total = Widgets.label(TOTAL_HEADER, HEADER_FONT, ColorScheme.LIGHT_GRAY_COLOR);
-		final JLabel change = Widgets.label(CHANGE_HEADER, HEADER_FONT, ColorScheme.LIGHT_GRAY_COLOR);
-		final JPanel header = new JPanel(null)
-		{
+	static JPanel header() {
+		JLabel day = Widgets.label(DAY_HEADER, HEADER_FONT, ColorScheme.LIGHT_GRAY_COLOR);
+		JLabel total = Widgets.label(TOTAL_HEADER, HEADER_FONT, ColorScheme.LIGHT_GRAY_COLOR);
+		JLabel change = Widgets.label(CHANGE_HEADER, HEADER_FONT, ColorScheme.LIGHT_GRAY_COLOR);
+		JPanel header = new JPanel(null) {
 			@Override
-			public void doLayout()
-			{
+			public void doLayout() {
 				final int left = Widgets.EDGE_WIDTH + PAD_LEFT;
-				final int right = getWidth() - PAD_RIGHT;
-				final int y = (getHeight() - height(day)) / 2;
+				int right = getWidth() - PAD_RIGHT;
+				int y = (getHeight() - height(day)) / 2;
 				place(day, left, width(day), y);
 				place(total, left + LEFT_COLUMN + GAP, width(total), y);
 				place(change, right - width(change), width(change), y);

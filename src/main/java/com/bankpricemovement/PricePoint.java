@@ -21,8 +21,7 @@ import java.util.Objects;
  *
  * <p>Prices may exceed {@code int} (research: "prices may exceed int"), which is why every side is a long.
  */
-public final class PricePoint
-{
+public final class PricePoint {
 	/**
 	 * The "no price on either side" point. Shared because the class is immutable.
 	 */
@@ -31,8 +30,7 @@ public final class PricePoint
 	private final Long high;
 	private final Long low;
 
-	public PricePoint(final Long high, final Long low)
-	{
+	public PricePoint(Long high, Long low) {
 		this.high = high;
 		this.low = low;
 	}
@@ -42,20 +40,14 @@ public final class PricePoint
 	 * instant-buy side ({@code high} / {@code avgHighPrice}), which a stored baseline may still hold. Null when
 	 * no price was given.
 	 */
-	public Long high()
-	{
-		return high;
-	}
+	public Long high() { return high; }
 
 	/**
 	 * Since addendum K: the item's one guide price, the same number {@link #high()} carries. Before it: the
 	 * instant-sell side ({@code low} / {@code avgLowPrice}), which a stored baseline may still hold. Null when
 	 * no price was given.
 	 */
-	public Long low()
-	{
-		return low;
-	}
+	public Long low() { return low; }
 
 	/**
 	 * The one number a row shows: the rounded mean of the two sides when both are present, the side that IS
@@ -68,17 +60,10 @@ public final class PricePoint
 	 *
 	 * @return the mid price, or null when the point {@link #isEmpty()}
 	 */
-	public Long mid()
-	{
-		if (high == null)
-		{
-			return low;
-		}
+	public Long mid() {
+		if (high == null) { return low; }
 
-		if (low == null)
-		{
-			return high;
-		}
+		if (low == null) { return high; }
 
 		return Math.round(high / 2.0d + low / 2.0d);
 	}
@@ -86,31 +71,18 @@ public final class PricePoint
 	/**
 	 * True when the wiki gave neither side, so this point names no price at all.
 	 */
-	public boolean isEmpty()
-	{
-		return high == null && low == null;
-	}
+	public boolean isEmpty() { return high == null && low == null; }
 
 	@Override
-	public boolean equals(final Object o)
-	{
-		if (this == o)
-		{
-			return true;
-		}
+	public boolean equals(Object o) {
+		if (this == o) { return true; }
 
-		if (!(o instanceof PricePoint))
-		{
-			return false;
-		}
+		if (!(o instanceof PricePoint)) { return false; }
 
-		final PricePoint other = (PricePoint) o;
+		PricePoint other = (PricePoint) o;
 		return Objects.equals(high, other.high) && Objects.equals(low, other.low);
 	}
 
 	@Override
-	public int hashCode()
-	{
-		return Objects.hash(high, low);
-	}
+	public int hashCode() { return Objects.hash(high, low); }
 }

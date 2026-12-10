@@ -55,8 +55,7 @@ import javax.annotation.Nullable;
  * cut: the player's own until they restore it, the automatic one after. Carried by every copy, as part of the value; {@link #of}
  * has none and an EMPTY series carries none.
  */
-public final class BankHistorySeries
-{
+public final class BankHistorySeries {
 	private static final SortedMap<LocalDate, Transfer> NO_TRANSFERS = Collections.emptySortedMap();
 
 	/** No readings at all. */
@@ -101,10 +100,9 @@ public final class BankHistorySeries
 	@Nullable
 	private final AutoCut autoCut;
 
-	private BankHistorySeries(final List<BankHistoryPoint> sorted, @Nullable final LocalDate freshFrom,
-		@Nullable final LocalDate placeholdersChecked, @Nullable final String freshWhy,
-		final SortedMap<LocalDate, Transfer> transfers, final boolean restored, @Nullable final AutoCut autoCut)
-	{
+	private BankHistorySeries(List<BankHistoryPoint> sorted, @Nullable LocalDate freshFrom,
+		@Nullable LocalDate placeholdersChecked, @Nullable String freshWhy,
+		SortedMap<LocalDate, Transfer> transfers, boolean restored, @Nullable AutoCut autoCut) {
 		this.points = sorted;
 		this.freshFrom = freshFrom;
 		this.placeholdersChecked = placeholdersChecked;
@@ -118,17 +116,11 @@ public final class BankHistorySeries
 	 * The series of these readings: sorted by day, one per day - the higher {@code readAtMillis} wins, and on a tie
 	 * the one later in the collection. Null elements are skipped; a null or empty collection is {@link #EMPTY}.
 	 */
-	public static BankHistorySeries of(@Nullable final Collection<BankHistoryPoint> points)
-	{
-		if (points == null || points.isEmpty())
-		{
-			return EMPTY;
-		}
-		final TreeMap<LocalDate, BankHistoryPoint> byDay = new TreeMap<>();
-		for (final BankHistoryPoint point : points)
-		{
-			if (point != null)
-			{
+	public static BankHistorySeries of(@Nullable Collection<BankHistoryPoint> points) {
+		if (points == null || points.isEmpty()) { return EMPTY; }
+		TreeMap<LocalDate, BankHistoryPoint> byDay = new TreeMap<>();
+		for (BankHistoryPoint point : points) {
+			if (point != null) {
 				byDay.merge(point.day(), point, BankHistorySeries::later);
 			}
 		}
@@ -136,28 +128,21 @@ public final class BankHistorySeries
 	}
 
 	/** Of two readings of one day, the one taken later; {@code b} on a tie. */
-	private static BankHistoryPoint later(final BankHistoryPoint a, final BankHistoryPoint b)
-	{
+	private static BankHistoryPoint later(BankHistoryPoint a, BankHistoryPoint b) {
 		return a.readAtMillis() > b.readAtMillis() ? a : b;
 	}
 
-	private static BankHistorySeries fromMap(final TreeMap<LocalDate, BankHistoryPoint> byDay,
-		@Nullable final LocalDate freshFrom, @Nullable final LocalDate placeholdersChecked, @Nullable final String freshWhy,
-		final SortedMap<LocalDate, Transfer> transfers, final boolean restored, @Nullable final AutoCut autoCut)
-	{
-		if (byDay.isEmpty())
-		{
-			return EMPTY;
-		}
+	private static BankHistorySeries fromMap(TreeMap<LocalDate, BankHistoryPoint> byDay,
+		@Nullable LocalDate freshFrom, @Nullable LocalDate placeholdersChecked, @Nullable String freshWhy,
+		SortedMap<LocalDate, Transfer> transfers, boolean restored, @Nullable AutoCut autoCut) {
+		if (byDay.isEmpty()) { return EMPTY; }
 		return new BankHistorySeries(Collections.unmodifiableList(new ArrayList<>(byDay.values())), freshFrom,
 			placeholdersChecked, freshWhy, transfers, restored, autoCut);
 	}
 
-	private TreeMap<LocalDate, BankHistoryPoint> toMap()
-	{
-		final TreeMap<LocalDate, BankHistoryPoint> byDay = new TreeMap<>();
-		for (final BankHistoryPoint point : points)
-		{
+	private TreeMap<LocalDate, BankHistoryPoint> toMap() {
+		TreeMap<LocalDate, BankHistoryPoint> byDay = new TreeMap<>();
+		for (BankHistoryPoint point : points) {
 			byDay.put(point.day(), point);
 		}
 		return byDay;
@@ -167,13 +152,9 @@ public final class BankHistorySeries
 	 * This series with {@code point} as its day's reading, replacing whatever was there whatever its time - the
 	 * reading just taken is the last one of its day (plan 7.5 item 1). A null point answers this series.
 	 */
-	public BankHistorySeries with(@Nullable final BankHistoryPoint point)
-	{
-		if (point == null)
-		{
-			return this;
-		}
-		final TreeMap<LocalDate, BankHistoryPoint> byDay = toMap();
+	public BankHistorySeries with(@Nullable BankHistoryPoint point) {
+		if (point == null) { return this; }
+		TreeMap<LocalDate, BankHistoryPoint> byDay = toMap();
 		byDay.put(point.day(), point);
 		return fromMap(byDay, freshFrom, placeholdersChecked, freshWhy, transfers, restored, autoCut);
 	}
@@ -183,12 +164,8 @@ public final class BankHistorySeries
 	 * this one were recorded before 1.0.9". Null clears it; {@link LocalDate#MAX} says every day is a legacy day. An
 	 * EMPTY series has nothing to hide and answers itself.
 	 */
-	public BankHistorySeries withFreshFrom(@Nullable final LocalDate freshFrom)
-	{
-		if (points.isEmpty() || Objects.equals(this.freshFrom, freshFrom))
-		{
-			return this;
-		}
+	public BankHistorySeries withFreshFrom(@Nullable LocalDate freshFrom) {
+		if (points.isEmpty() || Objects.equals(this.freshFrom, freshFrom)) { return this; }
 		return new BankHistorySeries(points, freshFrom, placeholdersChecked, freshWhy, transfers, restored, autoCut);
 	}
 
@@ -196,12 +173,8 @@ public final class BankHistorySeries
 	 * This series with {@code day} as the day it was judged for counted placeholders (1.1.1 part B): the store's way to
 	 * put back what a file says. Null clears it. An EMPTY series answers itself.
 	 */
-	public BankHistorySeries withPlaceholdersChecked(@Nullable final LocalDate day)
-	{
-		if (points.isEmpty() || Objects.equals(placeholdersChecked, day))
-		{
-			return this;
-		}
+	public BankHistorySeries withPlaceholdersChecked(@Nullable LocalDate day) {
+		if (points.isEmpty() || Objects.equals(placeholdersChecked, day)) { return this; }
 		return new BankHistorySeries(points, freshFrom, day, freshWhy, transfers, restored, autoCut);
 	}
 
@@ -209,12 +182,8 @@ public final class BankHistorySeries
 	 * This series with {@code why} as the reason for its fresh start (1.1.1 part B), as a file says it. Null is 1.0.9 part
 	 * 5's reason. An EMPTY series answers itself.
 	 */
-	public BankHistorySeries withFreshWhy(@Nullable final String why)
-	{
-		if (points.isEmpty() || Objects.equals(freshWhy, why))
-		{
-			return this;
-		}
+	public BankHistorySeries withFreshWhy(@Nullable String why) {
+		if (points.isEmpty() || Objects.equals(freshWhy, why)) { return this; }
 		return new BankHistorySeries(points, freshFrom, placeholdersChecked, why, transfers, restored, autoCut);
 	}
 
@@ -223,12 +192,8 @@ public final class BankHistorySeries
 	 * hidden again by a new one. The store puts back what the notes file says with it, and the service sets it at the player's
 	 * press. An EMPTY series answers itself.
 	 */
-	public BankHistorySeries withRestored(final boolean restored)
-	{
-		if (points.isEmpty() || this.restored == restored)
-		{
-			return this;
-		}
+	public BankHistorySeries withRestored(boolean restored) {
+		if (points.isEmpty() || this.restored == restored) { return this; }
 		return new BankHistorySeries(points, freshFrom, placeholdersChecked, freshWhy, transfers, restored, autoCut);
 	}
 
@@ -236,12 +201,8 @@ public final class BankHistorySeries
 	 * This series with {@code cut} as the automatic cut a player's reset stands over (1.2.2 verification fix): the store puts back what
 	 * the notes file says, and the service sets it at the player's reset. Null clears it. An EMPTY series answers itself.
 	 */
-	public BankHistorySeries withAutoCut(@Nullable final AutoCut cut)
-	{
-		if (points.isEmpty() || Objects.equals(autoCut, cut))
-		{
-			return this;
-		}
+	public BankHistorySeries withAutoCut(@Nullable AutoCut cut) {
+		if (points.isEmpty() || Objects.equals(autoCut, cut)) { return this; }
 		return new BankHistorySeries(points, freshFrom, placeholdersChecked, freshWhy, transfers, restored, cut);
 	}
 
@@ -255,17 +216,12 @@ public final class BankHistorySeries
 	 * fresh start moves up to that day - never back: a later {@link #freshFrom()} already standing stays - with
 	 * {@link #WHY_PLACEHOLDERS} as its reason.
 	 */
-	public BankHistorySeries judged(@Nullable final PlaceholderCheck check)
-	{
-		if (check == null || points.isEmpty() || placeholdersChecked != null)
-		{
-			return this;
-		}
-		if (!check.restart())
-		{
+	public BankHistorySeries judged(@Nullable PlaceholderCheck check) {
+		if (check == null || points.isEmpty() || placeholdersChecked != null) { return this; }
+		if (!check.restart()) {
 			return new BankHistorySeries(points, freshFrom, check.day(), freshWhy, transfers, restored, autoCut);
 		}
-		final LocalDate from = freshFrom != null && freshFrom.isAfter(check.day()) ? freshFrom : check.day();
+		LocalDate from = freshFrom != null && freshFrom.isAfter(check.day()) ? freshFrom : check.day();
 		return new BankHistorySeries(points, from, check.day(), WHY_PLACEHOLDERS, transfers, restored, autoCut);
 	}
 
@@ -275,8 +231,7 @@ public final class BankHistorySeries
 	 * hands the store with every write, so a file not yet judged gets the decision the series in memory already holds.
 	 */
 	@Nullable
-	public PlaceholderCheck placeholderCheck()
-	{
+	public PlaceholderCheck placeholderCheck() {
 		return placeholdersChecked == null ? null
 			: new PlaceholderCheck(placeholdersChecked, WHY_PLACEHOLDERS.equals(freshWhy));
 	}
@@ -285,19 +240,13 @@ public final class BankHistorySeries
 	 * This series without the readings dated after {@code today} - a clock that was wrong when they were taken
 	 * (plan 7.1 item 7). They are not drawn, and the store drops them at its next write.
 	 */
-	public BankHistorySeries upTo(final LocalDate today)
-	{
+	public BankHistorySeries upTo(LocalDate today) {
 		Objects.requireNonNull(today, "today");
-		final BankHistoryPoint last = last();
-		if (last == null || !last.day().isAfter(today))
-		{
-			return this;
-		}
-		final List<BankHistoryPoint> kept = new ArrayList<>(points.size());
-		for (final BankHistoryPoint point : points)
-		{
-			if (!point.day().isAfter(today))
-			{
+		BankHistoryPoint last = last();
+		if (last == null || !last.day().isAfter(today)) { return this; }
+		List<BankHistoryPoint> kept = new ArrayList<>(points.size());
+		for (BankHistoryPoint point : points) {
+			if (!point.day().isAfter(today)) {
 				kept.add(point);
 			}
 		}
@@ -313,10 +262,7 @@ public final class BankHistorySeries
 	 * BEFORE it are the legacy ones.
 	 */
 	@Nullable
-	public LocalDate freshFrom()
-	{
-		return freshFrom;
-	}
+	public LocalDate freshFrom() { return freshFrom; }
 
 	/**
 	 * This series cut to the days recorded by 1.0.9 or later - the days at or after {@link #freshFrom()}: the whole
@@ -324,21 +270,12 @@ public final class BankHistorySeries
 	 * its own, so its {@link #freshFrom()} is null; it keeps the placeholder judgement and the reason (1.1.1 part B). The
 	 * panel hands the History view and the card THIS unless the reader has asked to see the old days.
 	 */
-	public BankHistorySeries fromFresh()
-	{
-		if (freshFrom == null)
-		{
-			return this;
-		}
-		if (LocalDate.MAX.equals(freshFrom))
-		{
-			return EMPTY;
-		}
-		final List<BankHistoryPoint> kept = new ArrayList<>(points.size());
-		for (final BankHistoryPoint point : points)
-		{
-			if (!point.day().isBefore(freshFrom))
-			{
+	public BankHistorySeries fromFresh() {
+		if (freshFrom == null) { return this; }
+		if (LocalDate.MAX.equals(freshFrom)) { return EMPTY; }
+		List<BankHistoryPoint> kept = new ArrayList<>(points.size());
+		for (BankHistoryPoint point : points) {
+			if (!point.day().isBefore(freshFrom)) {
 				kept.add(point);
 			}
 		}
@@ -353,12 +290,8 @@ public final class BankHistorySeries
 	 * one day lies before it - {@link LocalDate#MAX} counts as long as the series is not empty. The settings menu
 	 * carries its "Include days before v1.0.9" item only while this is true.
 	 */
-	public boolean hasLegacyDays()
-	{
-		if (freshFrom == null || points.isEmpty())
-		{
-			return false;
-		}
+	public boolean hasLegacyDays() {
+		if (freshFrom == null || points.isEmpty()) { return false; }
 		return points.get(0).day().isBefore(freshFrom);
 	}
 
@@ -367,10 +300,7 @@ public final class BankHistorySeries
 	 * every series an older build wrote, and every series no fresh bank read has recorded into since the update.
 	 */
 	@Nullable
-	public LocalDate placeholdersChecked()
-	{
-		return placeholdersChecked;
-	}
+	public LocalDate placeholdersChecked() { return placeholdersChecked; }
 
 	/**
 	 * Why the days before {@link #freshFrom()} are hidden (1.1.1 part B): {@link #WHY_PLACEHOLDERS} when they counted bank
@@ -378,28 +308,19 @@ public final class BankHistorySeries
 	 * this build does not know is kept, and read as null's.
 	 */
 	@Nullable
-	public String freshWhy()
-	{
-		return freshWhy;
-	}
+	public String freshWhy() { return freshWhy; }
 
 	/**
 	 * The days the player marked as transfers (1.2.2), ascending: each is a day this series holds a reading of. Unmodifiable;
 	 * empty for a series with none.
 	 */
-	public SortedMap<LocalDate, Transfer> transfers()
-	{
-		return transfers;
-	}
+	public SortedMap<LocalDate, Transfer> transfers() { return transfers; }
 
 	/**
 	 * Whether the player brought back the days their own reset hid (1.2.2 part 5): only meaningful while {@link #freshWhy()} is
 	 * {@value #WHY_PLAYER}. This account's own, as its notes are - the shared "Include days before ..." box never says it.
 	 */
-	public boolean restored()
-	{
-		return restored;
-	}
+	public boolean restored() { return restored; }
 
 	/**
 	 * The automatic cut a player's reset stands over (1.2.2 verification fix), or null for none: the 1.0.9 or 1.1.1 cut the reset
@@ -407,10 +328,7 @@ public final class BankHistorySeries
 	 * {@value #WHY_PLAYER}.
 	 */
 	@Nullable
-	public AutoCut autoCut()
-	{
-		return autoCut;
-	}
+	public AutoCut autoCut() { return autoCut; }
 
 	/**
 	 * The automatic cut a player's reset made NOW would stand over: this record's own cut while it is one (1.0.9's or 1.1.1's, not a
@@ -418,10 +336,8 @@ public final class BankHistorySeries
 	 * the series in memory and the store of the file it re-reads, so the two cannot come to disagree.
 	 */
 	@Nullable
-	AutoCut autoCutToKeep()
-	{
-		if (points.isEmpty() || WHY_PLAYER.equals(freshWhy) || freshFrom == null || LocalDate.MAX.equals(freshFrom))
-		{
+	AutoCut autoCutToKeep() {
+		if (points.isEmpty() || WHY_PLAYER.equals(freshWhy) || freshFrom == null || LocalDate.MAX.equals(freshFrom)) {
 			return autoCut;
 		}
 		return new AutoCut(freshFrom, freshWhy);
@@ -433,12 +349,8 @@ public final class BankHistorySeries
 	 * box and its warning bring them back. Every other record answers itself. Only {@link #freshFrom()} and {@link #freshWhy()}
 	 * differ; the readings and the notes are the same.
 	 */
-	public BankHistorySeries standing()
-	{
-		if (!restored || autoCut == null || !WHY_PLAYER.equals(freshWhy) || points.isEmpty())
-		{
-			return this;
-		}
+	public BankHistorySeries standing() {
+		if (!restored || autoCut == null || !WHY_PLAYER.equals(freshWhy) || points.isEmpty()) { return this; }
 		return new BankHistorySeries(points, autoCut.from(), placeholdersChecked, autoCut.why(), transfers, restored, autoCut);
 	}
 
@@ -449,18 +361,12 @@ public final class BankHistorySeries
 	 * file naming a day that was never recorded - or a reading the clock-behind rule dropped - leaves no stray shift. Null or
 	 * empty clears them. An EMPTY series answers itself.
 	 */
-	public BankHistorySeries withTransfers(@Nullable final Map<LocalDate, Transfer> notes)
-	{
-		if (points.isEmpty())
-		{
-			return this;
-		}
-		final TreeMap<LocalDate, Transfer> next = new TreeMap<>();
-		for (final Map.Entry<LocalDate, Transfer> note : notes == null ? NO_TRANSFERS.entrySet() : notes.entrySet())
-		{
-			final long gp = note.getValue().gp();
-			if (gp != 0L && gp >= -Transfer.MAX_GP && gp <= Transfer.MAX_GP && on(note.getKey()) != null)
-			{
+	public BankHistorySeries withTransfers(@Nullable Map<LocalDate, Transfer> notes) {
+		if (points.isEmpty()) { return this; }
+		TreeMap<LocalDate, Transfer> next = new TreeMap<>();
+		for (Map.Entry<LocalDate, Transfer> note : notes == null ? NO_TRANSFERS.entrySet() : notes.entrySet()) {
+			long gp = note.getValue().gp();
+			if (gp != 0L && gp >= -Transfer.MAX_GP && gp <= Transfer.MAX_GP && on(note.getKey()) != null) {
 				next.put(note.getKey(), note.getValue());
 			}
 		}
@@ -473,19 +379,12 @@ public final class BankHistorySeries
 	 * This series with {@code note} as the transfer of {@code day} (1.2.2), replacing the one that stood there; null - or a
 	 * note of 0 gp - takes it away. A day with no reading answers this series: a note belongs to a reading.
 	 */
-	public BankHistorySeries withTransfer(@Nullable final LocalDate day, @Nullable final Transfer note)
-	{
-		if (day == null)
-		{
-			return this;
-		}
-		final TreeMap<LocalDate, Transfer> next = new TreeMap<>(transfers);
-		if (note == null)
-		{
+	public BankHistorySeries withTransfer(@Nullable LocalDate day, @Nullable Transfer note) {
+		if (day == null) { return this; }
+		TreeMap<LocalDate, Transfer> next = new TreeMap<>(transfers);
+		if (note == null) {
 			next.remove(day);
-		}
-		else
-		{
+		} else {
 			next.put(day, note);
 		}
 		return withTransfers(next);
@@ -498,17 +397,11 @@ public final class BankHistorySeries
 	 * is on - a transfer the line never showed a dip for must draw no shift either. Today is never shifted: no note is
 	 * dated after it.
 	 */
-	long shiftAfter(final LocalDate day, final boolean countCash)
-	{
+	long shiftAfter(LocalDate day, boolean countCash) {
 		long sum = 0L;
-		if (transfers.isEmpty())
-		{
-			return sum;
-		}
-		for (final Transfer note : transfers.tailMap(day.plusDays(1)).values())
-		{
-			if (note.counts(countCash))
-			{
+		if (transfers.isEmpty()) { return sum; }
+		for (Transfer note : transfers.tailMap(day.plusDays(1)).values()) {
+			if (note.counts(countCash)) {
 				sum += note.gp();
 			}
 		}
@@ -516,71 +409,46 @@ public final class BankHistorySeries
 	}
 
 	/** Every reading, ascending by day; unmodifiable. */
-	public List<BankHistoryPoint> points()
-	{
-		return points;
-	}
+	public List<BankHistoryPoint> points() { return points; }
 
-	public boolean isEmpty()
-	{
-		return points.isEmpty();
-	}
+	public boolean isEmpty() { return points.isEmpty(); }
 
 	/** How many readings - days WITH a reading; carried days are not counted. */
-	public int size()
-	{
-		return points.size();
-	}
+	public int size() { return points.size(); }
 
 	/** The earliest reading, or null when there is none. */
 	@Nullable
-	public BankHistoryPoint first()
-	{
-		return points.isEmpty() ? null : points.get(0);
-	}
+	public BankHistoryPoint first() { return points.isEmpty() ? null : points.get(0); }
 
 	/** The latest reading, or null when there is none. */
 	@Nullable
-	public BankHistoryPoint last()
-	{
-		return points.isEmpty() ? null : points.get(points.size() - 1);
-	}
+	public BankHistoryPoint last() { return points.isEmpty() ? null : points.get(points.size() - 1); }
 
 	/** The reading OF that day, or null when that day has none (or {@code day} is null). */
 	@Nullable
-	public BankHistoryPoint on(@Nullable final LocalDate day)
-	{
-		final int i = indexAtOrBefore(day);
+	public BankHistoryPoint on(@Nullable LocalDate day) {
+		int i = indexAtOrBefore(day);
 		return i >= 0 && points.get(i).day().equals(day) ? points.get(i) : null;
 	}
 
 	/** The last reading on or before that day, or null when there is none (or {@code day} is null). */
 	@Nullable
-	public BankHistoryPoint atOrBefore(@Nullable final LocalDate day)
-	{
-		final int i = indexAtOrBefore(day);
+	public BankHistoryPoint atOrBefore(@Nullable LocalDate day) {
+		int i = indexAtOrBefore(day);
 		return i >= 0 ? points.get(i) : null;
 	}
 
 	/** The index of the last reading on or before {@code day}, or -1: a binary search over the sorted days. */
-	private int indexAtOrBefore(@Nullable final LocalDate day)
-	{
-		if (day == null)
-		{
-			return -1;
-		}
+	private int indexAtOrBefore(@Nullable LocalDate day) {
+		if (day == null) { return -1; }
 		int lo = 0;
 		int hi = points.size() - 1;
 		int found = -1;
-		while (lo <= hi)
-		{
+		while (lo <= hi) {
 			final int mid = (lo + hi) >>> 1;
-			if (points.get(mid).day().isAfter(day))
-			{
+			if (points.get(mid).day().isAfter(day)) {
 				hi = mid - 1;
-			}
-			else
-			{
+			} else {
 				found = mid;
 				lo = mid + 1;
 			}
@@ -589,25 +457,17 @@ public final class BankHistorySeries
 	}
 
 	@Override
-	public boolean equals(final Object o)
-	{
-		if (this == o)
-		{
-			return true;
-		}
-		if (!(o instanceof BankHistorySeries))
-		{
-			return false;
-		}
-		final BankHistorySeries that = (BankHistorySeries) o;
+	public boolean equals(Object o) {
+		if (this == o) { return true; }
+		if (!(o instanceof BankHistorySeries)) { return false; }
+		BankHistorySeries that = (BankHistorySeries) o;
 		return points.equals(that.points) && Objects.equals(freshFrom, that.freshFrom)
 			&& Objects.equals(placeholdersChecked, that.placeholdersChecked) && Objects.equals(freshWhy, that.freshWhy)
 			&& transfers.equals(that.transfers) && restored == that.restored && Objects.equals(autoCut, that.autoCut);
 	}
 
 	@Override
-	public int hashCode()
-	{
+	public int hashCode() {
 		return Objects.hash(points, freshFrom, placeholdersChecked, freshWhy, transfers, restored, autoCut);
 	}
 
@@ -616,112 +476,73 @@ public final class BankHistorySeries
 	 * {@link #gp()} is signed - minus is sent away, plus is received - and never 0; {@link #coins()} says the amount was coins
 	 * (the day's cash cells moved it), which the "Include coins and platinum tokens" switch decides is drawn or not. Immutable.
 	 */
-	public static final class Transfer
-	{
+	public static final class Transfer {
 		/** The most gold one note may move, 10,000b: far above any bank, and small enough that the notes of every day add up in a long. */
 		public static final long MAX_GP = 10_000_000_000_000L;
 
 		private final long gp;
 		private final boolean coins;
 
-		public Transfer(final long gp, final boolean coins)
-		{
+		public Transfer(long gp, boolean coins) {
 			this.gp = gp;
 			this.coins = coins;
 		}
 
 		/** The gold moved: minus when it left this account, plus when it arrived. */
-		public long gp()
-		{
-			return gp;
-		}
+		public long gp() { return gp; }
 
 		/** Whether the amount was coins and platinum tokens, rather than the day's whole change. */
-		public boolean coins()
-		{
-			return coins;
-		}
+		public boolean coins() { return coins; }
 
 		/**
 		 * Whether the line draws this note: an items note always, a coins note only while the coins switch is on (a transfer the
 		 * line showed no dip for must draw no shift). The one rule behind the shift, the marked row and the chart's marks.
 		 */
-		boolean counts(final boolean countCash)
-		{
-			return !coins || countCash;
-		}
+		boolean counts(boolean countCash) { return !coins || countCash; }
 
 		@Override
-		public boolean equals(final Object o)
-		{
-			if (this == o)
-			{
-				return true;
-			}
-			if (!(o instanceof Transfer))
-			{
-				return false;
-			}
-			final Transfer that = (Transfer) o;
+		public boolean equals(Object o) {
+			if (this == o) { return true; }
+			if (!(o instanceof Transfer)) { return false; }
+			Transfer that = (Transfer) o;
 			return gp == that.gp && coins == that.coins;
 		}
 
 		@Override
-		public int hashCode()
-		{
-			return 31 * Long.hashCode(gp) + (coins ? 1 : 0);
-		}
+		public int hashCode() { return 31 * Long.hashCode(gp) + (coins ? 1 : 0); }
 	}
 
 	/**
 	 * The automatic cut (1.0.9 part 5 or 1.1.1 part B) a player's reset stands over (1.2.2 verification fix): the first day those cuts
 	 * showed and why they hid the days before it - {@link #WHY_PLACEHOLDERS}, or null for 1.0.9's reason. Immutable.
 	 */
-	public static final class AutoCut
-	{
+	public static final class AutoCut {
 		private final LocalDate from;
 		@Nullable
 		private final String why;
 
-		public AutoCut(final LocalDate from, @Nullable final String why)
-		{
+		public AutoCut(LocalDate from, @Nullable String why) {
 			this.from = Objects.requireNonNull(from, "from");
 			this.why = why;
 		}
 
 		/** The first day the automatic cut showed. */
-		public LocalDate from()
-		{
-			return from;
-		}
+		public LocalDate from() { return from; }
 
 		/** Why the days before it were hidden: {@link #WHY_PLACEHOLDERS}, or null for 1.0.9's reason. */
 		@Nullable
-		public String why()
-		{
-			return why;
-		}
+		public String why() { return why; }
 
 		@Override
-		public boolean equals(final Object o)
-		{
-			if (this == o)
-			{
-				return true;
-			}
-			if (!(o instanceof AutoCut))
-			{
-				return false;
-			}
-			final AutoCut that = (AutoCut) o;
+		public boolean equals(Object o) {
+			if (this == o) { return true; }
+			if (!(o instanceof AutoCut)) { return false; }
+			AutoCut that = (AutoCut) o;
 			return from.equals(that.from) && Objects.equals(why, that.why);
 		}
 
 		@Override
-		public int hashCode()
-		{
-			return 31 * from.hashCode() + Objects.hashCode(why);
-		}
+		public int hashCode() { return 31 * from.hashCode() + Objects.hashCode(why); }
 	}
 
 	/**
@@ -729,48 +550,30 @@ public final class BankHistorySeries
 	 * whether that read found placeholders with a quantity while the series held an earlier day - a restart. Made by the
 	 * service in its fold, carried to the store with the write, applied at both sites by {@link #judged}. Immutable.
 	 */
-	public static final class PlaceholderCheck
-	{
+	public static final class PlaceholderCheck {
 		private final LocalDate day;
 		private final boolean restart;
 
-		public PlaceholderCheck(final LocalDate day, final boolean restart)
-		{
+		public PlaceholderCheck(LocalDate day, boolean restart) {
 			this.day = Objects.requireNonNull(day, "day");
 			this.restart = restart;
 		}
 
 		/** The day of the judging reading. */
-		public LocalDate day()
-		{
-			return day;
-		}
+		public LocalDate day() { return day; }
 
 		/** Whether the days before {@link #day()} are hidden because they counted placeholders. */
-		public boolean restart()
-		{
-			return restart;
-		}
+		public boolean restart() { return restart; }
 
 		@Override
-		public boolean equals(final Object o)
-		{
-			if (this == o)
-			{
-				return true;
-			}
-			if (!(o instanceof PlaceholderCheck))
-			{
-				return false;
-			}
-			final PlaceholderCheck that = (PlaceholderCheck) o;
+		public boolean equals(Object o) {
+			if (this == o) { return true; }
+			if (!(o instanceof PlaceholderCheck)) { return false; }
+			PlaceholderCheck that = (PlaceholderCheck) o;
 			return restart == that.restart && day.equals(that.day);
 		}
 
 		@Override
-		public int hashCode()
-		{
-			return 31 * day.hashCode() + (restart ? 1 : 0);
-		}
+		public int hashCode() { return 31 * day.hashCode() + (restart ? 1 : 0); }
 	}
 }

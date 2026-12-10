@@ -22,8 +22,7 @@ import net.runelite.client.ui.ColorScheme;
  * icons' grey ({@link ColorScheme#LIGHT_GRAY_COLOR}), while they are HIDDEN, the slashed eye that tells a reader why the
  * numbers are dots; white under the mouse in both. {@link #ink} is that rule.
  */
-final class EyeIcon
-{
+final class EyeIcon {
 	/** The grid's side in px: the same 12 px the settings icon is drawn at ({@link Widgets#GEAR_SIZE}). */
 	static final int SIZE = 12;
 	/** The open eye's ink at rest, while the amounts show (part I): grey 52 - quiet. */
@@ -46,20 +45,15 @@ final class EyeIcon
 		"....XXXX....",
 	};
 
-	private EyeIcon()
-	{
+	private EyeIcon() {
 	}
 
 	/**
 	 * The ink the eye is drawn in (part I): white while {@code hot} - the pointer is over it - in either state, otherwise
 	 * {@link #HIDDEN_INK} while {@code hidden} and {@link #SHOWN_INK} while the amounts show.
 	 */
-	static Color ink(final boolean hidden, final boolean hot)
-	{
-		if (hot)
-		{
-			return Color.WHITE;
-		}
+	static Color ink(boolean hidden, boolean hot) {
+		if (hot) { return Color.WHITE; }
 		return hidden ? HIDDEN_INK : SHOWN_INK;
 	}
 
@@ -67,31 +61,23 @@ final class EyeIcon
 	 * The eye as an icon: open while {@code hidden} is false, slashed while it is true, every ink pixel {@code ink} and every
 	 * other pixel fully transparent.
 	 */
-	static ImageIcon icon(final boolean hidden, final Color ink)
-	{
-		final int argb = new Color(ink.getRed(), ink.getGreen(), ink.getBlue()).getRGB();
-		final BufferedImage image = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB);
-		for (int row = 0; row < EYE.length; row++)
-		{
-			for (int x = 0; x < SIZE; x++)
-			{
-				if (EYE[row].charAt(x) == 'X')
-				{
+	static ImageIcon icon(boolean hidden, Color ink) {
+		int argb = new Color(ink.getRed(), ink.getGreen(), ink.getBlue()).getRGB();
+		BufferedImage image = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB);
+		for (int row = 0; row < EYE.length; row++) {
+			for (int x = 0; x < SIZE; x++) {
+				if (EYE[row].charAt(x) == 'X') {
 					image.setRGB(x, FIRST_ROW + row, argb);
 				}
 			}
 		}
-		if (hidden)
-		{
-			for (int i = 0; i < SIZE; i++)
-			{
+		if (hidden) {
+			for (int i = 0; i < SIZE; i++) {
 				final int y = SIZE - 1 - i;
-				if (i > 0)
-				{
+				if (i > 0) {
 					image.setRGB(i - 1, y, 0);
 				}
-				if (i < SIZE - 1)
-				{
+				if (i < SIZE - 1) {
 					image.setRGB(i + 1, y, 0);
 				}
 				image.setRGB(i, y, argb);

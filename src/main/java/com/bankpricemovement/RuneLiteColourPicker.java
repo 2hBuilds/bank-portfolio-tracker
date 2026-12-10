@@ -23,8 +23,7 @@ import net.runelite.client.ui.components.colorpicker.RuneliteColorPicker;
  * live): {@link #pickerSpot} puts its top level with the panel's top and its right edge 8 px short of the panel's left,
  * which is the game's own canvas in the client's usual layout.
  */
-final class RuneLiteColourPicker implements ColourPicker
-{
+final class RuneLiteColourPicker implements ColourPicker {
 	/** The air between the picker and the sidebar, in px. */
 	static final int GAP = 8;
 
@@ -32,29 +31,18 @@ final class RuneLiteColourPicker implements ColourPicker
 	@Nullable
 	private final ColorPickerManager manager;
 
-	RuneLiteColourPicker(@Nullable ColorPickerManager manager)
-	{
-		this.manager = manager;
-	}
+	RuneLiteColourPicker(@Nullable ColorPickerManager manager) { this.manager = manager; }
 
 	@Override
-	public void open(Component anchor, Color start, String title, Consumer<Color> live, Consumer<Color> done)
-	{
-		if (manager == null)
-		{
-			return;
-		}
-		final Window window = SwingUtilities.getWindowAncestor(anchor);
-		final RuneliteColorPicker picker = manager.create(window, start, title, true);
-		if (picker == null)
-		{
-			return;
-		}
+	public void open(Component anchor, Color start, String title, Consumer<Color> live, Consumer<Color> done) {
+		if (manager == null) { return; }
+		Window window = SwingUtilities.getWindowAncestor(anchor);
+		RuneliteColorPicker picker = manager.create(window, start, title, true);
+		if (picker == null) { return; }
 		picker.setOnColorChange(live);
 		picker.setOnClose(done);
-		final GraphicsConfiguration screen = anchor.getGraphicsConfiguration();
-		if (anchor.isShowing() && screen != null)
-		{
+		GraphicsConfiguration screen = anchor.getGraphicsConfiguration();
+		if (anchor.isShowing() && screen != null) {
 			picker.setLocation(pickerSpot(new Rectangle(anchor.getLocationOnScreen(), anchor.getSize()), picker.getSize(),
 				screen.getBounds()));
 		}
@@ -75,19 +63,12 @@ final class RuneLiteColourPicker implements ColourPicker
 	 * @param picker        the picker's size
 	 * @param screen        the screen the sidebar is on
 	 */
-	static Point pickerSpot(Rectangle panelOnScreen, Dimension picker, Rectangle screen)
-	{
-		final int top = Math.max(screen.y, Math.min(panelOnScreen.y, screen.y + screen.height - picker.height));
+	static Point pickerSpot(Rectangle panelOnScreen, Dimension picker, Rectangle screen) {
+		int top = Math.max(screen.y, Math.min(panelOnScreen.y, screen.y + screen.height - picker.height));
 		final int left = panelOnScreen.x - picker.width - GAP;
-		if (left >= screen.x)
-		{
-			return new Point(left, top);
-		}
+		if (left >= screen.x) { return new Point(left, top); }
 		final int right = panelOnScreen.x + panelOnScreen.width + GAP;
-		if (right + picker.width <= screen.x + screen.width)
-		{
-			return new Point(right, top);
-		}
+		if (right + picker.width <= screen.x + screen.width) { return new Point(right, top); }
 		return new Point(screen.x, top);
 	}
 }

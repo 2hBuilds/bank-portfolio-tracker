@@ -45,8 +45,7 @@ import org.slf4j.Logger;
  * because it is written from the bridge/EDT and read on whichever thread starts a request. Never flipped by
  * user-facing code.
  */
-final class WikiCalls
-{
+final class WikiCalls {
 	/** Error and diagnostic text is cut to this many characters before it reaches a message or the log. */
 	private static final int MAX_DETAIL_CHARS = 200;
 
@@ -79,17 +78,12 @@ final class WikiCalls
 	 * @param warnTail   what follows the session's first warning, after the url and status
 	 * @param httpDetail the text a non-2xx body adds to the failure, or null when it adds none
 	 */
-	WikiCalls(final Logger log, final OkHttpClient client, final Gson gson, final String noun, final String off,
-		final String warnTail, final Function<String, String> httpDetail)
-	{
-		if (client == null)
-		{
+	WikiCalls(Logger log, OkHttpClient client, Gson gson, String noun, String off,
+		String warnTail, Function<String, String> httpDetail) {
+		if (client == null) {
 			throw new IllegalArgumentException("client is required (inject RuneLite's OkHttpClient)");
 		}
-		if (gson == null)
-		{
-			throw new IllegalArgumentException("gson is required (inject RuneLite's Gson)");
-		}
+		if (gson == null) { throw new IllegalArgumentException("gson is required (inject RuneLite's Gson)"); }
 		this.log = log;
 		this.client = client;
 		this.noun = noun;
@@ -102,27 +96,22 @@ final class WikiCalls
 	 * Builds the request, enqueues it and adapts OkHttp's callback pair onto one future. Nothing in here blocks: the
 	 * method returns as soon as the call is queued.
 	 */
-	<T> CompletableFuture<T> request(final String url, final BodyParser<T> parser)
-	{
-		final CompletableFuture<T> future = new CompletableFuture<>();
+	<T> CompletableFuture<T> request(String url, BodyParser<T> parser) {
+		CompletableFuture<T> future = new CompletableFuture<>();
 
-		if (!enabled)
-		{
+		if (!enabled) {
 			future.completeExceptionally(new WikiPriceException(off));
 			return future;
 		}
 
-		final Request request;
-		try
-		{
+		Request request;
+		try {
 			request = new Request.Builder()
 				.url(url)
 				.header(GuidePriceClient.USER_AGENT_HEADER, GuidePriceClient.USER_AGENT)
 				.get()
 				.build();
-		}
-		catch (final RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			// IllegalArgumentException from HttpUrl for a url a client built itself: a programming error, but it must
 			// not escape onto the caller's thread (the service's executor) as an unchecked throw.
 			future.completeExceptionally(
@@ -130,49 +119,39 @@ final class WikiCalls
 			return future;
 		}
 
-		try
-		{
-			final Call call = client.newCall(request);
+		try {
+			Call call = client.newCall(request);
 			inFlight.add(call);
 			future.whenComplete((value, error) -> inFlight.remove(call));
-			call.enqueue(new Callback()
-			{
+			call.enqueue(new Callback() {
 				@Override
-				public void onFailure(final Call call, final IOException e)
-				{
+				public void onFailure(Call call, IOException e) {
 					// Everything the injected client refuses lands here: no network, DNS, TLS, and the three
 					// RuneLiteModule interceptor throws (client thread, EDT, non-LIVE environment domain block).
 					fail(future, url, new WikiPriceException(noun + " request failed: " + messageOf(e), e));
 				}
 
 				@Override
-				public void onResponse(final Call call, final Response response)
-				{
-					final T value;
-					try (Response closing = response)
-					{
-						final ResponseBody responseBody = closing.body();
-						final String body = responseBody == null ? "" : responseBody.string();
-						if (!closing.isSuccessful())
-						{
+				public void onResponse(Call call, Response response) {
+					T value;
+					try (Response closing = response) {
+						ResponseBody responseBody = closing.body();
+						String body = responseBody == null ? "" : responseBody.string();
+						if (!closing.isSuccessful()) {
 							// The status is carried on the exception because 403 is diagnosable on its own (both wiki
 							// hosts pre-emptively block default user agents) while the body for it is unhelpful.
-							final String detail = httpDetail.apply(body);
+							String detail = httpDetail.apply(body);
 							fail(future, url, new WikiPriceException(noun + " request failed with HTTP "
 								+ closing.code() + (detail == null ? "" : ": " + detail), closing.code()));
 							return;
 						}
 						value = parser.parse(body);
-					}
-					catch (final IOException e)
-					{
+					} catch (IOException e) {
 						fail(future, url, e instanceof WikiPriceException
 							? (WikiPriceException) e
 							: new WikiPriceException("could not read the " + noun + " response: " + messageOf(e), e));
 						return;
-					}
-					catch (final Throwable t)
-					{
+					} catch (Throwable t) {
 						failAndRethrow(future, url, new WikiPriceException(
 							"could not parse the " + noun + " response: " + messageOf(t), t), t);
 						return;
@@ -180,9 +159,7 @@ final class WikiCalls
 					future.complete(value);
 				}
 			});
-		}
-		catch (final Throwable t)
-		{
+		} catch (Throwable t) {
 			// Throwable for the same reason: this runs on the service's executor, and an unanswered future is a flag
 			// claimed for the session.
 			failAndRethrow(future, url,
@@ -202,15 +179,11 @@ final class WikiCalls
 	 * user's client.log, while every DISK failure in the same plugin was a warning. Why only the first: an outage
 	 * lasts hours and the tick is thirty minutes, and a repeated line is noise in someone else's log.
 	 */
-	private <T> void fail(final CompletableFuture<T> future, final String url, final WikiPriceException failure)
-	{
-		final String status = failure.hasHttpCode() ? " (HTTP " + failure.getHttpCode() + ")" : "";
-		if (reported)
-		{
+	private <T> void fail(CompletableFuture<T> future, String url, WikiPriceException failure) {
+		String status = failure.hasHttpCode() ? " (HTTP " + failure.getHttpCode() + ")" : "";
+		if (reported) {
 			log.debug("bank-portfolio-tracker: " + noun + " request to {} failed{}", url, status, failure);
-		}
-		else
-		{
+		} else {
 			reported = true;
 			log.warn("bank-portfolio-tracker: " + noun + " request to {} failed{}" + warnTail, url, status, failure);
 		}
@@ -223,14 +196,10 @@ final class WikiCalls
 	 *
 	 * @param cause what was caught; rethrown only when it is an {@link Error}
 	 */
-	private <T> void failAndRethrow(final CompletableFuture<T> future, final String url,
-		final WikiPriceException failure, final Throwable cause)
-	{
+	private <T> void failAndRethrow(CompletableFuture<T> future, String url,
+		WikiPriceException failure, Throwable cause) {
 		fail(future, url, failure);
-		if (cause instanceof Error)
-		{
-			throw (Error) cause;
-		}
+		if (cause instanceof Error) { throw (Error) cause; }
 	}
 
 	/**
@@ -240,61 +209,43 @@ final class WikiCalls
 	 * thread; a cancelled call's {@code onFailure} completes its future as an ordinary failure, which the stopped
 	 * service drops.
 	 */
-	void cancelInFlight()
-	{
-		for (final Call call : new ArrayList<>(inFlight))
-		{
+	void cancelInFlight() {
+		for (Call call : new ArrayList<>(inFlight)) {
 			inFlight.remove(call);
-			try
-			{
+			try {
 				call.cancel();
-			}
-			catch (final RuntimeException e)
-			{
+			} catch (RuntimeException e) {
 				log.debug("bank-portfolio-tracker: a " + noun + " call refused to cancel", e);
 			}
 		}
 	}
 
 	/** A future that has already failed - the shape a fetch refuses a bad argument with. */
-	static <T> CompletableFuture<T> failed(final WikiPriceException failure)
-	{
-		final CompletableFuture<T> future = new CompletableFuture<>();
+	static <T> CompletableFuture<T> failed(WikiPriceException failure) {
+		CompletableFuture<T> future = new CompletableFuture<>();
 		future.completeExceptionally(failure);
 		return future;
 	}
 
 	/** One JSON value as a {@code Long}, or null when it is absent, null, or not a number. Never throws. */
-	static Long asLong(final JsonElement value)
-	{
-		if (value == null || value.isJsonNull() || !value.isJsonPrimitive())
-		{
-			return null;
-		}
-		try
-		{
+	static Long asLong(JsonElement value) {
+		if (value == null || value.isJsonNull() || !value.isJsonPrimitive()) { return null; }
+		try {
 			return Long.valueOf(value.getAsLong());
-		}
-		catch (final RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			// A boolean primitive, or a string that is not a number: skip the entry, never fail the refresh.
 			return null;
 		}
 	}
 
 	/** {@code Throwable.getMessage()} is null for plenty of IO failures; fall back to the type name. */
-	static String messageOf(final Throwable t)
-	{
-		final String message = t.getMessage();
+	static String messageOf(Throwable t) {
+		String message = t.getMessage();
 		return truncate(message == null || message.isEmpty() ? t.getClass().getSimpleName() : message);
 	}
 
-	static String truncate(final String text)
-	{
-		if (text == null)
-		{
-			return null;
-		}
+	static String truncate(String text) {
+		if (text == null) { return null; }
 		return text.length() <= MAX_DETAIL_CHARS ? text : text.substring(0, MAX_DETAIL_CHARS) + "...";
 	}
 
@@ -303,8 +254,7 @@ final class WikiCalls
 	 * {@code Function} because the parsers throw a checked {@link WikiPriceException}.
 	 */
 	@FunctionalInterface
-	interface BodyParser<T>
-	{
+	interface BodyParser<T> {
 		T parse(String body) throws WikiPriceException;
 	}
 }

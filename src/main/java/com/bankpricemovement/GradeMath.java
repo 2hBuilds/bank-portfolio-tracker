@@ -35,8 +35,7 @@ import javax.annotation.Nullable;
  * pair - both sides reported in the last 24 hours - more than {@value #WORD_MAX_QUOTE_GAP_PCT} % of its middle apart
  * ({@link GradeWords#spread}, which says how far). Everything else is SOLID and carries no word.
  */
-final class GradeMath
-{
+final class GradeMath {
 	// ---------------------------------------------------------------- L2: the anchor and the observations
 
 	/** A price is plausible within this factor of the anchor A, either way: {@code A / 3 <= p <= 3 x A} (L2). */
@@ -121,8 +120,7 @@ final class GradeMath
 	 */
 	static final int POLL_MEMORY_MAX_PRINTS = 48;
 
-	private GradeMath()
-	{
+	private GradeMath() {
 	}
 
 	// ---------------------------------------------------------------- one item's facts, the same for every window
@@ -130,16 +128,14 @@ final class GradeMath
 	/**
 	 * One side's observations of the last 24 hours: how many there were and their median (L2). Immutable.
 	 */
-	static final class Observed
-	{
+	static final class Observed {
 		static final Observed NONE = new Observed(0, null);
 
 		final int count;
 		@Nullable
 		final Long median;
 
-		Observed(final int count, @Nullable final Long median)
-		{
+		Observed(int count, @Nullable Long median) {
 			this.count = count;
 			this.median = median;
 		}
@@ -150,8 +146,7 @@ final class GradeMath
 	 * side (the {@code /1h} bucket's averages among them), the current {@code /latest} pair and yesterday's and the day
 	 * before's buckets. Built by {@link #facts}; immutable.
 	 */
-	static final class Facts
-	{
+	static final class Facts {
 		/** The clock the facts were taken at, unix seconds: how old a print and an hour are, and how long ago the item last traded. */
 		final long nowSeconds;
 		@Nullable
@@ -171,11 +166,10 @@ final class GradeMath
 		@Nullable
 		final LocalDate d2Day;
 
-		private Facts(final long nowSeconds, @Nullable final LocalDate today, @Nullable final Long anchor,
-			final Observed buy, final Observed sell, @Nullable final TradedPriceClient.Quote quote,
-			@Nullable final TradedPriceClient.Bucket d1, @Nullable final LocalDate d1Day,
-			@Nullable final TradedPriceClient.Bucket d2, @Nullable final LocalDate d2Day)
-		{
+		private Facts(long nowSeconds, @Nullable LocalDate today, @Nullable Long anchor,
+			Observed buy, Observed sell, @Nullable TradedPriceClient.Quote quote,
+			@Nullable TradedPriceClient.Bucket d1, @Nullable LocalDate d1Day,
+			@Nullable TradedPriceClient.Bucket d2, @Nullable LocalDate d2Day) {
 			this.nowSeconds = nowSeconds;
 			this.today = today;
 			this.anchor = anchor;
@@ -210,15 +204,14 @@ final class GradeMath
 	 * @param d2         the day before yesterday's bucket for the item ({@code traded-D2.json}), or null
 	 * @param d2Day      the day {@code d2} records
 	 */
-	static Facts facts(final long nowSeconds, @Nullable final LocalDate today, @Nullable final Long guideNow,
-		@Nullable final TradedPriceClient.Quote quote, @Nullable final long[] buyPrints, @Nullable final long[] sellPrints,
-		@Nullable final TradedPriceClient.Bucket hour, final long hourStart, @Nullable final TradedPriceClient.Bucket d1,
-		@Nullable final LocalDate d1Day, @Nullable final TradedPriceClient.Bucket d2, @Nullable final LocalDate d2Day)
-	{
-		final Long anchor = anchor(guideNow, d1, d2);
+	static Facts facts(long nowSeconds, @Nullable LocalDate today, @Nullable Long guideNow,
+		@Nullable TradedPriceClient.Quote quote, @Nullable long[] buyPrints, @Nullable long[] sellPrints,
+		@Nullable TradedPriceClient.Bucket hour, long hourStart, @Nullable TradedPriceClient.Bucket d1,
+		@Nullable LocalDate d1Day, @Nullable TradedPriceClient.Bucket d2, @Nullable LocalDate d2Day) {
+		Long anchor = anchor(guideNow, d1, d2);
 		final boolean hourFresh = hourStart > 0L && nowSeconds - (hourStart + HOUR_SECONDS) <= HOUR_MAX_AGE_SECONDS;
-		final Observed buy = observe(true, nowSeconds, today, buyPrints, quote, hour, hourFresh, anchor);
-		final Observed sell = observe(false, nowSeconds, today, sellPrints, quote, hour, hourFresh, anchor);
+		Observed buy = observe(true, nowSeconds, today, buyPrints, quote, hour, hourFresh, anchor);
+		Observed sell = observe(false, nowSeconds, today, sellPrints, quote, hour, hourFresh, anchor);
 		return new Facts(nowSeconds, today, anchor, buy, sell, quote, d1, d1Day, d2, d2Day);
 	}
 
@@ -228,24 +221,19 @@ final class GradeMath
 	 * then no price is plausible.
 	 */
 	@Nullable
-	static Long anchor(@Nullable final Long guideNow, @Nullable final TradedPriceClient.Bucket d1,
-		@Nullable final TradedPriceClient.Bucket d2)
-	{
-		final long[] values = new long[3];
+	static Long anchor(@Nullable Long guideNow, @Nullable TradedPriceClient.Bucket d1,
+		@Nullable TradedPriceClient.Bucket d2) {
+		long[] values = new long[3];
 		int n = 0;
-		if (sane(guideNow))
-		{
+		if (sane(guideNow)) {
 			values[n++] = guideNow;
 		}
-		final TradedPriceClient.Bucket day = d1 != null && (d1.avgHigh() != null || d1.avgLow() != null) ? d1 : d2;
-		if (day != null)
-		{
-			if (sane(day.avgHigh()))
-			{
+		TradedPriceClient.Bucket day = d1 != null && (d1.avgHigh() != null || d1.avgLow() != null) ? d1 : d2;
+		if (day != null) {
+			if (sane(day.avgHigh())) {
 				values[n++] = day.avgHigh();
 			}
-			if (sane(day.avgLow()))
-			{
+			if (sane(day.avgLow())) {
 				values[n++] = day.avgLow();
 			}
 		}
@@ -256,12 +244,8 @@ final class GradeMath
 	 * Whether a price is plausible against the anchor (L2): {@code A / 3 <= p <= 3 x A}, in integers ({@code 3p >= A}
 	 * and {@code p <= 3A}). No anchor, no price, or a price past {@link #PRICE_CEILING}: not plausible.
 	 */
-	static boolean plausible(@Nullable final Long price, @Nullable final Long anchor)
-	{
-		if (!sane(price) || !sane(anchor))
-		{
-			return false;
-		}
+	static boolean plausible(@Nullable Long price, @Nullable Long anchor) {
+		if (!sane(price) || !sane(anchor)) { return false; }
 		return price * PLAUSIBLE_FACTOR >= anchor && price <= anchor * PLAUSIBLE_FACTOR;
 	}
 
@@ -270,72 +254,53 @@ final class GradeMath
 	 * in halves so no pair can overflow - when {@code n} is even. Null for none.
 	 */
 	@Nullable
-	static Long median(final long[] values, final int n)
-	{
-		if (values == null || n <= 0)
-		{
-			return null;
-		}
-		final long[] sorted = Arrays.copyOf(values, Math.min(n, values.length));
+	static Long median(long[] values, int n) {
+		if (values == null || n <= 0) { return null; }
+		long[] sorted = Arrays.copyOf(values, Math.min(n, values.length));
 		Arrays.sort(sorted);
 		final int middle = sorted.length / 2;
-		if (sorted.length % 2 == 1)
-		{
-			return sorted[middle];
-		}
+		if (sorted.length % 2 == 1) { return sorted[middle]; }
 		return halfUpMean(sorted[middle - 1], sorted[middle]);
 	}
 
 	/** One side's observations of the last 24 hours (L2), plausible ones only. */
-	private static Observed observe(final boolean buySide, final long nowSeconds, @Nullable final LocalDate today,
-		@Nullable final long[] prints, @Nullable final TradedPriceClient.Quote quote,
-		@Nullable final TradedPriceClient.Bucket hour, final boolean hourFresh, @Nullable final Long anchor)
-	{
-		if (today == null)
-		{
-			return Observed.NONE;
-		}
+	private static Observed observe(boolean buySide, long nowSeconds, @Nullable LocalDate today,
+		@Nullable long[] prints, @Nullable TradedPriceClient.Quote quote,
+		@Nullable TradedPriceClient.Bucket hour, boolean hourFresh, @Nullable Long anchor) {
+		if (today == null) { return Observed.NONE; }
 		final int printed = prints == null ? 0 : prints.length / 2;
-		final long[] values = new long[printed + 2];
-		final long[] times = new long[printed + 1];
+		long[] values = new long[printed + 2];
+		long[] times = new long[printed + 1];
 		int n = 0;
-		for (int i = 0; i < printed; i++)
-		{
-			final long price = prints[2 * i];
-			final long seconds = prints[2 * i + 1];
+		for (int i = 0; i < printed; i++) {
+			long price = prints[2 * i];
+			long seconds = prints[2 * i + 1];
 			if (price > 0L && seconds > 0L && nowSeconds - seconds <= LATEST_PRINT_MAX_AGE_SECONDS
-				&& !seen(values, times, n, price, seconds))
-			{
+				&& !seen(values, times, n, price, seconds)) {
 				times[n] = seconds;
 				values[n++] = price;
 			}
 		}
-		if (quote != null)
-		{
-			final Long price = buySide ? quote.buy() : quote.sell();
-			final long seconds = buySide ? quote.buySeconds() : quote.sellSeconds();
+		if (quote != null) {
+			Long price = buySide ? quote.buy() : quote.sell();
+			long seconds = buySide ? quote.buySeconds() : quote.sellSeconds();
 			if (price != null && price > 0L && seconds > 0L && nowSeconds - seconds <= LATEST_PRINT_MAX_AGE_SECONDS
-				&& !seen(values, times, n, price, seconds))
-			{
+				&& !seen(values, times, n, price, seconds)) {
 				times[n] = seconds;
 				values[n++] = price;
 			}
 		}
-		if (hourFresh && hour != null)
-		{
-			final Long average = buySide ? hour.avgHigh() : hour.avgLow();
-			final long volume = buySide ? hour.highVolume() : hour.lowVolume();
-			if (average != null && average > 0L && volume >= MIN_SIDE_VOLUME)
-			{
+		if (hourFresh && hour != null) {
+			Long average = buySide ? hour.avgHigh() : hour.avgLow();
+			long volume = buySide ? hour.highVolume() : hour.lowVolume();
+			if (average != null && average > 0L && volume >= MIN_SIDE_VOLUME) {
 				values[n++] = average;
 			}
 		}
-		final long[] kept = new long[n];
+		long[] kept = new long[n];
 		int k = 0;
-		for (int i = 0; i < n; i++)
-		{
-			if (plausible(values[i], anchor))
-			{
+		for (int i = 0; i < n; i++) {
+			if (plausible(values[i], anchor)) {
 				kept[k++] = values[i];
 			}
 		}
@@ -343,15 +308,10 @@ final class GradeMath
 	}
 
 	/** Whether {@code price} at {@code seconds} is among the first {@code n} prints already taken. */
-	private static boolean seen(final long[] values, final long[] times, final int n, final long price,
-		final long seconds)
-	{
-		for (int i = 0; i < n && i < times.length; i++)
-		{
-			if (values[i] == price && times[i] == seconds)
-			{
-				return true;
-			}
+	private static boolean seen(long[] values, long[] times, int n, long price,
+		long seconds) {
+		for (int i = 0; i < n && i < times.length; i++) {
+			if (values[i] == price && times[i] == seconds) { return true; }
 		}
 		return false;
 	}
@@ -374,59 +334,55 @@ final class GradeMath
 	 * @param dN     the window's day's bucket for the item, or null
 	 * @param dNDay  the day {@code dN} records
 	 */
-	static GradedMove figure(final Facts facts, @Nullable final MovementWindow window,
-		@Nullable final TradedPriceClient.Bucket dN, @Nullable final LocalDate dNDay)
-	{
-		final Long anchor = facts.anchor;
-		final Long lastBuy = facts.quote == null ? null : facts.quote.buy();
-		final long lastBuyAt = facts.quote == null ? 0L : facts.quote.buySeconds();
-		final Long lastSell = facts.quote == null ? null : facts.quote.sell();
-		final long lastSellAt = facts.quote == null ? 0L : facts.quote.sellSeconds();
+	static GradedMove figure(Facts facts, @Nullable MovementWindow window,
+		@Nullable TradedPriceClient.Bucket dN, @Nullable LocalDate dNDay) {
+		Long anchor = facts.anchor;
+		Long lastBuy = facts.quote == null ? null : facts.quote.buy();
+		long lastBuyAt = facts.quote == null ? 0L : facts.quote.buySeconds();
+		Long lastSell = facts.quote == null ? null : facts.quote.sell();
+		long lastSellAt = facts.quote == null ? 0L : facts.quote.sellSeconds();
 
-		final Long thenBuy = sideAverage(dN, true, anchor);
-		final Long thenSell = sideAverage(dN, false, anchor);
-		final Double buyMove = ratio(facts.buy.median, thenBuy);
-		final Double sellMove = ratio(facts.sell.median, thenSell);
-		if (buyMove != null || sellMove != null)
-		{
-			final double move = mean(buyMove, sellMove);
+		Long thenBuy = sideAverage(dN, true, anchor);
+		Long thenSell = sideAverage(dN, false, anchor);
+		Double buyMove = ratio(facts.buy.median, thenBuy);
+		Double sellMove = ratio(facts.sell.median, thenSell);
+		if (buyMove != null || sellMove != null) {
+			double move = mean(buyMove, sellMove);
 			// With exactly ONE side observed the row is priced at that side's own price against that side's own average
 			// (the user: "if all the trades were buyers paying that, that is the current price"), so its worth, its was
 			// and its change all stand on the one side. With both sides observed it is the two-sided mark moved by the
 			// mean of the moves, as before.
 			final boolean buyOnly = facts.buy.count > 0 && facts.sell.count == 0 && buyMove != null;
 			final boolean sellOnly = facts.sell.count > 0 && facts.buy.count == 0 && sellMove != null;
-			final long thenMark = buyOnly ? thenBuy : sellOnly ? thenSell : mark(thenBuy, thenSell, anchor);
-			final long deltaGp = buyOnly ? facts.buy.median - thenBuy : sellOnly ? facts.sell.median - thenSell
+			long thenMark = buyOnly ? thenBuy : sellOnly ? thenSell : mark(thenBuy, thenSell, anchor);
+			long deltaGp = buyOnly ? facts.buy.median - thenBuy : sellOnly ? facts.sell.median - thenSell
 				: deltaOf(thenMark, move);
 			final long price = thenMark + deltaGp;
 			// SOLID (the user's final decision, 2026-10-07): a figure that exists, inside the anchor's range, with none of the
 			// three facts that name a word - not the fallback, the compared day's thinner side at least ten units, the
 			// pair's gap at most a tenth of its middle. A figure reported on one side only is as solid as one reported on both.
-			final Long spreadPct = wideSpreadPercent(facts);
-			final String word = measuredWord(facts, dN, price, spreadPct);
-			final boolean solid = GradeWords.SOLID.equals(word);
+			Long spreadPct = wideSpreadPercent(facts);
+			String word = measuredWord(facts, dN, price, spreadPct);
+			boolean solid = GradeWords.SOLID.equals(word);
 			return new GradedMove(solid ? Grade.SOLID : Grade.SOFT, word, move, thenMark, deltaGp, false,
 				new GradedMove.Side(facts.buy.median, thenBuy, buyMove, facts.buy.count, lastBuy, lastBuyAt),
 				new GradedMove.Side(facts.sell.median, thenSell, sellMove, facts.sell.count, lastSell, lastSellAt),
 				facts.today, dNDay, anchor, spreadPct);
 		}
-		if (facts.buy.count == 0 && facts.sell.count == 0)
-		{
+		if (facts.buy.count == 0 && facts.sell.count == 0) {
 			final boolean oneDay = window == null || window == MovementWindow.D1;
-			final TradedPriceClient.Bucket thenBucket = oneDay ? facts.d2 : dN;
-			final LocalDate thenDay = oneDay ? facts.d2Day : dNDay;
-			final Long nowBuy = sideAverage(facts.d1, true, anchor);
-			final Long nowSell = sideAverage(facts.d1, false, anchor);
-			final Long dayBuy = sideAverage(thenBucket, true, anchor);
-			final Long daySell = sideAverage(thenBucket, false, anchor);
-			final Double dayBuyMove = ratio(nowBuy, dayBuy);
-			final Double daySellMove = ratio(nowSell, daySell);
-			if (dayBuyMove != null || daySellMove != null)
-			{
-				final double move = mean(dayBuyMove, daySellMove);
-				final long thenMark = mark(dayBuy, daySell, anchor);
-				final long deltaGp = deltaOf(thenMark, move);
+			TradedPriceClient.Bucket thenBucket = oneDay ? facts.d2 : dN;
+			LocalDate thenDay = oneDay ? facts.d2Day : dNDay;
+			Long nowBuy = sideAverage(facts.d1, true, anchor);
+			Long nowSell = sideAverage(facts.d1, false, anchor);
+			Long dayBuy = sideAverage(thenBucket, true, anchor);
+			Long daySell = sideAverage(thenBucket, false, anchor);
+			Double dayBuyMove = ratio(nowBuy, dayBuy);
+			Double daySellMove = ratio(nowSell, daySell);
+			if (dayBuyMove != null || daySellMove != null) {
+				double move = mean(dayBuyMove, daySellMove);
+				long thenMark = mark(dayBuy, daySell, anchor);
+				long deltaGp = deltaOf(thenMark, move);
 				return new GradedMove(Grade.SOFT, fallbackWord(facts), move, thenMark,
 					deltaGp, true, new GradedMove.Side(nowBuy, dayBuy, dayBuyMove, 0, lastBuy, lastBuyAt),
 					new GradedMove.Side(nowSell, daySell, daySellMove, 0, lastSell, lastSellAt), facts.d1Day, thenDay,
@@ -451,18 +407,11 @@ final class GradeMath
 	 * solid. A figure reported on one side only is judged by the same facts - the old word "1 side" is gone and
 	 * one-sidedness is no weakness.
 	 */
-	private static String measuredWord(final Facts facts, @Nullable final TradedPriceClient.Bucket dN, final long price,
-		@Nullable final Long spreadPct)
-	{
-		final long count = thinnerCount(dN);
-		if (count < WORD_MIN_DAY_COUNT)
-		{
-			return GradeWords.volume(count);
-		}
-		if (spreadPct != null)
-		{
-			return GradeWords.spread(spreadPct);
-		}
+	private static String measuredWord(Facts facts, @Nullable TradedPriceClient.Bucket dN, long price,
+		@Nullable Long spreadPct) {
+		long count = thinnerCount(dN);
+		if (count < WORD_MIN_DAY_COUNT) { return GradeWords.volume(count); }
+		if (spreadPct != null) { return GradeWords.spread(spreadPct); }
 		return plausible(price, facts.anchor) ? GradeWords.SOLID : GradeWords.SPREAD;
 	}
 
@@ -473,12 +422,10 @@ final class GradeMath
 	 * hours that were silent - and an implausible one (outside the anchor's range) is no trade the figure counts, so it is no
 	 * trade the word counts.
 	 */
-	private static String fallbackWord(final Facts facts)
-	{
-		final TradedPriceClient.Quote last = facts.quote;
+	private static String fallbackWord(Facts facts) {
+		TradedPriceClient.Quote last = facts.quote;
 		long lastTrade = 0L;
-		if (last != null)
-		{
+		if (last != null) {
 			lastTrade = Math.max(plausible(last.buy(), facts.anchor) ? last.buySeconds() : 0L,
 				plausible(last.sell(), facts.anchor) ? last.sellSeconds() : 0L);
 		}
@@ -493,23 +440,20 @@ final class GradeMath
 	 * one side only never has one). Wide: the gap over {@value #WORD_MAX_QUOTE_GAP_PCT} % of the middle, in integers.
 	 */
 	@Nullable
-	private static Long wideSpreadPercent(final Facts facts)
-	{
-		final TradedPriceClient.Quote quote = facts.quote;
+	private static Long wideSpreadPercent(Facts facts) {
+		TradedPriceClient.Quote quote = facts.quote;
 		if (quote == null || !reportedInTheLast24Hours(quote.buy(), quote.buySeconds(), facts)
-			|| !reportedInTheLast24Hours(quote.sell(), quote.sellSeconds(), facts))
-		{
+			|| !reportedInTheLast24Hours(quote.sell(), quote.sellSeconds(), facts)) {
 			return null;
 		}
-		final Long gap = quote.spread();
-		final Long mid = quote.mid();
+		Long gap = quote.spread();
+		Long mid = quote.mid();
 		return gap != null && mid != null && mid > 0L && gap * 100L > mid * WORD_MAX_QUOTE_GAP_PCT
 			? spreadPercent(quote.buy(), quote.sell()) : null;
 	}
 
 	/** Whether a print counts as its side having reported in the last 24 hours: the age and the range of an observation. */
-	private static boolean reportedInTheLast24Hours(@Nullable final Long price, final long seconds, final Facts facts)
-	{
+	private static boolean reportedInTheLast24Hours(@Nullable Long price, long seconds, Facts facts) {
 		return price != null && seconds > 0L && facts.nowSeconds - seconds <= LATEST_PRINT_MAX_AGE_SECONDS
 			&& plausible(price, facts.anchor);
 	}
@@ -519,8 +463,7 @@ final class GradeMath
 	 * missing. Not part of the solid test since 2026-10-07; the open block closes on "Both sides agree." or "The sides
 	 * disagree, so the move is uncertain." by it.
 	 */
-	static boolean sidesAgree(@Nullable final Double buyMove, @Nullable final Double sellMove)
-	{
+	static boolean sidesAgree(@Nullable Double buyMove, @Nullable Double sellMove) {
 		return buyMove != null && sellMove != null
 			&& Math.abs(buyMove - sellMove) * 100.0d <= SOLID_MAX_SIDE_GAP_POINTS + SIDE_GAP_TOLERANCE_POINTS;
 	}
@@ -534,11 +477,9 @@ final class GradeMath
 	 * @param parts  the stack's parts
 	 * @param moveOf each part id's figure for this window, or null when it has none
 	 */
-	static GradedMove combineParts(@Nullable final List<BankItem.Part> parts,
-		final Function<Integer, GradedMove> moveOf)
-	{
-		if (parts == null || parts.isEmpty())
-		{
+	static GradedMove combineParts(@Nullable List<BankItem.Part> parts,
+		Function<Integer, GradedMove> moveOf) {
+		if (parts == null || parts.isEmpty()) {
 			return new GradedMove(Grade.NONE, GradeWords.NO_TRADES, null, null, null, false, null, null, null, null, null);
 		}
 		long then = 0L;
@@ -548,30 +489,25 @@ final class GradeMath
 		boolean fallback = false;
 		LocalDate nowDay = null;
 		LocalDate thenDay = null;
-		for (final BankItem.Part part : parts)
-		{
-			final GradedMove move = part == null || part.quantity <= 0L ? null : moveOf.apply(part.id);
-			if (move == null || !move.hasFigure())
-			{
+		for (BankItem.Part part : parts) {
+			GradedMove move = part == null || part.quantity <= 0L ? null : moveOf.apply(part.id);
+			if (move == null || !move.hasFigure()) {
 				return new GradedMove(Grade.NONE, GradeWords.NO_TRADES, null, null, null, false, null, null, null, null,
 					null);
 			}
 			then = PortfolioMath.clampedAdd(then, clampedMultiply(move.thenMark(), part.quantity) / part.divisor());
 			now = PortfolioMath.clampedAdd(now, clampedMultiply(move.price(), part.quantity) / part.divisor());
-			if (move.grade() == Grade.SOFT && grade == Grade.SOLID)
-			{
+			if (move.grade() == Grade.SOFT && grade == Grade.SOLID) {
 				grade = Grade.SOFT;
 				word = move.word();
 			}
 			fallback |= move.fallback();
-			if (nowDay == null)
-			{
+			if (nowDay == null) {
 				nowDay = move.nowDay();
 				thenDay = move.thenDay();
 			}
 		}
-		if (then <= 0L)
-		{
+		if (then <= 0L) {
 			return new GradedMove(Grade.NONE, GradeWords.NO_TRADES, null, null, null, false, null, null, null, null, null);
 		}
 		return new GradedMove(grade, word, now / (double) then - 1.0d, then, now - then, fallback, null, null, nowDay,
@@ -581,12 +517,8 @@ final class GradeMath
 	// ---------------------------------------------------------------- small pure helpers
 
 	/** {@code part} as a whole percentage of {@code whole}, rounded half up - the figure the open block's spread clause names. */
-	static long percentOf(final long part, final long whole)
-	{
-		if (whole <= 0L)
-		{
-			return 0L;
-		}
+	static long percentOf(long part, long whole) {
+		if (whole <= 0L) { return 0L; }
 		return (part * 100L + whole / 2L) / whole;
 	}
 
@@ -596,12 +528,8 @@ final class GradeMath
 	 * ("The buy and sell prices are 30% apart."). Null when either print is missing or past the ceiling.
 	 */
 	@Nullable
-	static Long spreadPercent(@Nullable final Long buy, @Nullable final Long sell)
-	{
-		if (!sane(buy) || !sane(sell))
-		{
-			return null;
-		}
+	static Long spreadPercent(@Nullable Long buy, @Nullable Long sell) {
+		if (!sane(buy) || !sane(sell)) { return null; }
 		return percentOf(Math.abs(buy - sell), halfUpMean(buy, sell));
 	}
 
@@ -610,32 +538,23 @@ final class GradeMath
 	 * its average is plausible against the anchor. Null otherwise.
 	 */
 	@Nullable
-	private static Long sideAverage(@Nullable final TradedPriceClient.Bucket bucket, final boolean buySide,
-		@Nullable final Long anchor)
-	{
-		if (bucket == null)
-		{
-			return null;
-		}
-		final Long average = buySide ? bucket.avgHigh() : bucket.avgLow();
-		final long volume = buySide ? bucket.highVolume() : bucket.lowVolume();
+	private static Long sideAverage(@Nullable TradedPriceClient.Bucket bucket, boolean buySide,
+		@Nullable Long anchor) {
+		if (bucket == null) { return null; }
+		Long average = buySide ? bucket.avgHigh() : bucket.avgLow();
+		long volume = buySide ? bucket.highVolume() : bucket.lowVolume();
 		return volume >= MIN_SIDE_VOLUME && plausible(average, anchor) ? average : null;
 	}
 
 	/** {@code now / then - 1}, or null when either is missing. */
 	@Nullable
-	private static Double ratio(@Nullable final Long now, @Nullable final Long then)
-	{
+	private static Double ratio(@Nullable Long now, @Nullable Long then) {
 		return now == null || then == null || then <= 0L ? null : now / (double) then - 1.0d;
 	}
 
 	/** The mean of the present moves; one of them is always present where this is called. */
-	private static double mean(@Nullable final Double a, @Nullable final Double b)
-	{
-		if (a != null && b != null)
-		{
-			return (a + b) / 2.0d;
-		}
+	private static double mean(@Nullable Double a, @Nullable Double b) {
+		if (a != null && b != null) { return (a + b) / 2.0d; }
 		return a != null ? a : (b != null ? b : 0.0d);
 	}
 
@@ -643,20 +562,10 @@ final class GradeMath
 	 * The mark a figure moves from (L2): the two sides' "then" halved when both are present, else the one present,
 	 * else the anchor - and 1 if even that is missing, which no caller reaches (a move implies a "then").
 	 */
-	private static long mark(@Nullable final Long buy, @Nullable final Long sell, @Nullable final Long anchor)
-	{
-		if (buy != null && sell != null)
-		{
-			return halfUpMean(buy, sell);
-		}
-		if (buy != null)
-		{
-			return buy;
-		}
-		if (sell != null)
-		{
-			return sell;
-		}
+	private static long mark(@Nullable Long buy, @Nullable Long sell, @Nullable Long anchor) {
+		if (buy != null && sell != null) { return halfUpMean(buy, sell); }
+		if (buy != null) { return buy; }
+		if (sell != null) { return sell; }
 		return anchor != null && anchor > 0L ? anchor : 1L;
 	}
 
@@ -664,42 +573,30 @@ final class GradeMath
 	 * One item's gp move, {@code round(thenMark x move)} - held so the price it makes stays at least 1 gp, because a
 	 * price of 0 is "no price" everywhere in this plugin.
 	 */
-	private static long deltaOf(final long thenMark, final double move)
-	{
-		final long delta = Math.round(thenMark * move);
+	private static long deltaOf(long thenMark, double move) {
+		long delta = Math.round(thenMark * move);
 		return Math.max(delta, 1L - thenMark);
 	}
 
 	/** The thinner side's unit count on one bucket; 0 for none. */
-	private static long thinnerCount(@Nullable final TradedPriceClient.Bucket bucket)
-	{
+	private static long thinnerCount(@Nullable TradedPriceClient.Bucket bucket) {
 		return bucket == null ? 0L : Math.min(bucket.highVolume(), bucket.lowVolume());
 	}
 
 	/** The mean of two non-negative longs rounded half up, added in halves so it cannot overflow. */
-	private static long halfUpMean(final long a, final long b)
-	{
+	private static long halfUpMean(long a, long b) {
 		final long half = a / 2L + b / 2L;
 		final long remainder = (a % 2L) + (b % 2L);
 		return half + (remainder + 1L) / 2L;
 	}
 
 	/** {@code a x b} clamped at {@link Long#MAX_VALUE}; both are non-negative where this is called. */
-	private static long clampedMultiply(final long a, final long b)
-	{
-		try
-		{
+	private static long clampedMultiply(long a, long b) {
+		try {
 			return Math.multiplyExact(Math.max(0L, a), Math.max(0L, b));
-		}
-		catch (final ArithmeticException overflow)
-		{
-			return Long.MAX_VALUE;
-		}
+		} catch (ArithmeticException overflow) { return Long.MAX_VALUE; }
 	}
 
 	/** A price this class reasons about: present, positive and at most {@link #PRICE_CEILING}. */
-	private static boolean sane(@Nullable final Long gp)
-	{
-		return gp != null && gp > 0L && gp <= PRICE_CEILING;
-	}
+	private static boolean sane(@Nullable Long gp) { return gp != null && gp > 0L && gp <= PRICE_CEILING; }
 }

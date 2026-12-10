@@ -37,8 +37,7 @@ import net.runelite.client.ui.ColorScheme;
  * also commits on Enter, on focus lost and when the menu closes. Anything but a whole number from 20 to 100 turns it red and
  * saves nothing.
  */
-final class ChangeSettings
-{
+final class ChangeSettings {
 	/** The box's width, in px: its borders and padding take 14 of it, and "100" is 18 px in the small face, so 34 leaves 2 px to spare. */
 	static final int FIELD_WIDTH = 34;
 	/** The gap between the box and the "%" after it, in px. */
@@ -58,8 +57,7 @@ final class ChangeSettings
 	 * @param press   the tab's road for a choice the menu made: draws it and stores it
 	 * @param pitch   one row's height plus the gap under it, in px, at the settings given
 	 */
-	ChangeSettings(final ChangeText initial, final Consumer<ChangeText> press, final ToIntFunction<ChangeText> pitch)
-	{
+	ChangeSettings(ChangeText initial, Consumer<ChangeText> press, ToIntFunction<ChangeText> pitch) {
 		this.text = initial;
 		this.press = press;
 		this.pitch = pitch;
@@ -68,14 +66,11 @@ final class ChangeSettings
 		box = Widgets.gpField("");
 		Widgets.fixed(box, FIELD_WIDTH, box.getPreferredSize().height);
 		box.addActionListener(e -> commit());
-		box.getTextField().addFocusListener(new FocusAdapter()
-		{
+		box.getTextField().addFocusListener(new FocusAdapter() {
 			@Override
-			public void focusLost(final FocusEvent e)
-			{
+			public void focusLost(FocusEvent e) {
 				// A temporary loss is the window going away, not the reader leaving the box - the rule every box here follows.
-				if (!e.isTemporary())
-				{
+				if (!e.isTemporary()) {
 					commit();
 				}
 			}
@@ -94,20 +89,15 @@ final class ChangeSettings
 		render();
 	}
 
-	private SizeBar bar(final Function<ChangeSize, ChangeText> with)
-	{
+	private SizeBar bar(Function<ChangeSize, ChangeText> with) {
 		return new SizeBar(size -> press.accept(with.apply(size)), this::drop);
 	}
 
 	/** The settings in force: what the bars light and the box prints. */
-	ChangeText text()
-	{
-		return text;
-	}
+	ChangeText text() { return text; }
 
 	/** Adds the five rows to {@code menu}, in order: caption, bar, the opacity row, caption, bar. */
-	void addTo(final JPopupMenu menu)
-	{
+	void addTo(JPopupMenu menu) {
 		menu.add(BankPriceMovementPanel.buildMenuCaption(BankPriceMovementPanel.GP_SIZE_TEXT));
 		menu.add(barRow(gpBar));
 		menu.add(row);
@@ -116,9 +106,8 @@ final class ChangeSettings
 	}
 
 	/** A bar in the menu's row: air above and below it, and its left edge on the menu's words (the captions' inset and two more). */
-	private static JPanel barRow(final SizeBar bar)
-	{
-		final JPanel holder = new JPanel(new BorderLayout());
+	private static JPanel barRow(SizeBar bar) {
+		JPanel holder = new JPanel(new BorderLayout());
 		holder.setOpaque(false);
 		holder.setBorder(new EmptyBorder(3, BankPriceMovementPanel.ROW_GAP + 2, 4, BankPriceMovementPanel.ROW_GAP));
 		holder.add(bar, BorderLayout.CENTER);
@@ -131,24 +120,18 @@ final class ChangeSettings
 	 * off the box ({@link #drop}). A menu item is left out: it closes the menu, and closing the menu commits the box. Called once
 	 * the menu is complete.
 	 */
-	void wireDrop(final JPopupMenu menu)
-	{
-		final MouseAdapter leave = new MouseAdapter()
-		{
+	void wireDrop(JPopupMenu menu) {
+		MouseAdapter leave = new MouseAdapter() {
 			@Override
-			public void mousePressed(final MouseEvent e)
-			{
-				if (Widgets.isPress(e))
-				{
+			public void mousePressed(MouseEvent e) {
+				if (Widgets.isPress(e)) {
 					drop();
 				}
 			}
 		};
 		menu.addMouseListener(leave);
-		for (final Component part : menu.getComponents())
-		{
-			if (!(part instanceof JMenuItem))
-			{
+		for (Component part : menu.getComponents()) {
+			if (!(part instanceof JMenuItem)) {
 				part.addMouseListener(leave);
 			}
 		}
@@ -158,20 +141,15 @@ final class ChangeSettings
 	 * Where the keyboard goes when the menu opens (Z6's rule): the row, which is focusable, and never the box in it - a shown
 	 * popup window gives its first focusable thing the keyboard, and that would be the box with its caret blinking.
 	 */
-	Component focusTarget()
-	{
-		return row;
-	}
+	Component focusTarget() { return row; }
 
 	/**
 	 * Makes {@code want} the settings in force and draws the menu's controls from it. A change also owes the list's scroll place
 	 * a scale ({@link #takeScale}). True when the settings changed.
 	 */
-	boolean adopt(final ChangeText want)
-	{
-		final boolean changed = !want.equals(text);
-		if (changed)
-		{
+	boolean adopt(ChangeText want) {
+		boolean changed = !want.equals(text);
+		if (changed) {
 			scale *= (double) pitch.applyAsInt(want) / pitch.applyAsInt(text);
 		}
 		text = want;
@@ -180,8 +158,7 @@ final class ChangeSettings
 	}
 
 	/** The scroll scale owed since the last call - the rows' new pitch over the old, 1 when nothing is owed - and settles it. */
-	double takeScale()
-	{
+	double takeScale() {
 		final double owed = scale;
 		scale = 1.0d;
 		return owed;
@@ -191,13 +168,11 @@ final class ChangeSettings
 	 * Draws the three controls from {@link #text}: each bar lit on its size, the box printing the opacity in force and not red. A
 	 * box already printing that is left alone, so the caret of a box being typed in does not move.
 	 */
-	void render()
-	{
+	void render() {
 		gpBar.light(text.gp());
 		pctBar.light(text.pct());
-		final String shown = Integer.toString(text.brightness());
-		if (!shown.equals(box.getText()))
-		{
+		String shown = Integer.toString(text.brightness());
+		if (!shown.equals(box.getText())) {
 			box.setText(shown);
 		}
 		Widgets.markInvalid(box, false);
@@ -209,11 +184,9 @@ final class ChangeSettings
 	 * keyboard only QUEUES - it would run after the press that follows (a bar's cell) had redrawn the box from the stored value
 	 * and thrown the typed one away. The focus-lost commit that comes later finds the stored value there and saves nothing.
 	 */
-	void drop()
-	{
+	void drop() {
 		commit();
-		if (box.getTextField().isFocusOwner())
-		{
+		if (box.getTextField().isFocusOwner()) {
 			row.requestFocusInWindow();
 		}
 	}
@@ -223,14 +196,12 @@ final class ChangeSettings
 	 * {@link ChangeText#MIN_BRIGHTNESS} to {@link ChangeText#MAX_BRIGHTNESS}: a reading goes to {@code press}, and anything else
 	 * turns the box red and saves nothing, the setting in force staying what it was. The same value again redraws nothing.
 	 */
-	void commit()
-	{
-		final String typed = box.getText().trim();
-		final int value = typed.matches("[0-9]{1,3}") ? Integer.parseInt(typed) : -1;
-		final boolean ok = ChangeText.isBrightness(value);
+	void commit() {
+		String typed = box.getText().trim();
+		int value = typed.matches("[0-9]{1,3}") ? Integer.parseInt(typed) : -1;
+		boolean ok = ChangeText.isBrightness(value);
 		Widgets.markInvalid(box, !ok);
-		if (ok)
-		{
+		if (ok) {
 			press.accept(text.withBrightness(value));
 		}
 	}

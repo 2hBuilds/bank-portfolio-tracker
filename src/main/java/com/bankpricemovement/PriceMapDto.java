@@ -20,8 +20,7 @@ import java.util.Map;
  * away. {@code 0} stays a legal price.</li>
  * </ul>
  */
-public class PriceMapDto
-{
+public class PriceMapDto {
 	/**
 	 * The stored value that means "no price on this side" - see {@link PricePoint} on why a side goes missing.
 	 * -1 is safe as a sentinel because the wiki never returns a negative price.
@@ -91,24 +90,17 @@ public class PriceMapDto
 	 */
 	public Map<String, long[]> points;
 
-	public PriceMapDto()
-	{
+	public PriceMapDto() {
 	}
 
 	/**
 	 * Turns a nullable price side into its stored form.
 	 */
-	public static long encode(final Long side)
-	{
-		return side == null ? ABSENT : side;
-	}
+	public static long encode(Long side) { return side == null ? ABSENT : side; }
 
 	/**
 	 * Turns a stored side back into a nullable price. Anything negative reads as "absent", so a hand-edited
 	 * or truncated file cannot inject a negative price into the maths.
 	 */
-	public static Long decode(final long stored)
-	{
-		return stored < 0 ? null : stored;
-	}
+	public static Long decode(long stored) { return stored < 0 ? null : stored; }
 }

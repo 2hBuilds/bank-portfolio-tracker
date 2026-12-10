@@ -27,8 +27,7 @@ import net.runelite.client.ui.ColorScheme;
  * not, runs {@code onPress} first: the menu uses it to take the keyboard off its brightness box, which is how a click on the bar
  * ends the box's typing.
  */
-final class SizeBar extends JPanel
-{
+final class SizeBar extends JPanel {
 	/** The lit cell's ground: grey, not the brand orange - the user's pick for a menu, where orange is a hover. */
 	static final Color LIT_GROUND = new Color(80, 80, 80);
 	/** The words' size, in px, lit or not. */
@@ -41,31 +40,23 @@ final class SizeBar extends JPanel
 	@Nullable
 	private ChangeSize lit;
 
-	SizeBar(Consumer<ChangeSize> onChoose, Runnable onPress)
-	{
+	SizeBar(Consumer<ChangeSize> onChoose, Runnable onPress) {
 		super(new GridLayout(1, ChangeSize.values().length, 1, 0));
 		setOpaque(true);
 		setBackground(ColorScheme.MEDIUM_GRAY_COLOR);
 		setBorder(new LineBorder(ColorScheme.MEDIUM_GRAY_COLOR, 1));
-		for (int i = 0; i < steps.length; i++)
-		{
-			final ChangeSize step = steps[i];
-			final JLabel cell = new JLabel(step.toString());
+		for (int i = 0; i < steps.length; i++) {
+			ChangeSize step = steps[i];
+			JLabel cell = new JLabel(step.toString());
 			cell.setHorizontalAlignment(SwingConstants.CENTER);
 			cell.setBorder(new EmptyBorder(2, 0, 2, 0));
 			cell.setOpaque(true);
-			cell.addMouseListener(new MouseAdapter()
-			{
+			cell.addMouseListener(new MouseAdapter() {
 				@Override
-				public void mousePressed(MouseEvent e)
-				{
-					if (!Widgets.isPress(e))
-					{
-						return;
-					}
+				public void mousePressed(MouseEvent e) {
+					if (!Widgets.isPress(e)) { return; }
 					onPress.run();
-					if (step != lit)
-					{
+					if (step != lit) {
 						onChoose.accept(step);
 					}
 				}
@@ -82,13 +73,11 @@ final class SizeBar extends JPanel
 	 * menu with no wider row cut a lit "Largest" to its cell.
 	 */
 	@Override
-	public Dimension getPreferredSize()
-	{
-		final Dimension wanted = super.getPreferredSize();
-		final FontMetrics bold = getFontMetrics(Widgets.sansBold(TEXT_PX));
+	public Dimension getPreferredSize() {
+		Dimension wanted = super.getPreferredSize();
+		FontMetrics bold = getFontMetrics(Widgets.sansBold(TEXT_PX));
 		int widest = 0;
-		for (final ChangeSize step : steps)
-		{
+		for (ChangeSize step : steps) {
 			widest = Math.max(widest, bold.stringWidth(step.toString()));
 		}
 		wanted.width = Math.max(wanted.width, steps.length * (widest + MIN_SPARE) + steps.length + 1);
@@ -96,13 +85,11 @@ final class SizeBar extends JPanel
 	}
 
 	/** Lights the cell of {@code step} and unlights the others; null lights none. */
-	void light(@Nullable ChangeSize step)
-	{
+	void light(@Nullable ChangeSize step) {
 		lit = step;
-		for (int i = 0; i < steps.length; i++)
-		{
-			final boolean on = steps[i] == step;
-			final JLabel cell = cells[i];
+		for (int i = 0; i < steps.length; i++) {
+			boolean on = steps[i] == step;
+			JLabel cell = cells[i];
 			cell.setFont(on ? Widgets.sansBold(TEXT_PX) : Widgets.sans(TEXT_PX));
 			cell.setBackground(on ? LIT_GROUND : ColorScheme.DARKER_GRAY_COLOR);
 			cell.setForeground(on ? Color.WHITE : ColorScheme.LIGHT_GRAY_COLOR);

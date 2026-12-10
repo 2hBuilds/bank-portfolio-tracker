@@ -20,8 +20,7 @@ import javax.annotation.Nullable;
  * memory, sharing every item's prints that the poll did not change. A side keeps at most
  * {@value GradeMath#POLL_MEMORY_MAX_PRINTS} prints, the oldest dropped first.
  */
-final class PollMemory
-{
+final class PollMemory {
 	/** Nothing seen yet. */
 	static final PollMemory EMPTY = new PollMemory(0L, Collections.<Integer, long[][]>emptyMap());
 
@@ -32,8 +31,7 @@ final class PollMemory
 	/** Item id to {buy prints, sell prints}, each as {@code price, seconds} pairs, oldest first. */
 	private final Map<Integer, long[][]> prints;
 
-	private PollMemory(final long polledAtMillis, final Map<Integer, long[][]> prints)
-	{
+	private PollMemory(long polledAtMillis, Map<Integer, long[][]> prints) {
 		this.polledAtMillis = polledAtMillis;
 		this.prints = prints;
 	}
@@ -46,36 +44,25 @@ final class PollMemory
 	 * @param fetchedAtMillis when the poll was made, epoch millis - the "now" its prints' ages are counted from
 	 * @param quotes          the poll's quotes, item id to the newest buy and sell print
 	 */
-	PollMemory record(final long fetchedAtMillis, @Nullable final Map<Integer, TradedPriceClient.Quote> quotes)
-	{
-		if (fetchedAtMillis <= 0L || quotes == null || fetchedAtMillis < polledAtMillis)
-		{
-			return this;
-		}
+	PollMemory record(long fetchedAtMillis, @Nullable Map<Integer, TradedPriceClient.Quote> quotes) {
+		if (fetchedAtMillis <= 0L || quotes == null || fetchedAtMillis < polledAtMillis) { return this; }
 		final long oldest = fetchedAtMillis / 1000L - GradeMath.LATEST_PRINT_MAX_AGE_SECONDS;
-		final Map<Integer, long[][]> next = new HashMap<>(Math.max(16, prints.size() + quotes.size() / 4));
-		for (final Map.Entry<Integer, long[][]> held : prints.entrySet())
-		{
-			final long[] buys = since(held.getValue()[0], oldest);
-			final long[] sells = since(held.getValue()[1], oldest);
-			if (buys.length > 0 || sells.length > 0)
-			{
+		Map<Integer, long[][]> next = new HashMap<>(Math.max(16, prints.size() + quotes.size() / 4));
+		for (Map.Entry<Integer, long[][]> held : prints.entrySet()) {
+			long[] buys = since(held.getValue()[0], oldest);
+			long[] sells = since(held.getValue()[1], oldest);
+			if (buys.length > 0 || sells.length > 0) {
 				next.put(held.getKey(), buys == held.getValue()[0] && sells == held.getValue()[1] ? held.getValue()
 					: new long[][]{buys, sells});
 			}
 		}
-		for (final Map.Entry<Integer, TradedPriceClient.Quote> entry : quotes.entrySet())
-		{
-			final TradedPriceClient.Quote quote = entry.getValue();
-			if (entry.getKey() == null || quote == null)
-			{
-				continue;
-			}
-			final long[][] was = next.get(entry.getKey());
-			final long[] buys = with(was == null ? NONE : was[0], quote.buy(), quote.buySeconds(), oldest);
-			final long[] sells = with(was == null ? NONE : was[1], quote.sell(), quote.sellSeconds(), oldest);
-			if (was == null ? buys.length > 0 || sells.length > 0 : buys != was[0] || sells != was[1])
-			{
+		for (Map.Entry<Integer, TradedPriceClient.Quote> entry : quotes.entrySet()) {
+			TradedPriceClient.Quote quote = entry.getValue();
+			if (entry.getKey() == null || quote == null) { continue; }
+			long[][] was = next.get(entry.getKey());
+			long[] buys = with(was == null ? NONE : was[0], quote.buy(), quote.buySeconds(), oldest);
+			long[] sells = with(was == null ? NONE : was[1], quote.sell(), quote.sellSeconds(), oldest);
+			if (was == null ? buys.length > 0 || sells.length > 0 : buys != was[0] || sells != was[1]) {
 				next.put(entry.getKey(), new long[][]{buys, sells});
 			}
 		}
@@ -88,33 +75,24 @@ final class PollMemory
 	 *
 	 * @param buySide true for the instant-buy prints, false for the instant-sell ones
 	 */
-	long[] prints(final int id, final boolean buySide)
-	{
-		final long[][] both = prints.get(id);
+	long[] prints(int id, boolean buySide) {
+		long[][] both = prints.get(id);
 		return both == null ? NONE : both[buySide ? 0 : 1];
 	}
 
 	/** {@code side} without the prints traded before {@code oldest} (unix seconds); {@code side} itself when none is. */
-	private static long[] since(final long[] side, final long oldest)
-	{
+	private static long[] since(long[] side, long oldest) {
 		int kept = 0;
-		for (int i = 0; i + 1 < side.length; i += 2)
-		{
-			if (side[i + 1] >= oldest)
-			{
+		for (int i = 0; i + 1 < side.length; i += 2) {
+			if (side[i + 1] >= oldest) {
 				kept++;
 			}
 		}
-		if (kept * 2 == side.length)
-		{
-			return side;
-		}
-		final long[] trimmed = new long[2 * kept];
+		if (kept * 2 == side.length) { return side; }
+		long[] trimmed = new long[2 * kept];
 		int at = 0;
-		for (int i = 0; i + 1 < side.length; i += 2)
-		{
-			if (side[i + 1] >= oldest)
-			{
+		for (int i = 0; i + 1 < side.length; i += 2) {
+			if (side[i + 1] >= oldest) {
 				trimmed[at++] = side[i];
 				trimmed[at++] = side[i + 1];
 			}
@@ -126,21 +104,13 @@ final class PollMemory
 	 * {@code side} with one more print, or {@code side} itself when the print is absent, older than {@code oldest}, or
 	 * already held.
 	 */
-	private static long[] with(final long[] side, @Nullable final Long price, final long seconds, final long oldest)
-	{
-		if (price == null || price <= 0L || seconds <= 0L || seconds < oldest)
-		{
-			return side;
+	private static long[] with(long[] side, @Nullable Long price, long seconds, long oldest) {
+		if (price == null || price <= 0L || seconds <= 0L || seconds < oldest) { return side; }
+		for (int i = 0; i + 1 < side.length; i += 2) {
+			if (side[i] == price && side[i + 1] == seconds) { return side; }
 		}
-		for (int i = 0; i + 1 < side.length; i += 2)
-		{
-			if (side[i] == price && side[i + 1] == seconds)
-			{
-				return side;
-			}
-		}
-		final int keep = Math.min(side.length / 2, GradeMath.POLL_MEMORY_MAX_PRINTS - 1);
-		final long[] grown = new long[2 * keep + 2];
+		int keep = Math.min(side.length / 2, GradeMath.POLL_MEMORY_MAX_PRINTS - 1);
+		long[] grown = new long[2 * keep + 2];
 		System.arraycopy(side, side.length - 2 * keep, grown, 0, 2 * keep);
 		grown[2 * keep] = price;
 		grown[2 * keep + 1] = seconds;
@@ -148,11 +118,9 @@ final class PollMemory
 	}
 
 	/** For a debug line: how many prints the memory holds in all. */
-	int size()
-	{
+	int size() {
 		int n = 0;
-		for (final long[][] both : prints.values())
-		{
+		for (long[][] both : prints.values()) {
 			n += both[0].length / 2 + both[1].length / 2;
 		}
 		return n;

@@ -26,18 +26,15 @@ import javax.annotation.Nullable;
  * CHANGE - {@link #overDays}, {@link #sinceDay}, {@link #vsPrevious} - is taken between those drawn totals, so it stops
  * counting the transfer; every TOTAL ({@link Day#valueGp()}) stays the real one. Today is never shifted.
  */
-public final class BankHistoryMath
-{
-	private BankHistoryMath()
-	{
+public final class BankHistoryMath {
+	private BankHistoryMath() {
 	}
 
 	/**
 	 * The LOCAL calendar date of an epoch-millisecond stamp (contract section 3): what a reading is filed under.
 	 * Production passes {@link ZoneId#systemDefault()}; a test passes the zone it needs.
 	 */
-	public static LocalDate dayOf(final long epochMillis, final ZoneId zone)
-	{
+	public static LocalDate dayOf(long epochMillis, ZoneId zone) {
 		return Instant.ofEpochMilli(epochMillis).atZone(Objects.requireNonNull(zone, "zone")).toLocalDate();
 	}
 
@@ -46,8 +43,7 @@ public final class BankHistoryMath
 	 * actually USED, which is older than the window's day whenever that day had no reading - {@link #spanDays()}
 	 * is what says so.
 	 */
-	public static final class Change
-	{
+	public static final class Change {
 		private final LocalDate fromDay;
 		private final LocalDate toDay;
 		private final long fromGp;
@@ -62,8 +58,7 @@ public final class BankHistoryMath
 		 * {@link PortfolioMath} uses for a window, and no flipped sign over a base a transfer took below zero, 1.2.2);
 		 * spanDays = the calendar days from fromDay to toDay.
 		 */
-		Change(final LocalDate fromDay, final LocalDate toDay, final long fromGp, final long toGp)
-		{
+		Change(LocalDate fromDay, LocalDate toDay, long fromGp, long toGp) {
 			this(fromDay, toDay, fromGp, toGp, fromGp);
 		}
 
@@ -72,8 +67,7 @@ public final class BankHistoryMath
 		 *               totals and so takes its percentage on the real total before it (1.2.2) - the gp change is still the
 		 *               drawn one, so a transfer is still not counted
 		 */
-		Change(final LocalDate fromDay, final LocalDate toDay, final long fromGp, final long toGp, final long baseGp)
-		{
+		Change(LocalDate fromDay, LocalDate toDay, long fromGp, long toGp, long baseGp) {
 			this.fromDay = Objects.requireNonNull(fromDay, "fromDay");
 			this.toDay = Objects.requireNonNull(toDay, "toDay");
 			this.fromGp = fromGp;
@@ -84,68 +78,42 @@ public final class BankHistoryMath
 		}
 
 		/** The day of the reading compared FROM - the one actually used. */
-		public LocalDate fromDay()
-		{
-			return fromDay;
-		}
+		public LocalDate fromDay() { return fromDay; }
 
 		/** The day compared TO. */
-		public LocalDate toDay()
-		{
-			return toDay;
-		}
+		public LocalDate toDay() { return toDay; }
 
 		/** The total at the day compared TO less the total at the day compared FROM. */
-		public long deltaGp()
-		{
-			return deltaGp;
-		}
+		public long deltaGp() { return deltaGp; }
 
 		/**
 		 * The move as a percentage of the total compared FROM, unrounded (a reader truncates it toward zero when printing,
 		 * as every percentage in the plugin is); null when {@code fromGp} is 0 or less.
 		 */
 		@Nullable
-		public Double pct()
-		{
-			return pct;
-		}
+		public Double pct() { return pct; }
 
 		/** Calendar days from {@link #fromDay()} to {@link #toDay()}. */
-		public int spanDays()
-		{
-			return spanDays;
-		}
+		public int spanDays() { return spanDays; }
 
 		@Override
-		public boolean equals(final Object o)
-		{
-			if (this == o)
-			{
-				return true;
-			}
-			if (!(o instanceof Change))
-			{
-				return false;
-			}
-			final Change other = (Change) o;
+		public boolean equals(Object o) {
+			if (this == o) { return true; }
+			if (!(o instanceof Change)) { return false; }
+			Change other = (Change) o;
 			return fromDay.equals(other.fromDay) && toDay.equals(other.toDay) && fromGp == other.fromGp
 				&& toGp == other.toGp;
 		}
 
 		@Override
-		public int hashCode()
-		{
-			return Objects.hash(fromDay, toDay, fromGp, toGp);
-		}
+		public int hashCode() { return Objects.hash(fromDay, toDay, fromGp, toGp); }
 	}
 
 	/**
 	 * One calendar day as drawn. A day with no reading is CARRIED: its value is the last reading before it, carried
 	 * forward. Two days are equal when they are the same day, value, drawn value and reading.
 	 */
-	public static final class Day
-	{
+	public static final class Day {
 		private final LocalDate day;
 		private final long valueGp;
 		private final long drawnGp;
@@ -153,8 +121,7 @@ public final class BankHistoryMath
 		@Nullable
 		private final BankHistoryPoint reading;
 
-		Day(final LocalDate day, final long valueGp, final long drawnGp, @Nullable final BankHistoryPoint reading)
-		{
+		Day(LocalDate day, long valueGp, long drawnGp, @Nullable BankHistoryPoint reading) {
 			this.day = Objects.requireNonNull(day, "day");
 			this.valueGp = valueGp;
 			this.drawnGp = drawnGp;
@@ -162,53 +129,31 @@ public final class BankHistoryMath
 			this.reading = reading;
 		}
 
-		public LocalDate day()
-		{
-			return day;
-		}
+		public LocalDate day() { return day; }
 
 		/** The day's REAL total under the switches it was computed with - carried forward on a carried day. */
-		public long valueGp()
-		{
-			return valueGp;
-		}
+		public long valueGp() { return valueGp; }
 
 		/**
 		 * The total the chart draws and every change is measured from (1.2.2): {@link #valueGp()} plus the gold the counted
 		 * transfers dated after this day moved - the same figure when there are none.
 		 */
-		public long drawnGp()
-		{
-			return drawnGp;
-		}
+		public long drawnGp() { return drawnGp; }
 
 		/** True when the day has no reading of its own. */
-		public boolean carried()
-		{
-			return carried;
-		}
+		public boolean carried() { return carried; }
 
 		@Override
-		public boolean equals(final Object o)
-		{
-			if (this == o)
-			{
-				return true;
-			}
-			if (!(o instanceof Day))
-			{
-				return false;
-			}
-			final Day other = (Day) o;
+		public boolean equals(Object o) {
+			if (this == o) { return true; }
+			if (!(o instanceof Day)) { return false; }
+			Day other = (Day) o;
 			return day.equals(other.day) && valueGp == other.valueGp && drawnGp == other.drawnGp
 				&& Objects.equals(reading, other.reading);
 		}
 
 		@Override
-		public int hashCode()
-		{
-			return Objects.hash(day, valueGp, drawnGp, reading);
-		}
+		public int hashCode() { return Objects.hash(day, valueGp, drawnGp, reading); }
 	}
 
 	/**
@@ -218,17 +163,13 @@ public final class BankHistoryMath
 	 * is missing, or when from is the same reading as to - never a change of 0 that was not measured.
 	 */
 	@Nullable
-	public static Change overDays(@Nullable final BankHistorySeries series, final LocalDate today, final int days,
-		@Nullable final ViewOptions options)
-	{
+	public static Change overDays(@Nullable BankHistorySeries series, LocalDate today, int days,
+		@Nullable ViewOptions options) {
 		Objects.requireNonNull(today, "today");
-		final BankHistorySeries s = cut(series, today);
-		final BankHistoryPoint to = s.atOrBefore(today);
-		final BankHistoryPoint from = days <= 0 ? s.first() : s.atOrBefore(today.minusDays(days));
-		if (to == null || from == null || from.day().equals(to.day()))
-		{
-			return null;
-		}
+		BankHistorySeries s = cut(series, today);
+		BankHistoryPoint to = s.atOrBefore(today);
+		BankHistoryPoint from = days <= 0 ? s.first() : s.atOrBefore(today.minusDays(days));
+		if (to == null || from == null || from.day().equals(to.day())) { return null; }
 		return new Change(from.day(), to.day(), drawnGp(s, from, options), drawnGp(s, to, options));
 	}
 
@@ -239,16 +180,12 @@ public final class BankHistoryMath
 	 * then greyed. {@code days <= 0} compares against the first reading, as {@link #overDays} does.
 	 */
 	@Nullable
-	public static Change sinceDay(@Nullable final BankHistorySeries series, final LocalDate today, final int days,
-		@Nullable final ViewOptions options, final long nowGp)
-	{
+	public static Change sinceDay(@Nullable BankHistorySeries series, LocalDate today, int days,
+		@Nullable ViewOptions options, long nowGp) {
 		Objects.requireNonNull(today, "today");
-		final BankHistorySeries s = cut(series, today);
-		final BankHistoryPoint from = days <= 0 ? s.first() : s.atOrBefore(today.minusDays(days));
-		if (from == null)
-		{
-			return null;
-		}
+		BankHistorySeries s = cut(series, today);
+		BankHistoryPoint from = days <= 0 ? s.first() : s.atOrBefore(today.minusDays(days));
+		if (from == null) { return null; }
 		return new Change(from.day(), today, drawnGp(s, from, options), nowGp);
 	}
 
@@ -263,23 +200,16 @@ public final class BankHistoryMath
 	 * arrived (+200% beside a +0.9% change line), and a sent one by the large total from before it left.
 	 */
 	@Nullable
-	public static Change vsPrevious(@Nullable final BankHistorySeries series, @Nullable final LocalDate day,
-		@Nullable final ViewOptions options)
-	{
-		if (series == null || day == null)
-		{
-			return null;
-		}
-		final BankHistoryPoint to = series.on(day);
-		final BankHistoryPoint from = to == null ? null : series.atOrBefore(day.minusDays(1));
-		if (from == null)
-		{
-			return null;
-		}
-		final ViewOptions o = options == null ? ViewOptions.DEFAULT : options;
-		final BankHistorySeries.Transfer note = series.transfers().get(day);
-		final long before = from.valueFor(o);
-		final long base = note != null && note.counts(o.countCash()) ? Math.max(before, before + note.gp()) : before;
+	public static Change vsPrevious(@Nullable BankHistorySeries series, @Nullable LocalDate day,
+		@Nullable ViewOptions options) {
+		if (series == null || day == null) { return null; }
+		BankHistoryPoint to = series.on(day);
+		BankHistoryPoint from = to == null ? null : series.atOrBefore(day.minusDays(1));
+		if (from == null) { return null; }
+		ViewOptions o = options == null ? ViewOptions.DEFAULT : options;
+		BankHistorySeries.Transfer note = series.transfers().get(day);
+		long before = from.valueFor(o);
+		long base = note != null && note.counts(o.countCash()) ? Math.max(before, before + note.gp()) : before;
 		return new Change(from.day(), to.day(), drawnGp(series, from, options), drawnGp(series, to, options), base);
 	}
 
@@ -292,39 +222,30 @@ public final class BankHistoryMath
 	 * @param from the first day wanted, or null for the first reading's day (the "all" range)
 	 * @param to   the last day wanted - today, for the chart and the list
 	 */
-	public static List<Day> days(@Nullable final BankHistorySeries series, @Nullable final LocalDate from,
-		final LocalDate to, @Nullable final ViewOptions options)
-	{
+	public static List<Day> days(@Nullable BankHistorySeries series, @Nullable LocalDate from,
+		LocalDate to, @Nullable ViewOptions options) {
 		Objects.requireNonNull(to, "to");
-		final BankHistorySeries s = cut(series, to);
-		final BankHistoryPoint first = s.first();
-		if (first == null)
-		{
-			return Collections.emptyList();
-		}
-		final LocalDate start = from == null || from.isBefore(first.day()) ? first.day() : from;
-		if (start.isAfter(to))
-		{
-			return Collections.emptyList();
-		}
+		BankHistorySeries s = cut(series, to);
+		BankHistoryPoint first = s.first();
+		if (first == null) { return Collections.emptyList(); }
+		LocalDate start = from == null || from.isBefore(first.day()) ? first.day() : from;
+		if (start.isAfter(to)) { return Collections.emptyList(); }
 
-		final List<BankHistoryPoint> points = s.points();
-		final boolean countCash = (options == null ? ViewOptions.DEFAULT : options).countCash();
-		final List<Day> out = new ArrayList<>((int) Math.min(Integer.MAX_VALUE - 8,
+		List<BankHistoryPoint> points = s.points();
+		boolean countCash = (options == null ? ViewOptions.DEFAULT : options).countCash();
+		List<Day> out = new ArrayList<>((int) Math.min(Integer.MAX_VALUE - 8,
 			ChronoUnit.DAYS.between(start, to) + 1));
 		// The last reading on or before `start` seeds the carry; `next` walks the readings after it in step with the
 		// days, so the whole range is one pass however long it is.
 		BankHistoryPoint carry = s.atOrBefore(start);
 		int next = carry == null ? 0 : points.indexOf(carry) + 1;
 		long carriedValue = carry == null ? 0L : carry.valueFor(options);
-		for (LocalDate d = start; !d.isAfter(to); d = d.plusDays(1))
-		{
-			while (next < points.size() && !points.get(next).day().isAfter(d))
-			{
+		for (LocalDate d = start; !d.isAfter(to); d = d.plusDays(1)) {
+			while (next < points.size() && !points.get(next).day().isAfter(d)) {
 				carry = points.get(next++);
 				carriedValue = carry.valueFor(options);
 			}
-			final BankHistoryPoint reading = carry != null && carry.day().equals(d) ? carry : null;
+			BankHistoryPoint reading = carry != null && carry.day().equals(d) ? carry : null;
 			out.add(new Day(d, carriedValue, carriedValue + s.shiftAfter(d, countCash), reading));
 		}
 		return Collections.unmodifiableList(out);
@@ -338,32 +259,19 @@ public final class BankHistoryMath
 	 *
 	 * @throws IllegalArgumentException if {@code maxPoints} is below 1
 	 */
-	public static List<Day> thin(@Nullable final List<Day> days, final int maxPoints)
-	{
-		if (maxPoints < 1)
-		{
-			throw new IllegalArgumentException("maxPoints must be at least 1, not " + maxPoints);
-		}
-		if (days == null || days.isEmpty())
-		{
-			return Collections.emptyList();
-		}
-		final int n = days.size();
-		if (n <= maxPoints)
-		{
-			return days;
-		}
+	public static List<Day> thin(@Nullable List<Day> days, int maxPoints) {
+		if (maxPoints < 1) { throw new IllegalArgumentException("maxPoints must be at least 1, not " + maxPoints); }
+		if (days == null || days.isEmpty()) { return Collections.emptyList(); }
+		int n = days.size();
+		if (n <= maxPoints) { return days; }
 		final int bucket = (n + maxPoints - 1) / maxPoints;
-		final List<Day> out = new ArrayList<>(maxPoints);
+		List<Day> out = new ArrayList<>(maxPoints);
 		// Walk back from the last day, one bucket at a time, then reverse: the alignment is to the end.
-		for (int end = n - 1; end >= 0; end -= bucket)
-		{
-			final int start = Math.max(0, end - bucket + 1);
+		for (int end = n - 1; end >= 0; end -= bucket) {
+			int start = Math.max(0, end - bucket + 1);
 			Day pick = days.get(end);
-			for (int i = end; i >= start; i--)
-			{
-				if (!days.get(i).carried())
-				{
+			for (int i = end; i >= start; i--) {
+				if (!days.get(i).carried()) {
 					pick = days.get(i);
 					break;
 				}
@@ -379,9 +287,8 @@ public final class BankHistoryMath
 	 * when a greyed chip stops being grey (amendment 9.6). Null for an empty series.
 	 */
 	@Nullable
-	public static LocalDate fillsOn(@Nullable final BankHistorySeries series, final int days)
-	{
-		final BankHistoryPoint first = series == null ? null : series.first();
+	public static LocalDate fillsOn(@Nullable BankHistorySeries series, int days) {
+		BankHistoryPoint first = series == null ? null : series.first();
 		return first == null ? null : first.day().plusDays(Math.max(0, days));
 	}
 
@@ -390,9 +297,8 @@ public final class BankHistoryMath
 	 * counted transfers dated after its day moved ({@link BankHistorySeries#shiftAfter}) - the ONE rule behind every change
 	 * here and every point of the chart. With no notes it IS the real total.
 	 */
-	static long drawnGp(final BankHistorySeries series, final BankHistoryPoint reading, @Nullable final ViewOptions options)
-	{
-		final ViewOptions o = options == null ? ViewOptions.DEFAULT : options;
+	static long drawnGp(BankHistorySeries series, BankHistoryPoint reading, @Nullable ViewOptions options) {
+		ViewOptions o = options == null ? ViewOptions.DEFAULT : options;
 		return reading.valueFor(o) + series.shiftAfter(reading.day(), o.countCash());
 	}
 
@@ -402,18 +308,10 @@ public final class BankHistoryMath
 	 * the real totals with the step into each marked day dotted; every figure stays corrected either way. Ask it with the
 	 * series the reader can SEE (after "Reset history" or "Restore history"), so a hidden day never decides.
 	 */
-	public static boolean drawsBelowZero(@Nullable final BankHistorySeries series, @Nullable final ViewOptions options)
-	{
-		if (series == null || series.transfers().isEmpty())
-		{
-			return false;
-		}
-		for (final BankHistoryPoint reading : series.points())
-		{
-			if (drawnGp(series, reading, options) < 0L)
-			{
-				return true;
-			}
+	public static boolean drawsBelowZero(@Nullable BankHistorySeries series, @Nullable ViewOptions options) {
+		if (series == null || series.transfers().isEmpty()) { return false; }
+		for (BankHistoryPoint reading : series.points()) {
+			if (drawnGp(series, reading, options) < 0L) { return true; }
 		}
 		return false;
 	}
@@ -428,30 +326,19 @@ public final class BankHistoryMath
 	 * before it, or a change of 0.
 	 */
 	@Nullable
-	public static BankHistorySeries.Transfer prefill(@Nullable final BankHistorySeries series, @Nullable final LocalDate day,
-		@Nullable final ViewOptions options)
-	{
-		if (series == null || day == null)
-		{
-			return null;
-		}
-		final ViewOptions o = options == null ? ViewOptions.DEFAULT : options;
-		final BankHistorySeries.Transfer own = series.transfers().get(day);
-		if (own != null && own.counts(o.countCash()))
-		{
-			return own;
-		}
-		final BankHistoryPoint to = series.on(day);
-		final BankHistoryPoint from = to == null ? null : series.atOrBefore(day.minusDays(1));
-		if (from == null)
-		{
-			return null;
-		}
-		final ViewOptions bare = o.withCountCash(false);
-		final long whole = to.valueFor(o) - from.valueFor(o);
-		final long coins = whole - (to.valueFor(bare) - from.valueFor(bare));
-		if (coins != 0L && Long.signum(coins) == Long.signum(whole) && Math.abs(coins) * 5L >= Math.abs(whole) * 4L)
-		{
+	public static BankHistorySeries.Transfer prefill(@Nullable BankHistorySeries series, @Nullable LocalDate day,
+		@Nullable ViewOptions options) {
+		if (series == null || day == null) { return null; }
+		ViewOptions o = options == null ? ViewOptions.DEFAULT : options;
+		BankHistorySeries.Transfer own = series.transfers().get(day);
+		if (own != null && own.counts(o.countCash())) { return own; }
+		BankHistoryPoint to = series.on(day);
+		BankHistoryPoint from = to == null ? null : series.atOrBefore(day.minusDays(1));
+		if (from == null) { return null; }
+		ViewOptions bare = o.withCountCash(false);
+		long whole = to.valueFor(o) - from.valueFor(o);
+		long coins = whole - (to.valueFor(bare) - from.valueFor(bare));
+		if (coins != 0L && Long.signum(coins) == Long.signum(whole) && Math.abs(coins) * 5L >= Math.abs(whole) * 4L) {
 			return new BankHistorySeries.Transfer(coins, true);
 		}
 		return whole == 0L ? null : new BankHistorySeries.Transfer(whole, false);
@@ -461,14 +348,10 @@ public final class BankHistoryMath
 	 * Which way a transfer went (1.2.3), from its sign: minus left this account (sent), plus arrived (got). The one rule behind the
 	 * one-click item, the undo item and the row's tag.
 	 */
-	public static boolean sent(final long gp)
-	{
-		return gp < 0L;
-	}
+	public static boolean sent(long gp) { return gp < 0L; }
 
 	/** The series cut to today; a null series reads as {@link BankHistorySeries#EMPTY}. */
-	private static BankHistorySeries cut(@Nullable final BankHistorySeries series, final LocalDate today)
-	{
+	private static BankHistorySeries cut(@Nullable BankHistorySeries series, LocalDate today) {
 		return series == null ? BankHistorySeries.EMPTY : series.upTo(today);
 	}
 }

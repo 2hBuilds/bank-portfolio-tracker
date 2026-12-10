@@ -18,8 +18,7 @@ import net.runelite.client.ui.ColorScheme;
  * ({@code runelite-client/src/main/java/net/runelite/client/ui/NavigationButton.java:47}), which is what this
  * returns; a fresh image per call, so a plugin restart never shares a bitmap with a button already removed.
  */
-public final class NavIcon
-{
+public final class NavIcon {
 	/** The sidebar icon size; MaterialTab and every bundled panel button use 16 px. */
 	public static final int SIZE = 16;
 
@@ -28,29 +27,23 @@ public final class NavIcon
 	private static final int[] BAR_HEIGHT = {2, 4, 6, 9};
 	private static final int BAR_WIDTH = 3;
 
-	private NavIcon()
-	{
+	private NavIcon() {
 	}
 
 	/** A new 16 x 16 ARGB image of the icon. */
-	public static BufferedImage create()
-	{
-		final BufferedImage img = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB);
-		final Graphics2D g = img.createGraphics();
-		try
-		{
+	public static BufferedImage create() {
+		BufferedImage img = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = img.createGraphics();
+		try {
 			// Four bars, each taller than the last, standing on the bottom edge.
 			g.setColor(ColorScheme.BRAND_ORANGE);
-			for (int i = 0; i < BAR_X.length; i++)
-			{
+			for (int i = 0; i < BAR_X.length; i++) {
 				g.fillRect(BAR_X[i], SIZE - BAR_HEIGHT[i], BAR_WIDTH, BAR_HEIGHT[i]);
 			}
 
 			// The coin: the family mark, drawn by CoinGlyph (antialiased discs, then the letters crisp on top).
 			CoinGlyph.paint(g);
-		}
-		finally
-		{
+		} finally {
 			g.dispose();
 		}
 		return img;

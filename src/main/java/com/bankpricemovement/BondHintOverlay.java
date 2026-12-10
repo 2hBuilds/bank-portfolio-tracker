@@ -20,8 +20,7 @@ import net.runelite.client.ui.overlay.OverlayPosition;
  * of the "Old School Bonds" screen - the screen the bond pouch opens - because the pouch is read from "Your Bonds" alone.
  * Drawn after that interface only, so it costs nothing while the screen is shut; it draws on the screen and changes no click.
  */
-final class BondHintOverlay extends Overlay
-{
+final class BondHintOverlay extends Overlay {
 	/** One breath of the outline, full strength to faintest and back. */
 	static final long PULSE_MILLIS = 2400L;
 	/** The outline's alpha at its faintest: still there, so the buttons are never unmarked. */
@@ -37,8 +36,7 @@ final class BondHintOverlay extends Overlay
 	 * @param wanted whether the hint is on (CLIENT THREAD)
 	 * @param clock  a monotonic clock in milliseconds
 	 */
-	BondHintOverlay(final Client client, final BooleanSupplier wanted, final LongSupplier clock)
-	{
+	BondHintOverlay(Client client, BooleanSupplier wanted, LongSupplier clock) {
 		this.client = client;
 		this.wanted = wanted;
 		this.clock = clock;
@@ -48,21 +46,18 @@ final class BondHintOverlay extends Overlay
 	}
 
 	@Override
-	public Dimension render(final Graphics2D graphics)
-	{
-		if (!wanted.getAsBoolean())
-		{
+	public Dimension render(Graphics2D graphics) {
+		if (!wanted.getAsBoolean()) {
 			since = -1L;
 			return null;
 		}
-		final long now = clock.getAsLong();
-		if (since < 0L)
-		{
+		long now = clock.getAsLong();
+		if (since < 0L) {
 			since = now;
 		}
 		// A cosine from the moment it came on: full strength first (the user: "so that the user sees the outlines immediately").
-		final double wave = (1.0d + Math.cos(2.0d * Math.PI * (now - since) / PULSE_MILLIS)) / 2.0d;
-		final Color gold = Widgets.CHART_COLOUR_DEFAULT;
+		double wave = (1.0d + Math.cos(2.0d * Math.PI * (now - since) / PULSE_MILLIS)) / 2.0d;
+		Color gold = Widgets.CHART_COLOUR_DEFAULT;
 		graphics.setColor(new Color(gold.getRed(), gold.getGreen(), gold.getBlue(),
 			FAINTEST + (int) Math.round((255 - FAINTEST) * wave)));
 		graphics.setStroke(new BasicStroke(2f));
@@ -71,11 +66,9 @@ final class BondHintOverlay extends Overlay
 		return null;
 	}
 
-	private static void outline(final Graphics2D graphics, @Nullable final Widget button)
-	{
-		final Rectangle bounds = button == null || button.isHidden() ? null : button.getBounds();
-		if (bounds != null && bounds.width > 0 && bounds.height > 0)
-		{
+	private static void outline(Graphics2D graphics, @Nullable Widget button) {
+		Rectangle bounds = button == null || button.isHidden() ? null : button.getBounds();
+		if (bounds != null && bounds.width > 0 && bounds.height > 0) {
 			graphics.drawRect(bounds.x - 1, bounds.y - 1, bounds.width + 1, bounds.height + 1);
 		}
 	}

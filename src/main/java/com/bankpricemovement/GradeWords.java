@@ -21,8 +21,7 @@ import javax.annotation.Nullable;
  * above holds. A NONE row says {@link #NO_TRADES}, a label and not a warning. The words are the user's picks (2026-10-07,
  * and the two last wordings of 2026-10-08: "spread 55%" and "low vol 7"), and this class is where they change.
  */
-public final class GradeWords
-{
+public final class GradeWords {
 	/** A SOLID figure's word: none. */
 	public static final String SOLID = "";
 
@@ -48,8 +47,7 @@ public final class GradeWords
 
 	private static final long SECONDS_PER_DAY = 24L * SECONDS_PER_HOUR;
 
-	private GradeWords()
-	{
+	private GradeWords() {
 	}
 
 	/**
@@ -65,13 +63,9 @@ public final class GradeWords
 	 *
 	 * @param secondsAgo the age of the item's newest trade, in seconds
 	 */
-	public static String lastTraded(final long secondsAgo)
-	{
-		final long age = Math.max(0L, secondsAgo);
-		if (age < SECONDS_PER_DAY)
-		{
-			return "last " + Math.max(1L, age / SECONDS_PER_HOUR) + "h ago";
-		}
+	public static String lastTraded(long secondsAgo) {
+		long age = Math.max(0L, secondsAgo);
+		if (age < SECONDS_PER_DAY) { return "last " + Math.max(1L, age / SECONDS_PER_HOUR) + "h ago"; }
 		return "last " + Math.min(LAST_TRADED_MAX_DAYS, age / SECONDS_PER_DAY) + "d ago";
 	}
 
@@ -82,10 +76,7 @@ public final class GradeWords
 	 *
 	 * @param count units the thinner side traded on the compared day
 	 */
-	public static String volume(final long count)
-	{
-		return "low vol " + Math.max(0L, count);
-	}
+	public static String volume(long count) { return "low vol " + Math.max(0L, count); }
 
 	/**
 	 * "spread N%" - the current buy and sell prints are this whole percentage of their middle apart ("spread 55%"). Negative
@@ -95,14 +86,8 @@ public final class GradeWords
 	 *
 	 * @param pct the pair's spread as a whole percentage of its middle ({@code GradedMove#spreadPercent})
 	 */
-	public static String spread(final long pct)
-	{
-		return SPREAD + " " + Math.max(0L, pct) + "%";
-	}
+	public static String spread(long pct) { return SPREAD + " " + Math.max(0L, pct) + "%"; }
 
 	/** Whether a word is the spread word, with its number ("spread 55%") or without ({@link #SPREAD}). */
-	public static boolean isSpread(@Nullable final String word)
-	{
-		return word != null && word.startsWith(SPREAD);
-	}
+	public static boolean isSpread(@Nullable String word) { return word != null && word.startsWith(SPREAD); }
 }

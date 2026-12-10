@@ -71,8 +71,7 @@ import net.runelite.client.ui.components.FlatTextField;
  * The move colours arrived in their place ({@link #move}), so the one sign rule the rails, the figures and the
  * card's edge all draw is written once.
  */
-final class Widgets
-{
+final class Widgets {
 	/**
 	 * Usable width of the sidebar content: {@link PluginPanel#PANEL_WIDTH} (225) minus a 6 px margin each side.
 	 * Loot and Beam lays out at the same {@code CONTENT_WIDTH - 12} and its first live shots fitted at it.
@@ -161,8 +160,7 @@ final class Widgets
 	/** Where {@link #linkLabel} records the colour to paint while the mouse is over it. */
 	private static final String KEY_LINK_HOVER = "bpm.link.hover";
 
-	private Widgets()
-	{
+	private Widgets() {
 	}
 
 	// ------------------------------------------------------- addendum N: the sans scale (N section 3.2, 3.7)
@@ -183,41 +181,28 @@ final class Widgets
 	 *
 	 * @param size the point size, e.g. 28 for the bank total, 12 for the control row
 	 */
-	static Font sans(float size)
-	{
-		return FontManager.getDefaultFont().deriveFont(size);
-	}
+	static Font sans(float size) { return FontManager.getDefaultFont().deriveFont(size); }
 
 	/** {@link #sans(float)} for the whole-number sizes the panel actually asks for. */
-	static Font sans(int size)
-	{
-		return sans((float) size);
-	}
+	static Font sans(int size) { return sans((float) size); }
 
 	/**
 	 * The bold Swing sans at {@code size} px - {@code FontManager.getDefaultBoldFont()}
 	 * ({@code FontManager.java:94}) derived. See {@link #sans(float)} for why the new code never leaves a
 	 * label's font to the look and feel.
 	 */
-	static Font sansBold(float size)
-	{
-		return FontManager.getDefaultBoldFont().deriveFont(size);
-	}
+	static Font sansBold(float size) { return FontManager.getDefaultBoldFont().deriveFont(size); }
 
 	/** {@link #sansBold(float)} for the whole-number sizes the panel actually asks for. */
-	static Font sansBold(int size)
-	{
-		return sansBold((float) size);
-	}
+	static Font sansBold(int size) { return sansBold((float) size); }
 
 	/**
 	 * A label with its font and colour set explicitly - the one-line form of "never inherit the LAF's face"
 	 * (N section 7). A null text is an empty label, which still has a font, so a probe measured from it
 	 * reports the height a filled one will have.
 	 */
-	static JLabel label(String text, Font font, Color colour)
-	{
-		final JLabel label = new JLabel(text == null ? "" : text);
+	static JLabel label(String text, Font font, Color colour) {
+		JLabel label = new JLabel(text == null ? "" : text);
 		label.setFont(font);
 		label.setForeground(colour);
 		return label;
@@ -230,24 +215,16 @@ final class Widgets
 	 * {@link JLabel} per call - {@link #fitName} used to build three for one name - and "fits" here is "fits on the
 	 * screen".
 	 */
-	private static String fit(FontMetrics fm, @Nullable String text, int width)
-	{
+	private static String fit(FontMetrics fm, @Nullable String text, int width) {
 		final String full = text == null ? "" : text;
-		final int room = Math.max(10, width);
-		if (fm.stringWidth(full) <= room)
-		{
-			return full;
-		}
-		final int dots = fm.stringWidth(ELLIPSIS);
+		int room = Math.max(10, width);
+		if (fm.stringWidth(full) <= room) { return full; }
+		int dots = fm.stringWidth(ELLIPSIS);
 		// Backwards, one prefix at a time, MEASURED with the same call the render will make: summing per-character
 		// advances instead would round once per character where stringWidth rounds once per string, and the cut
 		// would land on a different character on a face this machine does not have.
-		for (int i = full.length() - 1; i > 0; i--)
-		{
-			if (fm.stringWidth(full.substring(0, i)) + dots <= room)
-			{
-				return full.substring(0, i) + ELLIPSIS;
-			}
+		for (int i = full.length() - 1; i > 0; i--) {
+			if (fm.stringWidth(full.substring(0, i)) + dots <= room) { return full.substring(0, i) + ELLIPSIS; }
 		}
 		return ELLIPSIS;
 	}
@@ -257,8 +234,7 @@ final class Widgets
 	 * call, for every label whose text comes from an item name, a status line or a number the user cannot be
 	 * expected to keep short.
 	 */
-	static void setFitted(JLabel label, @Nullable String text, int width)
-	{
+	static void setFitted(JLabel label, @Nullable String text, int width) {
 		setFitted(label, text, width, Widgets::fit);
 	}
 
@@ -276,34 +252,25 @@ final class Widgets
 	 * plain cut, where losing it costs nothing a reader needs. A name that fits is untouched, and a name whose
 	 * stem cannot survive the cut at all falls back to {@link #fit} rather than printing "...(4)".
 	 */
-	private static String fitName(FontMetrics fm, @Nullable String text, int width)
-	{
+	private static String fitName(FontMetrics fm, @Nullable String text, int width) {
 		final String full = text == null ? "" : text;
-		final int room = Math.max(10, width);
-		if (fm.stringWidth(full) <= room || !hasDoseSuffix(full))
-		{
-			return fit(fm, full, width);
-		}
-		final String suffix = full.substring(full.length() - 3);
-		final String stem = fit(fm, full.substring(0, full.length() - 3), room - fm.stringWidth(suffix));
-		if (stem.isEmpty() || ELLIPSIS.equals(stem))
-		{
-			return fit(fm, full, width);
-		}
+		int room = Math.max(10, width);
+		if (fm.stringWidth(full) <= room || !hasDoseSuffix(full)) { return fit(fm, full, width); }
+		String suffix = full.substring(full.length() - 3);
+		String stem = fit(fm, full.substring(0, full.length() - 3), room - fm.stringWidth(suffix));
+		if (stem.isEmpty() || ELLIPSIS.equals(stem)) { return fit(fm, full, width); }
 		return stem + suffix;
 	}
 
 	/** Whether {@code name} ends in a dose bracket - "(1)" to "(9)" with no space before it. */
-	private static boolean hasDoseSuffix(String name)
-	{
-		final int n = name.length();
+	private static boolean hasDoseSuffix(String name) {
+		int n = name.length();
 		return n > 4 && name.charAt(n - 1) == ')' && name.charAt(n - 2) >= '0' && name.charAt(n - 2) <= '9'
 			&& name.charAt(n - 3) == '(' && name.charAt(n - 4) != ' ';
 	}
 
 	/** {@link #setFitted} through {@link #fitName}: for a label whose text is an item name. */
-	static void setFittedName(JLabel label, @Nullable String text, int width)
-	{
+	static void setFittedName(JLabel label, @Nullable String text, int width) {
 		setFitted(label, text, width, Widgets::fitName);
 	}
 
@@ -311,17 +278,15 @@ final class Widgets
 	 * The body of both setters: cut with {@code fitter}, keep the whole text on the tooltip - measured with the
 	 * metrics of the LABEL, which are the metrics it will paint with.
 	 */
-	private static void setFitted(JLabel label, @Nullable String text, int width, Fitter fitter)
-	{
+	private static void setFitted(JLabel label, @Nullable String text, int width, Fitter fitter) {
 		final String full = text == null ? "" : text;
-		final Font font = label.getFont() == null ? FontManager.getRunescapeSmallFont() : label.getFont();
+		Font font = label.getFont() == null ? FontManager.getRunescapeSmallFont() : label.getFont();
 		label.setText(fitter.cut(label.getFontMetrics(font), full, width));
 		label.setToolTipText(full.isEmpty() ? null : full);
 	}
 
 	/** How a text is cut to its room: {@link #fit} plainly, {@link #fitName} keeping a dose bracket. */
-	private interface Fitter
-	{
+	private interface Fitter {
 		String cut(FontMetrics fm, String text, int width);
 	}
 
@@ -329,18 +294,12 @@ final class Widgets
 	 * The five characters HTML gives a meaning that an item name must not - a tooltip is HTML so it can hold
 	 * several lines, and "Zulrah's scales" or a name with an ampersand has to survive the trip.
 	 */
-	static String escapeHtml(@Nullable String text)
-	{
-		if (text == null)
-		{
-			return "";
-		}
-		final StringBuilder sb = new StringBuilder(text.length() + 8);
-		for (int i = 0; i < text.length(); i++)
-		{
-			final char c = text.charAt(i);
-			switch (c)
-			{
+	static String escapeHtml(@Nullable String text) {
+		if (text == null) { return ""; }
+		StringBuilder sb = new StringBuilder(text.length() + 8);
+		for (int i = 0; i < text.length(); i++) {
+			char c = text.charAt(i);
+			switch (c) {
 				case '&':
 					sb.append("&amp;");
 					break;
@@ -371,8 +330,7 @@ final class Widgets
 	 * since {@link #quietAt} has drawn the gp change at the brightness the player chose from 1.2.1 on, and a brightness
 	 * of 45 is exactly the old quiet mix.)
 	 */
-	enum Kind
-	{
+	enum Kind {
 		/**
 		 * A number: a row's gp change and percentage, the hero card's move line. A fall takes
 		 * {@link #MOVE_DOWN_TEXT}, the lifted red, because those are 12 to 18 px of small text (B045).
@@ -418,28 +376,22 @@ final class Widgets
 	 *
 	 * <p>Not a rule on the neutral colour: a flat move or none at all is drawn as it always was.
 	 */
-	static void setMoveColours(@Nullable Color up, @Nullable Color down)
-	{
+	static void setMoveColours(@Nullable Color up, @Nullable Color down) {
 		moveUp = chosen(up, MOVE_UP_DEFAULT);
 		moveDown = chosen(down, MOVE_DOWN_TEXT);
 	}
 
 	/** {@code colour} made opaque, or null when it is null or is the built-in one it would stand in for. */
 	@Nullable
-	private static Color chosen(@Nullable Color colour, Color builtIn)
-	{
-		if (colour == null)
-		{
-			return null;
-		}
-		final Color opaque = new Color(colour.getRGB());
+	private static Color chosen(@Nullable Color colour, Color builtIn) {
+		if (colour == null) { return null; }
+		Color opaque = new Color(colour.getRGB());
 		return opaque.equals(builtIn) ? null : opaque;
 	}
 
 	/** {@code from} mixed {@code amount} of the way into {@code to}; 0 is unchanged, 1 is {@code to}. */
-	private static Color towards(Color from, Color to, double amount)
-	{
-		final double a = Math.max(0.0, Math.min(1.0, amount));
+	private static Color towards(Color from, Color to, double amount) {
+		double a = Math.max(0.0, Math.min(1.0, amount));
 		return new Color(
 			(int) Math.round(from.getRed() + (to.getRed() - from.getRed()) * a),
 			(int) Math.round(from.getGreen() + (to.getGreen() - from.getGreen()) * a),
@@ -456,29 +408,22 @@ final class Widgets
 	 * @param signum which way it went: +1 up, -1 down, 0 for a flat move or no baseline at all - the caller reads
 	 *               it off its own gp figure ({@code Long.signum}), which is what signs the percentage too (L2)
 	 */
-	static Color move(int signum, Kind kind)
-	{
-		if (signum == 0)
-		{
-			return kind == Kind.EDGE ? ColorScheme.DARKER_GRAY_COLOR : ColorScheme.LIGHT_GRAY_COLOR;
-		}
-		final Color chosen = signum > 0 ? moveUp : moveDown;
-		if (chosen != null)
-		{
+	static Color move(int signum, Kind kind) {
+		if (signum == 0) { return kind == Kind.EDGE ? ColorScheme.DARKER_GRAY_COLOR : ColorScheme.LIGHT_GRAY_COLOR; }
+		Color chosen = signum > 0 ? moveUp : moveDown;
+		if (chosen != null) {
 			// The reader's own colour for this direction (1.1.0 part B): a figure and a mark are the colour itself, the
 			// quiet figure is that colour pushed toward the card exactly as the built-in ones are, and an edge is its
 			// darker() - the same three relations the built-in green and red stand in.
-			switch (kind)
-			{
+			switch (kind) {
 				case EDGE:
 					return chosen.darker();
 				default:
 					return chosen;
 			}
 		}
-		final Color colour = signum > 0 ? ColorScheme.PROGRESS_COMPLETE_COLOR : ColorScheme.PROGRESS_ERROR_COLOR;
-		switch (kind)
-		{
+		Color colour = signum > 0 ? ColorScheme.PROGRESS_COMPLETE_COLOR : ColorScheme.PROGRESS_ERROR_COLOR;
+		switch (kind) {
 			case FIGURE:
 				return liftRed(colour);
 			case EDGE:
@@ -496,12 +441,8 @@ final class Widgets
 	 * in {@link #move}. Both tabs read it, each at its own opacity setting: the Items rows, and the Net Worth History tab's day
 	 * rows and the change line above its chart.
 	 */
-	static Color quietAt(int signum, int brightness)
-	{
-		if (signum == 0)
-		{
-			return ColorScheme.LIGHT_GRAY_COLOR;
-		}
+	static Color quietAt(int signum, int brightness) {
+		if (signum == 0) { return ColorScheme.LIGHT_GRAY_COLOR; }
 		return towards(move(signum, Kind.FIGURE), ColorScheme.DARKER_GRAY_COLOR, (100 - brightness) / 100.0);
 	}
 
@@ -509,8 +450,7 @@ final class Widgets
 	 * {@link #MOVE_DOWN_TEXT} for the falling constant, {@code colour} untouched for anything else - the "as
 	 * TEXT" half of {@link #move}, kept apart so the pairing is stated once and the marks are visibly not lifted.
 	 */
-	static Color liftRed(Color colour)
-	{
+	static Color liftRed(Color colour) {
 		return ColorScheme.PROGRESS_ERROR_COLOR.equals(colour) ? MOVE_DOWN_TEXT : colour;
 	}
 
@@ -523,9 +463,8 @@ final class Widgets
 	 * {@link #segment}), and this one is deliberately a button - it is the way out of a filter that hid
 	 * everything, and it should look like the platform's own control.
 	 */
-	static JButton smallButton(String text, ActionListener onClick)
-	{
-		final JButton b = new JButton(text);
+	static JButton smallButton(String text, ActionListener onClick) {
+		JButton b = new JButton(text);
 		b.setFocusPainted(false);
 		b.addActionListener(onClick);
 		b.setFont(FontManager.getRunescapeSmallFont());
@@ -557,35 +496,25 @@ final class Widgets
 	 *
 	 * @param onClick run on a left press of an UNLIT segment; may be null for a segment that is only a light
 	 */
-	static JLabel segment(String text, @Nullable Runnable onClick)
-	{
-		final JLabel cell = new JLabel(text == null ? "" : text);
+	static JLabel segment(String text, @Nullable Runnable onClick) {
+		JLabel cell = new JLabel(text == null ? "" : text);
 		cell.setHorizontalAlignment(SwingConstants.CENTER);
 		cell.setVerticalAlignment(SwingConstants.CENTER);
 		cell.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		chip(cell, false);
-		cell.addMouseListener(new MouseAdapter()
-		{
+		cell.addMouseListener(new MouseAdapter() {
 			@Override
-			public void mousePressed(MouseEvent e)
-			{
-				if (onClick != null && isPress(e) && !isLit(cell))
-				{
+			public void mousePressed(MouseEvent e) {
+				if (onClick != null && isPress(e) && !isLit(cell)) {
 					onClick.run();
 				}
 			}
 
 			@Override
-			public void mouseEntered(MouseEvent e)
-			{
-				hoverChip(cell, true);
-			}
+			public void mouseEntered(MouseEvent e) { hoverChip(cell, true); }
 
 			@Override
-			public void mouseExited(MouseEvent e)
-			{
-				hoverChip(cell, false);
-			}
+			public void mouseExited(MouseEvent e) { hoverChip(cell, false); }
 		});
 		return cell;
 	}
@@ -597,10 +526,7 @@ final class Widgets
 	 * {@link MatteBorder}, unlit = plain {@code LIGHT_GRAY} over an {@link EmptyBorder} of the same height, so
 	 * lighting a cell never moves the strip.
 	 */
-	static void chip(JLabel label, boolean lit)
-	{
-		chip(label, lit, false);
-	}
+	static void chip(JLabel label, boolean lit) { chip(label, lit, false); }
 
 	/**
 	 * {@link #chip(JLabel, boolean)} with the third state addendum AU gives a window chip on the History view's card
@@ -612,18 +538,16 @@ final class Widgets
 	 * {@link #isLit} alone) and the mouse still lights its text orange. LIT wins over dimmed - the window the reader
 	 * chose stays the orange one, and the card's footnote says when it fills.
 	 */
-	static void chip(JLabel label, boolean lit, boolean dim)
-	{
+	static void chip(JLabel label, boolean lit, boolean dim) {
 		final boolean dimmed = dim && !lit;
-		final Color colour = lit ? ColorScheme.BRAND_ORANGE : dimmed ? ColorScheme.MEDIUM_GRAY_COLOR
+		Color colour = lit ? ColorScheme.BRAND_ORANGE : dimmed ? ColorScheme.MEDIUM_GRAY_COLOR
 			: ColorScheme.LIGHT_GRAY_COLOR;
 		// Already painted exactly this way: setFont and setBorder each fire a property change and invalidate the
 		// label, and renderChips repaints all nine cells on every publish. The foreground is part of the test
 		// because hoverChip paints an UNLIT cell orange without changing what is recorded here - a repaint under
 		// the mouse must still put the resting colour back, as it always did.
 		if (Boolean.valueOf(lit).equals(label.getClientProperty(KEY_LIT)) && dimmed == isDim(label)
-			&& colour.equals(label.getForeground()))
-		{
+			&& colour.equals(label.getForeground())) {
 			return;
 		}
 		label.putClientProperty(KEY_LIT, lit);
@@ -639,9 +563,8 @@ final class Widgets
 	 * Whether {@link #chip} last lit {@code label} - read by the tests, the bridge and the segment's own
 	 * click gate. A label this class never painted is not lit.
 	 */
-	static boolean isLit(JLabel label)
-	{
-		final Object lit = label.getClientProperty(KEY_LIT);
+	static boolean isLit(JLabel label) {
+		Object lit = label.getClientProperty(KEY_LIT);
 		return lit instanceof Boolean && (Boolean) lit;
 	}
 
@@ -651,21 +574,16 @@ final class Widgets
 	 * {@code LIGHT_GRAY} after. A LIT segment does not react - it is already the answer, and nothing about it
 	 * is clickable (N 3.2).
 	 */
-	static void hoverChip(JLabel label, boolean entered)
-	{
-		if (isLit(label))
-		{
-			return;
-		}
+	static void hoverChip(JLabel label, boolean entered) {
+		if (isLit(label)) { return; }
 		// A dimmed chip (AU) goes back to its own grey when the mouse leaves, not to the unlit one.
 		label.setForeground(entered ? ColorScheme.BRAND_ORANGE
 			: isDim(label) ? ColorScheme.MEDIUM_GRAY_COLOR : ColorScheme.LIGHT_GRAY_COLOR);
 	}
 
 	/** Whether {@link #chip(JLabel, boolean, boolean)} last drew {@code label} dimmed (AU); never while it is lit. */
-	static boolean isDim(JLabel label)
-	{
-		final Object dim = label.getClientProperty(KEY_DIM);
+	static boolean isDim(JLabel label) {
+		Object dim = label.getClientProperty(KEY_DIM);
 		return dim instanceof Boolean && (Boolean) dim;
 	}
 
@@ -708,8 +626,7 @@ final class Widgets
 	 *
 	 * @param onPress run with 0 or 1 on a left press of the unlit half; may be null for a toggle that is only a light
 	 */
-	static Toggle toggle(String first, String second, @Nullable IntConsumer onPress)
-	{
+	static Toggle toggle(String first, String second, @Nullable IntConsumer onPress) {
 		return new Toggle(first, second, onPress);
 	}
 
@@ -717,8 +634,7 @@ final class Widgets
 	 * The box {@link #toggle} builds: two opaque labels of EQUAL width in a 1 px {@link ColorScheme#MEDIUM_GRAY_COLOR}
 	 * frame, both words in the one size {@link Toggle#doLayout} fits them to.
 	 */
-	static final class Toggle extends JPanel
-	{
+	static final class Toggle extends JPanel {
 		private final JLabel[] halves = new JLabel[2];
 		/** Which half is lit: 0, 1, or -1 before the caller first says. */
 		private int lit = -1;
@@ -727,44 +643,34 @@ final class Widgets
 		private Font litFont = sansBold(TOGGLE_TEXT_MAX);
 		private Font unlitFont = sans(TOGGLE_TEXT_MAX);
 
-		private Toggle(String first, String second, @Nullable IntConsumer onPress)
-		{
+		private Toggle(String first, String second, @Nullable IntConsumer onPress) {
 			super(null);
 			setBorder(new MatteBorder(1, 1, 1, 1, ColorScheme.MEDIUM_GRAY_COLOR));
 			setBackground(ColorScheme.DARKER_GRAY_COLOR);
-			final String[] words = {first, second};
-			for (int i = 0; i < halves.length; i++)
-			{
+			String[] words = {first, second};
+			for (int i = 0; i < halves.length; i++) {
 				final int index = i;
-				final JLabel half = new JLabel(words[i] == null ? "" : words[i]);
+				JLabel half = new JLabel(words[i] == null ? "" : words[i]);
 				half.setHorizontalAlignment(SwingConstants.CENTER);
 				half.setVerticalAlignment(SwingConstants.CENTER);
 				half.setOpaque(true);
-				half.addMouseListener(new MouseAdapter()
-				{
+				half.addMouseListener(new MouseAdapter() {
 					@Override
-					public void mousePressed(MouseEvent e)
-					{
-						if (onPress != null && isPress(e) && !isLit(index))
-						{
+					public void mousePressed(MouseEvent e) {
+						if (onPress != null && isPress(e) && !isLit(index)) {
 							onPress.accept(index);
 						}
 					}
 
 					@Override
-					public void mouseEntered(MouseEvent e)
-					{
-						if (!isLit(index))
-						{
+					public void mouseEntered(MouseEvent e) {
+						if (!isLit(index)) {
 							half.setForeground(ColorScheme.BRAND_ORANGE);
 						}
 					}
 
 					@Override
-					public void mouseExited(MouseEvent e)
-					{
-						paintHalf(index);
-					}
+					public void mouseExited(MouseEvent e) { paintHalf(index); }
 				});
 				halves[i] = half;
 				add(half);
@@ -774,16 +680,11 @@ final class Widgets
 		}
 
 		/** Lights half {@code index} (0 or 1) and unlights the other; the same half again repaints nothing. */
-		void setLit(int index)
-		{
+		void setLit(int index) {
 			final int want = index == 1 ? 1 : 0;
-			if (want == lit)
-			{
-				return;
-			}
+			if (want == lit) { return; }
 			lit = want;
-			for (int i = 0; i < halves.length; i++)
-			{
+			for (int i = 0; i < halves.length; i++) {
 				paintHalf(i);
 			}
 		}
@@ -796,25 +697,21 @@ final class Widgets
 		 * "Net Worth History" in bold decides it, and neither half nor size moves when the light changes sides.
 		 */
 		@Override
-		public void doLayout()
-		{
-			final Insets in = getInsets();
-			final int inner = getWidth() - in.left - in.right;
-			final int height = getHeight() - in.top - in.bottom;
+		public void doLayout() {
+			Insets in = getInsets();
+			int inner = getWidth() - in.left - in.right;
+			int height = getHeight() - in.top - in.bottom;
 			final int first = inner / 2;
-			final int[] widths = {first, inner - first};
+			int[] widths = {first, inner - first};
 			int size = TOGGLE_TEXT_MAX;
-			while (size > TOGGLE_TEXT_MIN && !fits(size, widths))
-			{
+			while (size > TOGGLE_TEXT_MIN && !fits(size, widths)) {
 				size--;
 			}
-			if (size != textSize)
-			{
+			if (size != textSize) {
 				textSize = size;
 				litFont = sansBold(size);
 				unlitFont = sans(size);
-				for (int i = 0; i < halves.length; i++)
-				{
+				for (int i = 0; i < halves.length; i++) {
 					paintHalf(i);
 				}
 			}
@@ -823,32 +720,23 @@ final class Widgets
 		}
 
 		/** Whether both words, at {@code size} in the wider of their two faces, keep {@link #TOGGLE_AIR} a side. */
-		private boolean fits(int size, int[] widths)
-		{
-			final FontMetrics bold = getFontMetrics(sansBold(size));
-			final FontMetrics plain = getFontMetrics(sans(size));
-			for (int i = 0; i < halves.length; i++)
-			{
-				final String word = halves[i].getText();
-				final int text = Math.max(bold.stringWidth(word), plain.stringWidth(word));
-				if (text + 2 * TOGGLE_AIR > widths[i])
-				{
-					return false;
-				}
+		private boolean fits(int size, int[] widths) {
+			FontMetrics bold = getFontMetrics(sansBold(size));
+			FontMetrics plain = getFontMetrics(sans(size));
+			for (int i = 0; i < halves.length; i++) {
+				String word = halves[i].getText();
+				int text = Math.max(bold.stringWidth(word), plain.stringWidth(word));
+				if (text + 2 * TOGGLE_AIR > widths[i]) { return false; }
 			}
 			return true;
 		}
 
 		/** Whether half {@code index} is the lit one - the press gate: pressing the answer changes nothing. */
-		boolean isLit(int index)
-		{
-			return index == lit;
-		}
+		boolean isLit(int index) { return index == lit; }
 
-		private void paintHalf(int index)
-		{
-			final JLabel half = halves[index];
-			final boolean on = isLit(index);
+		private void paintHalf(int index) {
+			JLabel half = halves[index];
+			boolean on = isLit(index);
 			half.setBackground(on ? ColorScheme.BRAND_ORANGE : ColorScheme.DARKER_GRAY_COLOR);
 			half.setForeground(on ? ColorScheme.DARKER_GRAY_COLOR : ColorScheme.LIGHT_GRAY_COLOR);
 			half.setFont(on ? litFont : unlitFont);
@@ -872,32 +760,26 @@ final class Widgets
 	 * {@code BankPriceMovementPanelTest} pins that button in the ordinary text colour with a band set); the
 	 * mechanism is kept because it is the only correct way to change a link's resting colour.
 	 */
-	static JLabel linkLabel(String text, Font font, Color base, Color hover, @Nullable Runnable onClick)
-	{
-		final JLabel link = new JLabel(text == null ? "" : text);
+	static JLabel linkLabel(String text, Font font, Color base, Color hover, @Nullable Runnable onClick) {
+		JLabel link = new JLabel(text == null ? "" : text);
 		link.setFont(font);
 		link.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		setLinkColors(link, base, hover);
-		link.addMouseListener(new MouseAdapter()
-		{
+		link.addMouseListener(new MouseAdapter() {
 			@Override
-			public void mousePressed(MouseEvent e)
-			{
-				if (onClick != null && isPress(e))
-				{
+			public void mousePressed(MouseEvent e) {
+				if (onClick != null && isPress(e)) {
 					onClick.run();
 				}
 			}
 
 			@Override
-			public void mouseEntered(MouseEvent e)
-			{
+			public void mouseEntered(MouseEvent e) {
 				link.setForeground(linkColor(link, KEY_LINK_HOVER, ColorScheme.BRAND_ORANGE));
 			}
 
 			@Override
-			public void mouseExited(MouseEvent e)
-			{
+			public void mouseExited(MouseEvent e) {
 				link.setForeground(linkColor(link, KEY_LINK_BASE, ColorScheme.LIGHT_GRAY_COLOR));
 			}
 		});
@@ -909,16 +791,14 @@ final class Widgets
 	 * the hover, so the next mouse-exit paints the NEW resting colour. Safe on any label - one that was never a
 	 * link simply gains the two properties. {@link #linkLabel} itself calls this to record the pair.
 	 */
-	static void setLinkColors(JLabel link, Color base, Color hover)
-	{
+	static void setLinkColors(JLabel link, Color base, Color hover) {
 		link.putClientProperty(KEY_LINK_BASE, base);
 		link.putClientProperty(KEY_LINK_HOVER, hover);
 		link.setForeground(base);
 	}
 
-	private static Color linkColor(JLabel link, String key, Color fallback)
-	{
-		final Object colour = link.getClientProperty(key);
+	private static Color linkColor(JLabel link, String key, Color fallback) {
+		Object colour = link.getClientProperty(key);
 		return colour instanceof Color ? (Color) colour : fallback;
 	}
 
@@ -934,10 +814,7 @@ final class Widgets
 	 * {@code MaterialTab} (the idiom the segment borrows) has no such gate, but no {@code MaterialTab} sits
 	 * inside a component with a popup menu.
 	 */
-	static boolean isPress(MouseEvent e)
-	{
-		return SwingUtilities.isLeftMouseButton(e) && !e.isPopupTrigger();
-	}
+	static boolean isPress(MouseEvent e) { return SwingUtilities.isLeftMouseButton(e) && !e.isPopupTrigger(); }
 
 	/**
 	 * A 7 px code-drawn triangle in the brand colour - the sort direction on the active sort chip (contract
@@ -945,10 +822,7 @@ final class Widgets
 	 *
 	 * @param down true for descending (point down), false for ascending (point up)
 	 */
-	static ImageIcon triangle(boolean down)
-	{
-		return triangle(down, TRIANGLE_SIZE, ColorScheme.BRAND_ORANGE);
-	}
+	static ImageIcon triangle(boolean down) { return triangle(down, TRIANGLE_SIZE, ColorScheme.BRAND_ORANGE); }
 
 	/**
 	 * {@link #triangle(boolean)} at a chosen size and colour (addendum N section 7). Same geometry, so the
@@ -960,21 +834,16 @@ final class Widgets
 	 *               inset would invert the path
 	 * @param colour the fill
 	 */
-	static ImageIcon triangle(boolean down, int size, Color colour)
-	{
-		final int s = Math.max(3, size);
-		return icon(s, s, g ->
-		{
+	static ImageIcon triangle(boolean down, int size, Color colour) {
+		int s = Math.max(3, size);
+		return icon(s, s, g -> {
 			g.setColor(colour);
-			final Path2D p = new Path2D.Double();
-			if (down)
-			{
+			Path2D p = new Path2D.Double();
+			if (down) {
 				p.moveTo(0, 1);
 				p.lineTo(s, 1);
 				p.lineTo(s / 2.0, s - 1);
-			}
-			else
-			{
+			} else {
 				p.moveTo(0, s - 1);
 				p.lineTo(s, s - 1);
 				p.lineTo(s / 2.0, 1);
@@ -985,26 +854,18 @@ final class Widgets
 	}
 
 	/** The 7 px triangle pointing down, in a colour of the caller's choosing (N section 5). */
-	static ImageIcon triangleDown(Color colour)
-	{
-		return triangle(true, TRIANGLE_SIZE, colour);
-	}
+	static ImageIcon triangleDown(Color colour) { return triangle(true, TRIANGLE_SIZE, colour); }
 
 	/** The 7 px triangle pointing up, in a colour of the caller's choosing (N section 5). */
-	static ImageIcon triangleUp(Color colour)
-	{
-		return triangle(false, TRIANGLE_SIZE, colour);
-	}
+	static ImageIcon triangleUp(Color colour) { return triangle(false, TRIANGLE_SIZE, colour); }
 
 	/**
 	 * The 11 px "x" that clears both gp bounds in the price fold (addendum N section 3.5). Two strokes, not
 	 * the letter: at 11 px a typed x in the bitmap face is a smudge, and the cross has to read as a control.
 	 */
-	static ImageIcon clearIcon(Color colour)
-	{
+	static ImageIcon clearIcon(Color colour) {
 		final int s = 11;
-		return icon(s, s, g ->
-		{
+		return icon(s, s, g -> {
 			g.setColor(colour);
 			g.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 			g.drawLine(2, 2, s - 3, s - 3);
@@ -1018,27 +879,22 @@ final class Widgets
 	 * drawing happens ONCE, headless, at build time - which is also what lets the tests paint every glyph in
 	 * a JVM with no display.
 	 */
-	private static ImageIcon icon(int width, int height, Painter painter)
-	{
-		final BufferedImage img = new BufferedImage(Math.max(1, width), Math.max(1, height),
+	private static ImageIcon icon(int width, int height, Painter painter) {
+		BufferedImage img = new BufferedImage(Math.max(1, width), Math.max(1, height),
 			BufferedImage.TYPE_INT_ARGB);
-		final Graphics2D g = img.createGraphics();
-		try
-		{
+		Graphics2D g = img.createGraphics();
+		try {
 			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
 			painter.paint(g);
-		}
-		finally
-		{
+		} finally {
 			g.dispose();
 		}
 		return new ImageIcon(img);
 	}
 
 	/** What {@link #icon} hands its prepared {@link Graphics2D} to. */
-	private interface Painter
-	{
+	private interface Painter {
 		void paint(Graphics2D g);
 	}
 
@@ -1053,15 +909,11 @@ final class Widgets
 	 * @param edge the edge colour; null, or {@code DARKER_GRAY} for a flat or absent move, makes the edge
 	 *             invisible against the card without changing the card's width
 	 */
-	static Border card(Color edge)
-	{
-		return card(edge, CARD_INSETS);
-	}
+	static Border card(Color edge) { return card(edge, CARD_INSETS); }
 
 	/** {@link #card(Color)} with padding of the caller's choosing. */
-	static Border card(Color edge, Insets padding)
-	{
-		final Insets in = padding == null ? CARD_INSETS : padding;
+	static Border card(Color edge, Insets padding) {
+		Insets in = padding == null ? CARD_INSETS : padding;
 		return new CompoundBorder(
 			new MatteBorder(0, EDGE_WIDTH, 0, 0, edge == null ? ColorScheme.DARKER_GRAY_COLOR : edge),
 			new EmptyBorder(in.top, in.left, in.bottom, in.right));
@@ -1073,10 +925,7 @@ final class Widgets
 	 * being typed in. The placeholder is painted by the field itself (see {@link PlaceholderField}) so it
 	 * needs no look-and-feel support and never becomes part of the text.
 	 */
-	static PlaceholderField gpField(String placeholder)
-	{
-		return field(placeholder);
-	}
+	static PlaceholderField gpField(String placeholder) { return field(placeholder); }
 
 	/**
 	 * The box the Items list is searched through (1.0.9 part 4): exactly the look of {@link #gpField} - the
@@ -1088,18 +937,16 @@ final class Widgets
 	 * <p>Since 1.1.1 part X it is also the one box that carries a {@link ClearX}, a small "x" at its right end while it
 	 * holds any text; the gp boxes ({@link #gpField}) never do.
 	 */
-	static PlaceholderField searchField(String placeholder)
-	{
-		final PlaceholderField f = field(placeholder);
+	static PlaceholderField searchField(String placeholder) {
+		PlaceholderField f = field(placeholder);
 		f.addClearX();
 		return f;
 	}
 
 	/** The one builder behind {@link #gpField} and {@link #searchField}. */
-	private static PlaceholderField field(String placeholder)
-	{
-		final PlaceholderField f = new PlaceholderField(placeholder);
-		final JTextField tf = f.getTextField();
+	private static PlaceholderField field(String placeholder) {
+		PlaceholderField f = new PlaceholderField(placeholder);
+		JTextField tf = f.getTextField();
 		tf.setFont(FontManager.getRunescapeSmallFont());
 		tf.setForeground(ColorScheme.TEXT_COLOR);
 		tf.setCaretColor(ColorScheme.TEXT_COLOR);
@@ -1114,8 +961,7 @@ final class Widgets
 	 * red and leaves the filter unchanged"), the normal thin border otherwise. The inner padding keeps the text
 	 * where {@code FlatTextField}'s own 10 px inset ({@code FlatTextField.java:64}) puts it.
 	 */
-	static void markInvalid(FlatTextField f, boolean invalid)
-	{
+	static void markInvalid(FlatTextField f, boolean invalid) {
 		f.setBorder(new CompoundBorder(
 			new LineBorder(invalid ? ColorScheme.PROGRESS_ERROR_COLOR : FIELD_BORDER, 1),
 			new EmptyBorder(1, 9, 1, 3)));
@@ -1127,35 +973,22 @@ final class Widgets
 	 * above the text field whatever look and feel is installed; a Swing client property would need the
 	 * look-and-feel's cooperation, which the client's does not give.
 	 */
-	static final class PlaceholderField extends FlatTextField
-	{
+	static final class PlaceholderField extends FlatTextField {
 		private final String placeholder;
 
 		@Nullable
 		private ClearX clear;
 
-		PlaceholderField(String placeholder)
-		{
-			this.placeholder = placeholder == null ? "" : placeholder;
-		}
+		PlaceholderField(String placeholder) { this.placeholder = placeholder == null ? "" : placeholder; }
 
-		String placeholder()
-		{
-			return placeholder;
-		}
+		String placeholder() { return placeholder; }
 
 		/** Whether the placeholder would be painted right now: empty and not being typed in. */
-		boolean placeholderShowing()
-		{
-			return getText().isEmpty() && !getTextField().isFocusOwner();
-		}
+		boolean placeholderShowing() { return getText().isEmpty() && !getTextField().isFocusOwner(); }
 
 		/** The clear "x" this box carries (1.1.1 part X), or null: only the search box has one, never a gp bound. */
 		@Nullable
-		ClearX clearX()
-		{
-			return clear;
-		}
+		ClearX clearX() { return clear; }
 
 		/**
 		 * Puts a {@link ClearX} on the box's east side (the box lays out as a BorderLayout, the text field in the middle, so
@@ -1163,56 +996,38 @@ final class Widgets
 		 * text's own document say when it stands: any text, and it shows; none, and it goes. Called once, by
 		 * {@link Widgets#searchField}.
 		 */
-		void addClearX()
-		{
-			final ClearX x = new ClearX(this);
+		void addClearX() {
+			ClearX x = new ClearX(this);
 			clear = x;
 			add(x, BorderLayout.EAST);
-			getDocument().addDocumentListener(new DocumentListener()
-			{
+			getDocument().addDocumentListener(new DocumentListener() {
 				@Override
-				public void insertUpdate(DocumentEvent e)
-				{
-					x.sync();
-				}
+				public void insertUpdate(DocumentEvent e) { x.sync(); }
 
 				@Override
-				public void removeUpdate(DocumentEvent e)
-				{
-					x.sync();
-				}
+				public void removeUpdate(DocumentEvent e) { x.sync(); }
 
 				@Override
-				public void changedUpdate(DocumentEvent e)
-				{
-					x.sync();
-				}
+				public void changedUpdate(DocumentEvent e) { x.sync(); }
 			});
 			x.sync();
 		}
 
 		@Override
-		protected void paintChildren(Graphics g)
-		{
+		protected void paintChildren(Graphics g) {
 			super.paintChildren(g);
-			if (!placeholderShowing() || placeholder.isEmpty())
-			{
-				return;
-			}
-			final JTextField tf = getTextField();
-			final Graphics2D g2 = (Graphics2D) g.create();
-			try
-			{
+			if (!placeholderShowing() || placeholder.isEmpty()) { return; }
+			JTextField tf = getTextField();
+			Graphics2D g2 = (Graphics2D) g.create();
+			try {
 				g2.setFont(tf.getFont());
 				g2.setColor(PLACEHOLDER_COLOR);
-				final FontMetrics fm = g2.getFontMetrics();
-				final Insets in = tf.getInsets();
-				final int x = tf.getX() + in.left + 1;
-				final int y = tf.getY() + (tf.getHeight() - fm.getHeight()) / 2 + fm.getAscent();
+				FontMetrics fm = g2.getFontMetrics();
+				Insets in = tf.getInsets();
+				int x = tf.getX() + in.left + 1;
+				int y = tf.getY() + (tf.getHeight() - fm.getHeight()) / 2 + fm.getAscent();
 				g2.drawString(placeholder, x, y);
-			}
-			finally
-			{
+			} finally {
 				g2.dispose();
 			}
 		}
@@ -1232,8 +1047,7 @@ final class Widgets
 	 * glyph's right edge stands 5 px in from the box's right border, and it is centred between the box's top and bottom. The
 	 * cursor stays the default (no hand).
 	 */
-	static final class ClearX extends JComponent
-	{
+	static final class ClearX extends JComponent {
 		/** The glyph's side in px: the user's pick from 3, 4 and 5 px. */
 		static final int GLYPH = 5;
 		/** Air between the text field's right end and the glyph, so typed text never runs under it. */
@@ -1248,43 +1062,31 @@ final class Widgets
 		/** How many presses have asked the text field for the focus: what a headless JVM, with no focus owner, can read instead. */
 		int focusRequests;
 
-		ClearX(PlaceholderField owner)
-		{
+		ClearX(PlaceholderField owner) {
 			this.owner = owner;
 			setOpaque(false);
 			setFocusable(false);
 			setVisible(false);
 			setPreferredSize(new Dimension(WIDTH, GLYPH));
-			addMouseListener(new MouseAdapter()
-			{
+			addMouseListener(new MouseAdapter() {
 				@Override
-				public void mousePressed(MouseEvent e)
-				{
-					if (isPress(e))
-					{
+				public void mousePressed(MouseEvent e) {
+					if (isPress(e)) {
 						press();
 					}
 				}
 
 				@Override
-				public void mouseEntered(MouseEvent e)
-				{
-					setHot(true);
-				}
+				public void mouseEntered(MouseEvent e) { setHot(true); }
 
 				@Override
-				public void mouseExited(MouseEvent e)
-				{
-					setHot(false);
-				}
+				public void mouseExited(MouseEvent e) { setHot(false); }
 			});
 		}
 
 		/** The x is drawn white while the mouse is on it. */
-		private void setHot(boolean on)
-		{
-			if (hot != on)
-			{
+		private void setHot(boolean on) {
+			if (hot != on) {
 				hot = on;
 				repaint();
 			}
@@ -1294,8 +1096,7 @@ final class Widgets
 		 * The press: empties the box - through the text's own document, the road a keystroke and Escape take - and then asks the
 		 * text field for the focus. The x goes with the text, from {@link #sync}.
 		 */
-		void press()
-		{
+		void press() {
 			owner.setText("");
 			focusRequests++;
 			owner.getTextField().requestFocusInWindow();
@@ -1306,15 +1107,10 @@ final class Widgets
 		 * text field's room is the box's width less the x's while it stands. An x that goes is no longer under the mouse as far
 		 * as it knows.
 		 */
-		void sync()
-		{
-			final boolean show = !owner.getText().isEmpty();
-			if (show == isVisible())
-			{
-				return;
-			}
-			if (!show)
-			{
+		void sync() {
+			boolean show = !owner.getText().isEmpty();
+			if (show == isVisible()) { return; }
+			if (!show) {
 				hot = false;
 			}
 			setVisible(show);
@@ -1323,22 +1119,17 @@ final class Widgets
 		}
 
 		@Override
-		protected void paintComponent(Graphics g)
-		{
-			final Graphics2D g2 = (Graphics2D) g.create();
-			try
-			{
+		protected void paintComponent(Graphics g) {
+			Graphics2D g2 = (Graphics2D) g.create();
+			try {
 				g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
 				g2.setColor(hot ? Color.WHITE : PLACEHOLDER_COLOR);
-				final int top = (getHeight() - GLYPH) / 2;
-				for (int i = 0; i < GLYPH; i++)
-				{
+				int top = (getHeight() - GLYPH) / 2;
+				for (int i = 0; i < GLYPH; i++) {
 					g2.fillRect(AIR_LEFT + i, top + i, 1, 1);
 					g2.fillRect(AIR_LEFT + GLYPH - 1 - i, top + i, 1, 1);
 				}
-			}
-			finally
-			{
+			} finally {
 				g2.dispose();
 			}
 		}
@@ -1351,9 +1142,8 @@ final class Widgets
 	 * icons, fields, chips - are pinned, because a column stretches its rows to the widest one and the panel's
 	 * scroll pane never scrolls sideways.
 	 */
-	static <T extends JComponent> T fixed(T c, int width, int height)
-	{
-		final Dimension d = new Dimension(width, height);
+	static <T extends JComponent> T fixed(T c, int width, int height) {
+		Dimension d = new Dimension(width, height);
 		c.setPreferredSize(d);
 		c.setMinimumSize(d);
 		c.setMaximumSize(d);
@@ -1366,41 +1156,34 @@ final class Widgets
 	 * scales widths to the column's own width ({@code DynamicGridLayout.java:97-113}), which is what lets a
 	 * 213 px design fill the 225 or 242 px the sidebar actually has.
 	 */
-	static JPanel column(int vgap)
-	{
-		final JPanel p = new JPanel();
+	static JPanel column(int vgap) {
+		JPanel p = new JPanel();
 		p.setLayout(new DynamicGridLayout(0, 1, 0, vgap));
 		p.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		return p;
 	}
 
 	/** One line: something on the left, something filling the middle, something on the right. Any may be null. */
-	static JPanel bar(int gap, @Nullable JComponent west, @Nullable JComponent centre, @Nullable JComponent east)
-	{
-		final JPanel p = new JPanel(new BorderLayout(gap, 0));
+	static JPanel bar(int gap, @Nullable JComponent west, @Nullable JComponent centre, @Nullable JComponent east) {
+		JPanel p = new JPanel(new BorderLayout(gap, 0));
 		p.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		if (west != null)
-		{
+		if (west != null) {
 			p.add(west, BorderLayout.WEST);
 		}
-		if (centre != null)
-		{
+		if (centre != null) {
 			p.add(centre, BorderLayout.CENTER);
 		}
-		if (east != null)
-		{
+		if (east != null) {
 			p.add(east, BorderLayout.EAST);
 		}
 		return p;
 	}
 
 	/** Equal-width cells in one line, for the chip rows. */
-	static JPanel grid(int gap, JComponent... items)
-	{
-		final JPanel p = new JPanel(new GridLayout(1, items.length, gap, 0));
+	static JPanel grid(int gap, JComponent... items) {
+		JPanel p = new JPanel(new GridLayout(1, items.length, gap, 0));
 		p.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		for (JComponent c : items)
-		{
+		for (JComponent c : items) {
 			p.add(c);
 		}
 		return p;
@@ -1411,9 +1194,8 @@ final class Widgets
 	 * viewport ({@code javax.swing.ViewportLayout}), and {@link DynamicGridLayout} would then scale every row
 	 * TALLER to fill it; anchored north, the column keeps its rows' heights and the holder takes the slack.
 	 */
-	static JPanel north(JComponent c)
-	{
-		final JPanel holder = new JPanel(new BorderLayout());
+	static JPanel north(JComponent c) {
+		JPanel holder = new JPanel(new BorderLayout());
 		holder.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		holder.add(c, BorderLayout.NORTH);
 		return holder;

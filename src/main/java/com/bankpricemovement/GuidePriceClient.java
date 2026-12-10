@@ -95,8 +95,7 @@ import org.slf4j.LoggerFactory;
  * the wire for {@link #cancelInFlight()}, and the "a failure has already been logged loudly" flag - all three live
  * in the {@link WikiCalls} it shares with {@link TradedPriceClient}.
  */
-public class GuidePriceClient
-{
+public class GuidePriceClient {
 	private static final Logger log = LoggerFactory.getLogger(GuidePriceClient.class);
 
 	/** The wiki's MediaWiki API endpoint - the revision index (L4) and the batched bodies (L6) both go here. */
@@ -185,8 +184,7 @@ public class GuidePriceClient
 	 */
 	private final WikiCalls calls;
 
-	public GuidePriceClient(final OkHttpClient client, final Gson gson)
-	{
+	public GuidePriceClient(OkHttpClient client, Gson gson) {
 		calls = new WikiCalls(log, client, gson, "wiki", "wiki fetches are switched off (developer mode)",
 			" - movement will show stored data until it recovers", this::httpDetail);
 		this.gson = gson;
@@ -222,9 +220,8 @@ public class GuidePriceClient
 	 *                     it is in hand
 	 * @return a future completing with the history, or exceptionally with {@link WikiPriceException}
 	 */
-	public CompletableFuture<List<RevisionRef>> fetchRevisionIndex(final long nowMillis, final long reachSeconds)
-	{
-		final CompletableFuture<List<RevisionRef>> done = new CompletableFuture<>();
+	public CompletableFuture<List<RevisionRef>> fetchRevisionIndex(long nowMillis, long reachSeconds) {
+		CompletableFuture<List<RevisionRef>> done = new CompletableFuture<>();
 		indexPage(null, 1, reachSeconds, new ArrayList<>(), done);
 		return done;
 	}
@@ -234,19 +231,14 @@ public class GuidePriceClient
 	 * completion runs on OkHttp's dispatcher thread; every path through it completes {@code done} or starts exactly
 	 * one more call, and a {@link Throwable} out of it completes {@code done} first (B006's rule, {@link WikiCalls}).
 	 */
-	private void indexPage(final String token, final int call, final long reachSeconds, final List<RevisionRef> found,
-		final CompletableFuture<List<RevisionRef>> done)
-	{
-		final CompletableFuture<IndexPage> page = calls.request(
+	private void indexPage(String token, int call, long reachSeconds, List<RevisionRef> found,
+		CompletableFuture<List<RevisionRef>> done) {
+		CompletableFuture<IndexPage> page = calls.request(
 			token == null ? revisionIndexUrl() : revisionIndexUrl(token), this::parseRevisionPage);
-		page.whenComplete((answer, error) ->
-		{
-			try
-			{
-				if (error != null)
-				{
-					if (call > 1 && !found.isEmpty())
-					{
+		page.whenComplete((answer, error) -> {
+			try {
+				if (error != null) {
+					if (call > 1 && !found.isEmpty()) {
 						found.sort(RevisionRef.NEWEST_FIRST);
 						log.debug("bank-portfolio-tracker: the revision index run was cut short at call {} ({}): keeping the"
 							+ " {} revisions of the earlier calls", call, WikiCalls.messageOf(error), found.size());
@@ -259,32 +251,24 @@ public class GuidePriceClient
 				}
 				found.addAll(answer.revisions);
 				long oldest = Long.MAX_VALUE;
-				for (final RevisionRef ref : found)
-				{
+				for (RevisionRef ref : found) {
 					oldest = Math.min(oldest, ref.editSeconds());
 				}
-				if (oldest > reachSeconds && answer.next != null && call < MAX_INDEX_PAGES)
-				{
+				if (oldest > reachSeconds && answer.next != null && call < MAX_INDEX_PAGES) {
 					indexPage(answer.next, call + 1, reachSeconds, found, done);
 					return;
 				}
 				found.sort(RevisionRef.NEWEST_FIRST);
-				if (call > 1)
-				{
+				if (call > 1) {
 					log.info("bank-portfolio-tracker: paged the guide-table revision index: {} revisions in {} calls,"
 						+ " {} back to {}", found.size(), call, found.get(0).editDay(),
 						found.get(found.size() - 1).editDay());
 				}
 				done.complete(found);
-			}
-			catch (final Throwable t)
-			{
+			} catch (Throwable t) {
 				done.completeExceptionally(new WikiPriceException(
 					"could not page the revision index: " + WikiCalls.messageOf(t), t));
-				if (t instanceof Error)
-				{
-					throw (Error) t;
-				}
+				if (t instanceof Error) { throw (Error) t; }
 			}
 		});
 	}
@@ -293,14 +277,10 @@ public class GuidePriceClient
 	 * The answer of an index run whose paging was cut short by a failed later page ({@link #fetchRevisionIndex}): the
 	 * revisions of the earlier calls, newest first. A list in every other respect; the type is the flag.
 	 */
-	static final class CutShortIndex extends ArrayList<RevisionRef>
-	{
+	static final class CutShortIndex extends ArrayList<RevisionRef> {
 		private static final long serialVersionUID = 1L;
 
-		CutShortIndex(final Collection<? extends RevisionRef> revisions)
-		{
-			super(revisions);
-		}
+		CutShortIndex(Collection<? extends RevisionRef> revisions) { super(revisions); }
 	}
 
 	// ---------------------------------------------------------------- L6: the batched bodies
@@ -327,18 +307,15 @@ public class GuidePriceClient
 	 * @return a future completing with revision id to table, or exceptionally with {@link WikiPriceException} -
 	 *         including when no id is usable, or when more than {@value #MAX_REVIDS} are asked for at once
 	 */
-	public CompletableFuture<Map<Long, GuideSnapshot>> fetchTables(final Collection<Long> revIds, final long nowMillis)
-	{
-		final List<Long> ids = usableIds(revIds);
-		if (ids.isEmpty())
-		{
+	public CompletableFuture<Map<Long, GuideSnapshot>> fetchTables(Collection<Long> revIds, long nowMillis) {
+		List<Long> ids = usableIds(revIds);
+		if (ids.isEmpty()) {
 			// Deliberately a failure and not an empty success: a caller that asked for nothing has a bug, and an
 			// empty map would look like "every requested revision was fetched" to the code that stores baselines.
 			return WikiCalls.failed(new WikiPriceException("no usable revision ids to fetch"));
 		}
 
-		if (ids.size() > MAX_REVIDS)
-		{
+		if (ids.size() > MAX_REVIDS) {
 			return WikiCalls.failed(new WikiPriceException(
 				"a batched revision fetch may carry at most " + MAX_REVIDS + " ids, was asked for " + ids.size()));
 		}
@@ -353,8 +330,7 @@ public class GuidePriceClient
 	 *                  "weekly" means and so the signature matches the other two fetches
 	 * @return a future completing with item id to wiki name, or exceptionally with {@link WikiPriceException}
 	 */
-	public CompletableFuture<Map<Integer, String>> fetchMapping(final long nowMillis)
-	{
+	public CompletableFuture<Map<Integer, String>> fetchMapping(long nowMillis) {
 		return calls.request(MAPPING_URL, this::parseMapping);
 	}
 
@@ -362,16 +338,10 @@ public class GuidePriceClient
 	 * Developer-mode kill switch for the {@code wiki=on|off} bridge verb (L13); true is the shipped state.
 	 * User-facing behaviour must never depend on this (workspace rule: no user feature may need a dev hook).
 	 */
-	public void setEnabled(final boolean enabled)
-	{
-		calls.enabled = enabled;
-	}
+	public void setEnabled(boolean enabled) { calls.enabled = enabled; }
 
 	/** @see #setEnabled(boolean) */
-	public boolean isEnabled()
-	{
-		return calls.enabled;
-	}
+	public boolean isEnabled() { return calls.enabled; }
 
 	// ---------------------------------------------------------------- the exact URLs (L4, L6)
 
@@ -388,8 +358,7 @@ public class GuidePriceClient
 	 * {@code pchar / "/" / "?"}) while {@code addQueryParameter} would still be a second spelling of the same
 	 * thing; one literal is the shape a maintainer can paste into curl to reproduce a bug.
 	 */
-	static String revisionIndexUrl()
-	{
+	static String revisionIndexUrl() {
 		return API_URL
 			+ "?action=query"
 			+ "&prop=revisions"
@@ -406,8 +375,7 @@ public class GuidePriceClient
 	 * {@code &rvcontinue=<token>}, which carries nothing but the timestamp and revision id the previous page stopped at
 	 * ({@link #parseRevisionPage} refuses any other shape).
 	 */
-	static String revisionIndexUrl(final String continueToken)
-	{
+	static String revisionIndexUrl(String continueToken) {
 		return revisionIndexUrl() + "&rvcontinue=" + continueToken;
 	}
 
@@ -420,13 +388,10 @@ public class GuidePriceClient
 	 * {@code timestamp} rides along because {@link #parseTables} needs each revision's own save time to bound the
 	 * {@code %LAST_UPDATE%} check (L7).
 	 */
-	static String tablesUrl(final Collection<Long> revIds)
-	{
-		final StringBuilder ids = new StringBuilder();
-		for (final Long revId : revIds)
-		{
-			if (ids.length() > 0)
-			{
+	static String tablesUrl(Collection<Long> revIds) {
+		StringBuilder ids = new StringBuilder();
+		for (Long revId : revIds) {
+			if (ids.length() > 0) {
 				ids.append('|');
 			}
 			ids.append(revId);
@@ -465,47 +430,32 @@ public class GuidePriceClient
 	 * @throws WikiPriceException on a non-object body, an {@code error} member, a missing page or no usable
 	 *                            revision at all
 	 */
-	IndexPage parseRevisionPage(final String json) throws WikiPriceException
-	{
-		final JsonObject root = readObject(json);
+	IndexPage parseRevisionPage(String json) throws WikiPriceException {
+		JsonObject root = readObject(json);
 		failOnErrorMember(root);
 
-		final List<RevisionRef> index = new ArrayList<>();
-		for (final JsonObject revision : revisionsOf(root))
-		{
-			final Long revId = optLong(revision, "revid");
-			if (revId == null || revId <= 0L)
-			{
-				continue;
-			}
+		List<RevisionRef> index = new ArrayList<>();
+		for (JsonObject revision : revisionsOf(root)) {
+			Long revId = optLong(revision, "revid");
+			if (revId == null || revId <= 0L) { continue; }
 
-			final Long editSeconds = optInstantSeconds(revision);
-			if (editSeconds == null)
-			{
-				continue;
-			}
+			Long editSeconds = optInstantSeconds(revision);
+			if (editSeconds == null) { continue; }
 
 			index.add(new RevisionRef(revId, editSeconds, memberText(revision, "user"),
 				memberText(revision, "comment")));
 		}
 
-		if (index.isEmpty())
-		{
-			throw new WikiPriceException("the wiki listed no usable revisions of " + PAGE);
-		}
+		if (index.isEmpty()) { throw new WikiPriceException("the wiki listed no usable revisions of " + PAGE); }
 
 		index.sort(RevisionRef.NEWEST_FIRST);
 		String next = null;
-		final JsonElement more = root.get("continue");
-		if (more != null && more.isJsonObject())
-		{
-			final String token = memberText(more.getAsJsonObject(), "rvcontinue");
-			if (token != null && CONTINUE_TOKEN.matcher(token).matches())
-			{
+		JsonElement more = root.get("continue");
+		if (more != null && more.isJsonObject()) {
+			String token = memberText(more.getAsJsonObject(), "rvcontinue");
+			if (token != null && CONTINUE_TOKEN.matcher(token).matches()) {
 				next = token;
-			}
-			else if (token != null)
-			{
+			} else if (token != null) {
 				log.debug("bank-portfolio-tracker: the revision index's continuation token has an unknown shape - paging"
 					+ " stops here");
 			}
@@ -514,15 +464,13 @@ public class GuidePriceClient
 	}
 
 	/** One page of the revision index: what {@link #parseRevisionPage} read. Immutable. */
-	static final class IndexPage
-	{
+	static final class IndexPage {
 		/** The page's revisions, newest first; never empty. */
 		final List<RevisionRef> revisions;
 		/** The wiki's {@code rvcontinue} token for the next page, or null when there is none to follow. */
 		final String next;
 
-		IndexPage(final List<RevisionRef> revisions, final String next)
-		{
+		IndexPage(List<RevisionRef> revisions, String next) {
 			this.revisions = Collections.unmodifiableList(revisions);
 			this.next = next;
 		}
@@ -545,44 +493,34 @@ public class GuidePriceClient
 	 * @throws WikiPriceException on a non-object body, an {@code error} member, or a batch in which no revision
 	 *                            survived (a route change, as opposed to one odd revision)
 	 */
-	Map<Long, GuideSnapshot> parseTables(final String json, final long nowMillis) throws WikiPriceException
-	{
-		final JsonObject root = readObject(json);
+	Map<Long, GuideSnapshot> parseTables(String json, long nowMillis) throws WikiPriceException {
+		JsonObject root = readObject(json);
 		failOnErrorMember(root);
 
-		final Map<Long, GuideSnapshot> tables = new LinkedHashMap<>();
-		for (final JsonObject revision : revisionsOf(root))
-		{
-			final Long revId = optLong(revision, "revid");
-			final Long editSeconds = optInstantSeconds(revision);
-			if (revId == null || revId <= 0L || editSeconds == null)
-			{
-				continue;
-			}
+		Map<Long, GuideSnapshot> tables = new LinkedHashMap<>();
+		for (JsonObject revision : revisionsOf(root)) {
+			Long revId = optLong(revision, "revid");
+			Long editSeconds = optInstantSeconds(revision);
+			if (revId == null || revId <= 0L || editSeconds == null) { continue; }
 
-			final String content = contentOf(revision);
-			if (content == null || content.trim().isEmpty())
-			{
+			String content = contentOf(revision);
+			if (content == null || content.trim().isEmpty()) {
 				log.debug("bank-portfolio-tracker: revision {} came back without content", revId);
 				continue;
 			}
 
-			final JsonObject body;
-			final Map<String, Long> prices;
-			try
-			{
+			JsonObject body;
+			Map<String, Long> prices;
+			try {
 				body = readObject(content);
 				prices = tableOf(body);
-			}
-			catch (final WikiPriceException e)
-			{
+			} catch (WikiPriceException e) {
 				log.debug("bank-portfolio-tracker: revision {} carried no usable table: {}", revId, e.getMessage());
 				continue;
 			}
 
-			final long dataSeconds = dataSecondsOf(body);
-			if (dataSeconds < editSeconds - MAX_DATA_LAG_SECONDS || dataSeconds > editSeconds + MAX_DATA_LEAD_SECONDS)
-			{
+			long dataSeconds = dataSecondsOf(body);
+			if (dataSeconds < editSeconds - MAX_DATA_LAG_SECONDS || dataSeconds > editSeconds + MAX_DATA_LEAD_SECONDS) {
 				// No day marker, or one that cannot belong to this revision. Guessing a day here would produce a
 				// row labelled with a date its numbers are not from - the exact defect addendum L exists to fix.
 				log.debug("bank-portfolio-tracker: revision {} has a {} of {} against an edit time of {} - skipped",
@@ -593,10 +531,7 @@ public class GuidePriceClient
 			tables.put(revId, new GuideSnapshot(revId, editSeconds, dataSeconds, nowMillis, prices));
 		}
 
-		if (tables.isEmpty())
-		{
-			throw new WikiPriceException("the wiki returned no usable guide tables");
-		}
+		if (tables.isEmpty()) { throw new WikiPriceException("the wiki returned no usable guide tables"); }
 		return tables;
 	}
 
@@ -620,10 +555,7 @@ public class GuidePriceClient
 	 *
 	 * @throws WikiPriceException on a non-object body or a table with no prices in it
 	 */
-	Map<String, Long> parseGuideTable(final String json) throws WikiPriceException
-	{
-		return tableOf(readObject(json));
-	}
+	Map<String, Long> parseGuideTable(String json) throws WikiPriceException { return tableOf(readObject(json)); }
 
 	/**
 	 * The {@code /mapping} array as item id to wiki name. Shape:
@@ -639,37 +571,23 @@ public class GuidePriceClient
 	 *
 	 * @throws WikiPriceException on a body that is not a JSON array, or an array with no usable entries
 	 */
-	Map<Integer, String> parseMapping(final String json) throws WikiPriceException
-	{
-		final JsonElement root = readElement(json);
-		if (!root.isJsonArray())
-		{
-			throw new WikiPriceException("the wiki mapping response was not a JSON array");
-		}
+	Map<Integer, String> parseMapping(String json) throws WikiPriceException {
+		JsonElement root = readElement(json);
+		if (!root.isJsonArray()) { throw new WikiPriceException("the wiki mapping response was not a JSON array"); }
 
-		final JsonArray array = root.getAsJsonArray();
-		final Map<Integer, String> names = new LinkedHashMap<>();
-		for (final JsonElement element : array)
-		{
-			if (element == null || !element.isJsonObject())
-			{
-				continue;
-			}
+		JsonArray array = root.getAsJsonArray();
+		Map<Integer, String> names = new LinkedHashMap<>();
+		for (JsonElement element : array) {
+			if (element == null || !element.isJsonObject()) { continue; }
 
-			final JsonObject entry = element.getAsJsonObject();
-			final Long id = optLong(entry, "id");
-			final String name = memberText(entry, "name");
-			if (id == null || name == null || name.isEmpty() || id <= 0L || id > Integer.MAX_VALUE)
-			{
-				continue;
-			}
+			JsonObject entry = element.getAsJsonObject();
+			Long id = optLong(entry, "id");
+			String name = memberText(entry, "name");
+			if (id == null || name == null || name.isEmpty() || id <= 0L || id > Integer.MAX_VALUE) { continue; }
 			names.put(id.intValue(), name);
 		}
 
-		if (names.isEmpty())
-		{
-			throw new WikiPriceException("the wiki mapping table carried no entries");
-		}
+		if (names.isEmpty()) { throw new WikiPriceException("the wiki mapping table carried no entries"); }
 		return names;
 	}
 
@@ -680,25 +598,18 @@ public class GuidePriceClient
 	 * off or its config profile changes: a batched body download is most of a megabyte, and neither finishing it
 	 * nor parsing six tables afterwards can produce anything but a discarded result.
 	 */
-	public void cancelInFlight()
-	{
-		calls.cancelInFlight();
-	}
+	public void cancelInFlight() { calls.cancelInFlight(); }
 
 	/**
 	 * The revision ids worth asking for: non-null, positive, in the caller's order and each named once. A
 	 * duplicate would be answered once by MediaWiki anyway; collapsing it here keeps the {@code revids=} count
 	 * honest against {@value #MAX_REVIDS}.
 	 */
-	private static List<Long> usableIds(final Collection<Long> revIds)
-	{
-		final Set<Long> unique = new LinkedHashSet<>();
-		if (revIds != null)
-		{
-			for (final Long revId : revIds)
-			{
-				if (revId != null && revId > 0L)
-				{
+	private static List<Long> usableIds(Collection<Long> revIds) {
+		Set<Long> unique = new LinkedHashSet<>();
+		if (revIds != null) {
+			for (Long revId : revIds) {
+				if (revId != null && revId > 0L) {
 					unique.add(revId);
 				}
 			}
@@ -713,32 +624,22 @@ public class GuidePriceClient
 	 *
 	 * @throws WikiPriceException when there is no {@code query} object at all (a shape this parser cannot read)
 	 */
-	private static List<JsonObject> revisionsOf(final JsonObject root) throws WikiPriceException
-	{
-		final JsonElement query = root.get("query");
-		if (query == null || !query.isJsonObject())
-		{
+	private static List<JsonObject> revisionsOf(JsonObject root) throws WikiPriceException {
+		JsonElement query = root.get("query");
+		if (query == null || !query.isJsonObject()) {
 			throw new WikiPriceException("the wiki revision response has no query object");
 		}
 
-		final List<JsonObject> revisions = new ArrayList<>();
-		final JsonElement pages = query.getAsJsonObject().get("pages");
-		if (pages == null)
-		{
-			return revisions;
-		}
+		List<JsonObject> revisions = new ArrayList<>();
+		JsonElement pages = query.getAsJsonObject().get("pages");
+		if (pages == null) { return revisions; }
 
-		if (pages.isJsonObject())
-		{
-			for (final Map.Entry<String, JsonElement> page : pages.getAsJsonObject().entrySet())
-			{
+		if (pages.isJsonObject()) {
+			for (Map.Entry<String, JsonElement> page : pages.getAsJsonObject().entrySet()) {
 				collectRevisions(page.getValue(), revisions);
 			}
-		}
-		else if (pages.isJsonArray())
-		{
-			for (final JsonElement page : pages.getAsJsonArray())
-			{
+		} else if (pages.isJsonArray()) {
+			for (JsonElement page : pages.getAsJsonArray()) {
 				collectRevisions(page, revisions);
 			}
 		}
@@ -746,23 +647,14 @@ public class GuidePriceClient
 	}
 
 	/** Appends one page's {@code revisions} array; a missing page or a malformed entry adds nothing. */
-	private static void collectRevisions(final JsonElement page, final List<JsonObject> into)
-	{
-		if (page == null || !page.isJsonObject())
-		{
-			return;
-		}
+	private static void collectRevisions(JsonElement page, List<JsonObject> into) {
+		if (page == null || !page.isJsonObject()) { return; }
 
-		final JsonElement revisions = page.getAsJsonObject().get("revisions");
-		if (revisions == null || !revisions.isJsonArray())
-		{
-			return;
-		}
+		JsonElement revisions = page.getAsJsonObject().get("revisions");
+		if (revisions == null || !revisions.isJsonArray()) { return; }
 
-		for (final JsonElement revision : revisions.getAsJsonArray())
-		{
-			if (revision != null && revision.isJsonObject())
-			{
+		for (JsonElement revision : revisions.getAsJsonArray()) {
+			if (revision != null && revision.isJsonObject()) {
 				into.add(revision.getAsJsonObject());
 			}
 		}
@@ -773,41 +665,26 @@ public class GuidePriceClient
 	 * the bare {@code content} and the pre-1.32 {@code *} members are read as well so a change of API default
 	 * cannot silently empty every table.
 	 */
-	private static String contentOf(final JsonObject revision)
-	{
-		final JsonElement slots = revision.get("slots");
-		if (slots != null && slots.isJsonObject())
-		{
-			final JsonElement main = slots.getAsJsonObject().get("main");
-			if (main != null && main.isJsonObject())
-			{
-				final String text = rawText(main.getAsJsonObject().get("content"));
-				if (text != null)
-				{
-					return text;
-				}
+	private static String contentOf(JsonObject revision) {
+		JsonElement slots = revision.get("slots");
+		if (slots != null && slots.isJsonObject()) {
+			JsonElement main = slots.getAsJsonObject().get("main");
+			if (main != null && main.isJsonObject()) {
+				String text = rawText(main.getAsJsonObject().get("content"));
+				if (text != null) { return text; }
 			}
 		}
 
-		final String direct = rawText(revision.get("content"));
+		String direct = rawText(revision.get("content"));
 		return direct != null ? direct : rawText(revision.get("*"));
 	}
 
 	/** A JSON string member as its whole text - unlike {@link #memberText} this is never truncated. */
-	private static String rawText(final JsonElement value)
-	{
-		if (value == null || value.isJsonNull() || !value.isJsonPrimitive())
-		{
-			return null;
-		}
-		try
-		{
+	private static String rawText(JsonElement value) {
+		if (value == null || value.isJsonNull() || !value.isJsonPrimitive()) { return null; }
+		try {
 			return value.getAsString();
-		}
-		catch (final RuntimeException e)
-		{
-			return null;
-		}
+		} catch (RuntimeException e) { return null; }
 	}
 
 	/**
@@ -816,34 +693,22 @@ public class GuidePriceClient
 	 *
 	 * @throws WikiPriceException when nothing in the object is a price
 	 */
-	private static Map<String, Long> tableOf(final JsonObject root) throws WikiPriceException
-	{
-		final Map<String, Long> prices = new HashMap<>();
-		for (final Map.Entry<String, JsonElement> entry : root.entrySet())
-		{
-			final String name = entry.getKey();
-			if (name == null || name.isEmpty() || name.charAt(0) == BOOKKEEPING_PREFIX)
-			{
-				continue;
-			}
+	private static Map<String, Long> tableOf(JsonObject root) throws WikiPriceException {
+		Map<String, Long> prices = new HashMap<>();
+		for (Map.Entry<String, JsonElement> entry : root.entrySet()) {
+			String name = entry.getKey();
+			if (name == null || name.isEmpty() || name.charAt(0) == BOOKKEEPING_PREFIX) { continue; }
 
-			final Long price = WikiCalls.asLong(entry.getValue());
-			if (price == null)
-			{
-				continue;
-			}
+			Long price = WikiCalls.asLong(entry.getValue());
+			if (price == null) { continue; }
 
-			final String folded = GuideSnapshot.key(name);
-			if (folded != null && !folded.isEmpty())
-			{
+			String folded = GuideSnapshot.key(name);
+			if (folded != null && !folded.isEmpty()) {
 				prices.put(folded, price);
 			}
 		}
 
-		if (prices.isEmpty())
-		{
-			throw new WikiPriceException("the wiki guide table carried no prices");
-		}
+		if (prices.isEmpty()) { throw new WikiPriceException("the wiki guide table carried no prices"); }
 		return prices;
 	}
 
@@ -852,9 +717,8 @@ public class GuidePriceClient
 	 * {@link #parseTables} treats as "outside the allowed window" and refuses (L7). Never guessed from the
 	 * revision timestamp: the whole point of the marker is that the two disagree on 4 of 38 sampled bodies.
 	 */
-	private static long dataSecondsOf(final JsonObject root)
-	{
-		final Long seconds = optLong(root, LAST_UPDATE_KEY);
+	private static long dataSecondsOf(JsonObject root) {
+		Long seconds = optLong(root, LAST_UPDATE_KEY);
 		return seconds == null ? 0L : seconds;
 	}
 
@@ -863,20 +727,13 @@ public class GuidePriceClient
 	 * revision its place in the index or the batch: without a save time there is no time to select on and no
 	 * window to validate a body's time marker against.
 	 */
-	private static Long optInstantSeconds(final JsonObject revision)
-	{
-		final String timestamp = memberText(revision, "timestamp");
-		if (timestamp == null)
-		{
-			return null;
-		}
+	private static Long optInstantSeconds(JsonObject revision) {
+		String timestamp = memberText(revision, "timestamp");
+		if (timestamp == null) { return null; }
 
-		try
-		{
+		try {
 			return Instant.parse(timestamp).getEpochSecond();
-		}
-		catch (final DateTimeParseException e)
-		{
+		} catch (DateTimeParseException e) {
 			log.debug("bank-portfolio-tracker: revision timestamp is not ISO-8601: {}", timestamp);
 			return null;
 		}
@@ -886,13 +743,9 @@ public class GuidePriceClient
 	 * MediaWiki reports an error as {@code {"error":{"code":"...","info":"..."}}} with HTTP 200, so the body -
 	 * not the status - is the failure test. Checked before anything else is read out of the envelope.
 	 */
-	private void failOnErrorMember(final JsonObject root) throws WikiPriceException
-	{
-		final String error = memberText(root, "error");
-		if (error != null)
-		{
-			throw new WikiPriceException("wiki error: " + error);
-		}
+	private void failOnErrorMember(JsonObject root) throws WikiPriceException {
+		String error = memberText(root, "error");
+		if (error != null) { throw new WikiPriceException("wiki error: " + error); }
 	}
 
 	/**
@@ -900,13 +753,9 @@ public class GuidePriceClient
 	 * array, or a bare string from Gson's lenient reader) becomes a clean failure rather than a
 	 * ClassCastException out of {@code fromJson(json, JsonObject.class)}.
 	 */
-	private JsonObject readObject(final String json) throws WikiPriceException
-	{
-		final JsonElement root = readElement(json);
-		if (!root.isJsonObject())
-		{
-			throw new WikiPriceException("wiki response was not a JSON object");
-		}
+	private JsonObject readObject(String json) throws WikiPriceException {
+		JsonElement root = readElement(json);
+		if (!root.isJsonObject()) { throw new WikiPriceException("wiki response was not a JSON object"); }
 		return root.getAsJsonObject();
 	}
 
@@ -915,25 +764,17 @@ public class GuidePriceClient
 	 * a Plugin Hub blocker (C46), and Gson 2.8.5 (the version the pinned client ships) has no static
 	 * {@code JsonParser.parseString} to reach for instead.
 	 */
-	private JsonElement readElement(final String json) throws WikiPriceException
-	{
-		if (json == null || json.trim().isEmpty())
-		{
-			throw new WikiPriceException("empty response from the wiki");
-		}
+	private JsonElement readElement(String json) throws WikiPriceException {
+		if (json == null || json.trim().isEmpty()) { throw new WikiPriceException("empty response from the wiki"); }
 
-		final JsonElement root;
-		try
-		{
+		JsonElement root;
+		try {
 			root = gson.fromJson(json, JsonElement.class);
-		}
-		catch (final RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			throw new WikiPriceException("malformed JSON from the wiki: " + WikiCalls.messageOf(e), e);
 		}
 
-		if (root == null || root.isJsonNull())
-		{
+		if (root == null || root.isJsonNull()) {
 			// A literal "null" body: JSON-shaped, but there is nothing in it for any caller to read.
 			throw new WikiPriceException("wiki response was a JSON null");
 		}
@@ -945,27 +786,18 @@ public class GuidePriceClient
 	 * {@code int} comfortably holds (a revid is already past 15 million and a price past two billion), so every
 	 * number is read as a long. A member that is absent, JSON null, or not a number reads as null.
 	 */
-	private static Long optLong(final JsonObject object, final String key)
-	{
+	private static Long optLong(JsonObject object, String key) {
 		return object == null ? null : WikiCalls.asLong(object.get(key));
 	}
 
 	/** A member rendered as short text, or null when it is absent or JSON null. Never throws. */
-	private static String memberText(final JsonObject root, final String key)
-	{
-		final JsonElement value = root.get(key);
-		if (value == null || value.isJsonNull())
-		{
-			return null;
-		}
-		if (value.isJsonPrimitive())
-		{
-			try
-			{
+	private static String memberText(JsonObject root, String key) {
+		JsonElement value = root.get(key);
+		if (value == null || value.isJsonNull()) { return null; }
+		if (value.isJsonPrimitive()) {
+			try {
 				return WikiCalls.truncate(value.getAsString());
-			}
-			catch (final RuntimeException e)
-			{
+			} catch (RuntimeException e) {
 				// fall through to the structural rendering
 			}
 		}
@@ -976,15 +808,9 @@ public class GuidePriceClient
 	 * What a non-2xx answer's body adds to the failure: the wiki's own {@code error} member, or null for a body that
 	 * is not JSON (an HTML error page, cloudflare's one-byte 403) - normal here, the status is the information.
 	 */
-	private String httpDetail(final String body)
-	{
-		try
-		{
+	private String httpDetail(String body) {
+		try {
 			return memberText(readObject(body), "error");
-		}
-		catch (final WikiPriceException e)
-		{
-			return null;
-		}
+		} catch (WikiPriceException e) { return null; }
 	}
 }

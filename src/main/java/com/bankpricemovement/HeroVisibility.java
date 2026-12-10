@@ -29,8 +29,7 @@ package com.bankpricemovement;
  * settings panel as well as from the card's right-click menu; {@link BankPriceMovementPlugin#heroFromConfig()}
  * is the one place the three are read back into this value.
  */
-public final class HeroVisibility
-{
+public final class HeroVisibility {
 	/** Everything shown - the default a fresh profile gets, and what addendum M's card always drew (O2). */
 	public static final HeroVisibility ALL = new HeroVisibility(true, true, true);
 	/** All three figures hidden: the card keeps its caption, its chips and its footnote and nothing else (O3). */
@@ -40,8 +39,7 @@ public final class HeroVisibility
 	private final boolean gp;
 	private final boolean pct;
 
-	private HeroVisibility(boolean value, boolean gp, boolean pct)
-	{
+	private HeroVisibility(boolean value, boolean gp, boolean pct) {
 		this.value = value;
 		this.gp = gp;
 		this.pct = pct;
@@ -52,86 +50,45 @@ public final class HeroVisibility
 	 * @param gp    whether the move line carries the gp change
 	 * @param pct   whether the move line carries the percentage
 	 */
-	public static HeroVisibility of(boolean value, boolean gp, boolean pct)
-	{
-		if (value && gp && pct)
-		{
-			return ALL;
-		}
-		if (!value && !gp && !pct)
-		{
-			return NONE;
-		}
+	public static HeroVisibility of(boolean value, boolean gp, boolean pct) {
+		if (value && gp && pct) { return ALL; }
+		if (!value && !gp && !pct) { return NONE; }
 		return new HeroVisibility(value, gp, pct);
 	}
 
 	/** Whether the whole-bank total is drawn; with it off the 28 px line is REMOVED and the card shrinks (O3). */
-	public boolean value()
-	{
-		return value;
-	}
+	public boolean value() { return value; }
 
 	/** Whether the move line carries the gp change ("+12.4m"). */
-	public boolean gp()
-	{
-		return gp;
-	}
+	public boolean gp() { return gp; }
 
 	/** Whether the move line carries the percentage ("+1.0%"). */
-	public boolean pct()
-	{
-		return pct;
-	}
+	public boolean pct() { return pct; }
 
 	/**
 	 * Whether the move line exists at all: with BOTH figures off the line is removed and the direction triangle
 	 * goes with it (O3). The card's coloured left edge is not a figure and stays either way - it is a direction
 	 * hint, and hiding a number is not the same as hiding which way the bank went.
 	 */
-	public boolean moveLine()
-	{
-		return gp || pct;
-	}
+	public boolean moveLine() { return gp || pct; }
 
 	/** Whether any figure is drawn at all; false is {@link #NONE}, the caption-chips-footnote card. */
-	public boolean any()
-	{
-		return value || gp || pct;
-	}
+	public boolean any() { return value || gp || pct; }
 
-	public HeroVisibility withValue(boolean shown)
-	{
-		return shown == value ? this : of(shown, gp, pct);
-	}
+	public HeroVisibility withValue(boolean shown) { return shown == value ? this : of(shown, gp, pct); }
 
-	public HeroVisibility withGp(boolean shown)
-	{
-		return shown == gp ? this : of(value, shown, pct);
-	}
+	public HeroVisibility withGp(boolean shown) { return shown == gp ? this : of(value, shown, pct); }
 
-	public HeroVisibility withPct(boolean shown)
-	{
-		return shown == pct ? this : of(value, gp, shown);
-	}
+	public HeroVisibility withPct(boolean shown) { return shown == pct ? this : of(value, gp, shown); }
 
 	@Override
-	public boolean equals(Object o)
-	{
-		if (this == o)
-		{
-			return true;
-		}
-		if (!(o instanceof HeroVisibility))
-		{
-			return false;
-		}
-		final HeroVisibility other = (HeroVisibility) o;
+	public boolean equals(Object o) {
+		if (this == o) { return true; }
+		if (!(o instanceof HeroVisibility)) { return false; }
+		HeroVisibility other = (HeroVisibility) o;
 		return value == other.value && gp == other.gp && pct == other.pct;
 	}
 
 	@Override
-	public int hashCode()
-	{
-		return (value ? 4 : 0) | (gp ? 2 : 0) | (pct ? 1 : 0);
-	}
+	public int hashCode() { return (value ? 4 : 0) | (gp ? 2 : 0) | (pct ? 1 : 0); }
 }

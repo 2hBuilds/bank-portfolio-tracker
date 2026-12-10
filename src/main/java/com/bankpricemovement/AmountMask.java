@@ -17,8 +17,7 @@ import javax.annotation.Nullable;
  * about how much the player has. The drawers ask here and keep no rule of their own: with the amounts SHOWN every method
  * answers the text it was handed, so the sidebar is byte for byte what it was before the eye existed.
  */
-final class AmountMask
-{
+final class AmountMask {
 	/** A bullet: a typed dot, because the drawn glyphs a bitmap face lacks would need an image for each size. */
 	private static final String DOT = "\u2022";
 
@@ -27,13 +26,11 @@ final class AmountMask
 	/** The mask for a gp change and for an item quantity: three dots. */
 	static final String SHORT = DOT + DOT + DOT;
 
-	private AmountMask()
-	{
+	private AmountMask() {
 	}
 
 	/** Whether {@code text} is a figure that would say something: not empty and not the dash. */
-	private static boolean isFigure(@Nullable final String text)
-	{
+	private static boolean isFigure(@Nullable String text) {
 		return text != null && !text.isEmpty() && !MovementMath.DASH.equals(text);
 	}
 
@@ -41,24 +38,15 @@ final class AmountMask
 	 * A total or a stack value, as printed: {@link #AMOUNT} while {@code hide} is on and there is a figure, else the text
 	 * itself.
 	 */
-	static String amount(final boolean hide, final String text)
-	{
-		return hide && isFigure(text) ? AMOUNT : text;
-	}
+	static String amount(boolean hide, String text) { return hide && isFigure(text) ? AMOUNT : text; }
 
 	/** A gp change, as printed: {@link #SHORT} while {@code hide} is on and there is a figure, else the text itself. */
-	static String change(final boolean hide, final String text)
-	{
-		return hide && isFigure(text) ? SHORT : text;
-	}
+	static String change(boolean hide, String text) { return hide && isFigure(text) ? SHORT : text; }
 
 	/**
 	 * An item quantity, as printed, or a whole text that carries one ("1 x 39.7m"): {@link #SHORT} while {@code hide} is
 	 * on, else the text itself. Unlike the other two it masks the dash as well - the line it is used on says "-" for a row
 	 * with no price, and its quantity is still the player's.
 	 */
-	static String quantity(final boolean hide, final String text)
-	{
-		return hide ? SHORT : text;
-	}
+	static String quantity(boolean hide, String text) { return hide ? SHORT : text; }
 }

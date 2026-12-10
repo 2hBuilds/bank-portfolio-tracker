@@ -102,8 +102,7 @@ import org.slf4j.LoggerFactory;
 	// their remembered bank, their baselines and their traded buckets rather than start over.
 	legacyDataDirectory = PriceStore.DIR_NAME
 )
-public class BankPriceMovementPlugin extends Plugin
-{
+public class BankPriceMovementPlugin extends Plugin {
 	/** Where the nav button sits in the sidebar; the same band the bundled information panels use. */
 	static final int NAV_PRIORITY = 6;
 	/**
@@ -524,8 +523,7 @@ public class BankPriceMovementPlugin extends Plugin
 	private volatile String lastFingerprintProfile = "";
 
 	@Provides
-	BankPriceMovementConfig provideConfig(ConfigManager configManager)
-	{
+	BankPriceMovementConfig provideConfig(ConfigManager configManager) {
 		return configManager.getConfig(BankPriceMovementConfig.class);
 	}
 
@@ -543,8 +541,7 @@ public class BankPriceMovementPlugin extends Plugin
 	 * no {@code WidgetLoaded} will ever say to a plugin started in front of it.
 	 */
 	@Override
-	protected void startUp()
-	{
+	protected void startUp() {
 		// 1.0.8: the one INFO line of a run that names the build, so a client.log pasted into a bug report says which
 		// plugin version and which RuneLite it came from.
 		log.info("bank-portfolio-tracker: 2h Bank Portfolio Tracker {} starting on RuneLite {}", Version.CURRENT,
@@ -613,7 +610,7 @@ public class BankPriceMovementPlugin extends Plugin
 		// rather than on the value each of
 		// them was built with - and a stored "live prices off" must reach the service before it starts, or the
 		// first tick would fetch the traded feeds a user has switched off.
-		final ViewOptions options = optionsFromConfig();
+		ViewOptions options = optionsFromConfig();
 		panel.applyOptions(options);
 		// Z1, and the panel alone: the fold's three chips are whatever this profile last stored, so a user who
 		// edited them in the gear menu - or by hand in RuneLite's settings - opens on their own bands rather than
@@ -654,8 +651,7 @@ public class BankPriceMovementPlugin extends Plugin
 		// Developer mode only (see BpmDevBridge): the Effect Lab's /bpm route drives this panel through it. A
 		// Hub client binds developerMode false, so the handler stays null and nothing can reach the sidebar; the
 		// handler's own code is in the test source set, which the dev launcher installs a factory from.
-		if (developerMode && BpmDevBridge.factory != null)
-		{
+		if (developerMode && BpmDevBridge.factory != null) {
 			// The plugin's own directory is handed over as it is, asked for only when a shot is taken.
 			BpmDevBridge.handler = BpmDevBridge.factory.create(panel, service, gson, () -> accountHash,
 				() -> profileType, this::getPluginDirectory, panel::isShowing);
@@ -671,16 +667,12 @@ public class BankPriceMovementPlugin extends Plugin
 		overlayManager.add(bondHint);
 		service.start();
 
-		clientThread.invoke(() ->
-		{
+		clientThread.invoke(() -> {
 			// The fields are read HERE, on the client thread, not captured at startUp: a plugin switched off
 			// again before the seed runs has nulled them, and the seed must then do nothing at all.
-			final Client c = client;
-			final PriceService s = service;
-			if (c == null || s == null || c.getGameState() != GameState.LOGGED_IN)
-			{
-				return;
-			}
+			Client c = client;
+			PriceService s = service;
+			if (c == null || s == null || c.getGameState() != GameState.LOGGED_IN) { return; }
 			// Who is playing. The BANK deliberately is not read here: PluginManager calls
 			// gameEventManager.simulateGameEvents(plugin) the moment startUp returns (clone
 			// PluginManager.java:429-441), and that replays an ItemContainerChanged for EVERY cached container,
@@ -696,10 +688,9 @@ public class BankPriceMovementPlugin extends Plugin
 			// so there is no last read for a hold to differ from (see lastFingerprint). Only a YES is taken from
 			// the probe: a no while the hold thinks the bank is open is onGameTick's to settle, down the close's own
 			// road, so that a held change can never be dropped by a seed.
-			final boolean open = c.getWidget(InterfaceID.Bankmain.UNIVERSE) != null;
+			boolean open = c.getWidget(InterfaceID.Bankmain.UNIVERSE) != null;
 			log.debug("bank-portfolio-tracker: bank hold - plugin started with the bank open={}", open);
-			if (open)
-			{
+			if (open) {
 				bankOpen = true;
 				notifyBankHold();
 			}
@@ -711,33 +702,28 @@ public class BankPriceMovementPlugin extends Plugin
 	 * order is the reverse of the build.
 	 */
 	@Override
-	protected void shutDown()
-	{
+	protected void shutDown() {
 		// First, and unconditionally: the panel this points at is about to be thrown away, and the lab's HTTP
 		// thread can call in at any moment. A handler left by an earlier developer-mode run must go either way.
 		BpmDevBridge.handler = null;
 		// 1.1.0 part B: the colours are static (Widgets.move is), so they leave with the plugin.
 		Widgets.setMoveColours(null, null);
-		if (navButton != null)
-		{
+		if (navButton != null) {
 			clientToolbar.removeNavigation(navButton);
 			navButton = null;
 		}
-		if (bondHint != null)
-		{
+		if (bondHint != null) {
 			overlayManager.remove(bondHint);
 			bondHint = null;
 		}
-		if (panel != null)
-		{
+		if (panel != null) {
 			// AS: the Refresh hook points back at this plugin, whose fields are about to be cleared - dropped
 			// before stop(), for the reason the carried reader below is dropped before the service's.
 			panel.setBankRefresh(null);
 			panel.stop();
 			panel = null;
 		}
-		if (service != null)
-		{
+		if (service != null) {
 			// The hook points back at this plugin, whose fields are about to be nulled (Y2). Dropped before
 			// stop() rather than after, so a Refresh racing the shutdown cannot reach a half-dropped plugin.
 			service.setCarriedReader(null);
@@ -803,8 +789,7 @@ public class BankPriceMovementPlugin extends Plugin
 	 * <p>Package-private so {@code BankPriceMovementWiringTest} can drive it with a mocked manager; the sweep
 	 * itself is {@link #dropStoredKey}, which {@link #unstickShowHoverText()} shares.
 	 */
-	void unstickWindow()
-	{
+	void unstickWindow() {
 		dropStoredKey("window", BankPriceMovementPlugin::namesAConstant,
 			"it is not one of the five windows this build knows, so the default ("
 				+ MovementWindow.DEFAULT.name() + ") applies");
@@ -833,8 +818,7 @@ public class BankPriceMovementPlugin extends Plugin
 	 * itself is {@link #dropStoredKey}. Nothing stored here is valid any more, so the test it passes refuses every
 	 * value rather than naming one.
 	 */
-	void unstickShowHoverText()
-	{
+	void unstickShowHoverText() {
 		dropStoredKey(LEGACY_SHOW_HOVER_TEXT_KEY, stored -> false,
 			"release 1.2.0 made the sidebar's hovers always on, so the key has no item behind it any more");
 	}
@@ -853,36 +837,21 @@ public class BankPriceMovementPlugin extends Plugin
 	 *                   passes a test that accepts nothing
 	 * @param why        the second half of the INFO line - why the value cannot stay
 	 */
-	private void dropStoredKey(String key, Predicate<String> stillValid, String why)
-	{
-		final ConfigManager cm = configManager;
-		if (cm == null)
-		{
-			return;
-		}
-		final String stored;
-		try
-		{
+	private void dropStoredKey(String key, Predicate<String> stillValid, String why) {
+		ConfigManager cm = configManager;
+		if (cm == null) { return; }
+		String stored;
+		try {
 			stored = cm.getConfiguration(BankPriceMovementConfig.GROUP, key);
-		}
-		catch (RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			log.debug("could not read the stored {}", key, e);
 			return;
 		}
-		if (stored == null || stored.isEmpty() || stillValid.test(stored))
-		{
-			return;
-		}
+		if (stored == null || stored.isEmpty() || stillValid.test(stored)) { return; }
 		log.info("bank-portfolio-tracker: dropping the stored {} '{}' - {}", key, stored, why);
-		try
-		{
+		try {
 			cm.unsetConfiguration(BankPriceMovementConfig.GROUP, key);
-		}
-		catch (RuntimeException e)
-		{
-			log.debug("could not unset the stored {}", key, e);
-		}
+		} catch (RuntimeException e) { log.debug("could not unset the stored {}", key, e); }
 	}
 
 	/**
@@ -899,32 +868,20 @@ public class BankPriceMovementPlugin extends Plugin
 	 * <p>Every step survives a {@link ConfigManager} that is missing or throws, as the sweeps beside it do: a failed switch is
 	 * retried on the next start (the marker was not set) and may not take the plugin down. Package-private for the wiring test.
 	 */
-	void switchOpacityTo69()
-	{
-		final ConfigManager cm = configManager;
-		if (cm == null)
-		{
-			return;
-		}
-		try
-		{
-			if ("true".equals(cm.getConfiguration(BankPriceMovementConfig.GROUP, OPACITY_69_DONE_KEY)))
-			{
-				return;
-			}
-			for (final String key : new String[]{GP_BRIGHTNESS_KEY, HISTORY_GP_OPACITY_KEY})
-			{
-				if (String.valueOf(OPACITY_DEFAULT_IN_1_2_1).equals(cm.getConfiguration(BankPriceMovementConfig.GROUP, key)))
-				{
+	void switchOpacityTo69() {
+		ConfigManager cm = configManager;
+		if (cm == null) { return; }
+		try {
+			if ("true".equals(cm.getConfiguration(BankPriceMovementConfig.GROUP, OPACITY_69_DONE_KEY))) { return; }
+			for (String key : new String[]{GP_BRIGHTNESS_KEY, HISTORY_GP_OPACITY_KEY}) {
+				if (String.valueOf(OPACITY_DEFAULT_IN_1_2_1).equals(cm.getConfiguration(BankPriceMovementConfig.GROUP, key))) {
 					log.info("bank-portfolio-tracker: the stored {} was release 1.2.1's default, {} - now {}", key,
 						OPACITY_DEFAULT_IN_1_2_1, ChangeText.DEFAULT_BRIGHTNESS);
 					cm.setConfiguration(BankPriceMovementConfig.GROUP, key, ChangeText.DEFAULT_BRIGHTNESS);
 				}
 			}
 			cm.setConfiguration(BankPriceMovementConfig.GROUP, OPACITY_69_DONE_KEY, true);
-		}
-		catch (RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			log.debug("could not switch the stored opacity to {}", ChangeText.DEFAULT_BRIGHTNESS, e);
 		}
 	}
@@ -940,23 +897,16 @@ public class BankPriceMovementPlugin extends Plugin
 	 * with no panel it is not running, and it writes nothing.
 	 */
 	@Subscribe
-	public void onProfileChanged(ProfileChanged event)
-	{
-		if (panel != null)
-		{
+	public void onProfileChanged(ProfileChanged event) {
+		if (panel != null) {
 			switchOpacityTo69();
 		}
 	}
 
 	/** Whether {@code stored} is the {@code name()} of a live {@link MovementWindow} - what ConfigManager needs. */
-	private static boolean namesAConstant(String stored)
-	{
-		for (MovementWindow w : MovementWindow.values())
-		{
-			if (w.name().equals(stored))
-			{
-				return true;
-			}
+	private static boolean namesAConstant(String stored) {
+		for (MovementWindow w : MovementWindow.values()) {
+			if (w.name().equals(stored)) { return true; }
 		}
 		return false;
 	}
@@ -985,31 +935,20 @@ public class BankPriceMovementPlugin extends Plugin
 	 * <p>Package-private so {@code BankPriceMovementWiringTest} can drive it with a mocked store, rather than
 	 * running the task startUp queued and deleting files out of the developer's own RuneLite directory.
 	 */
-	void sweepStaleFiles()
-	{
-		final PriceStore s = store;
-		if (s == null)
-		{
-			return;
-		}
-		executor.submit(() ->
-		{
-			try
-			{
-				final int deleted = s.deleteStaleFiles();
-				if (deleted > 0)
-				{
+	void sweepStaleFiles() {
+		PriceStore s = store;
+		if (s == null) { return; }
+		executor.submit(() -> {
+			try {
+				int deleted = s.deleteStaleFiles();
+				if (deleted > 0) {
 					// "an older build" covers both sweep rules: the trade-price era K11 was written for, and any
 					// baseline whose stored schema is below this build's (B028) - both are files whose fields do
 					// not mean what this build would read them as.
 					log.info("bank-portfolio-tracker: deleted {} stale price file(s) written by an older build",
 						deleted);
 				}
-			}
-			catch (RuntimeException e)
-			{
-				log.debug("stale-file sweep failed", e);
-			}
+			} catch (RuntimeException e) { log.debug("stale-file sweep failed", e); }
 		});
 	}
 
@@ -1025,15 +964,10 @@ public class BankPriceMovementPlugin extends Plugin
 	 * pointless file read and one publish per zone crossing. See {@link #sentLoggedIn}.
 	 */
 	@Subscribe
-	public void onGameStateChanged(GameStateChanged event)
-	{
-		final PriceService s = service;
-		if (s == null)
-		{
-			return;
-		}
-		switch (event.getGameState())
-		{
+	public void onGameStateChanged(GameStateChanged event) {
+		PriceService s = service;
+		if (s == null) { return; }
+		switch (event.getGameState()) {
 			case LOGGED_IN:
 				sendLoggedIn(s, rememberAccount(), profileType);
 				break;
@@ -1073,13 +1007,9 @@ public class BankPriceMovementPlugin extends Plugin
 	 * @param hash    {@code client.getAccountHash()} as {@link #rememberAccount()} just cached it
 	 * @param profile the RuneScape profile type that went with it
 	 */
-	private void sendLoggedIn(final PriceService s, final long hash, final String profile)
-	{
+	private void sendLoggedIn(PriceService s, long hash, String profile) {
 		final String p = profile == null ? "" : profile;
-		if (sentLoggedIn && hash == sentHash && p.equals(sentProfile))
-		{
-			return;
-		}
+		if (sentLoggedIn && hash == sentHash && p.equals(sentProfile)) { return; }
 		sentLoggedIn = true;
 		sentHash = hash;
 		sentProfile = p;
@@ -1137,32 +1067,22 @@ public class BankPriceMovementPlugin extends Plugin
 	 * once.
 	 */
 	@Subscribe
-	public void onItemContainerChanged(ItemContainerChanged event)
-	{
-		final PriceService s = service;
-		final BankReader reader = bankReader;
-		final Client c = client;
-		if (s == null || reader == null || c == null)
-		{
-			return;
-		}
-		if (!BankReader.isBank(event))
-		{
+	public void onItemContainerChanged(ItemContainerChanged event) {
+		PriceService s = service;
+		BankReader reader = bankReader;
+		Client c = client;
+		if (s == null || reader == null || c == null) { return; }
+		if (!BankReader.isBank(event)) {
 			// 1.2.4, rule 3b: while "Your Bonds" is on show the inventory is followed; at any other time it is not read here.
-			if (event != null && event.getContainerId() == InventoryID.INV && bondsOpen)
-			{
+			if (event != null && event.getContainerId() == InventoryID.INV && bondsOpen) {
 				readCarriedOnClientThread();
 			}
 			return;
 		}
-		final ItemContainer container = event.getItemContainer();
-		if (container == null || c.getGameState() != GameState.LOGGED_IN)
-		{
-			return;
-		}
-		final long hash = rememberAccount();
-		if (!BankSnapshot.isAccount(hash))
-		{
+		ItemContainer container = event.getItemContainer();
+		if (container == null || c.getGameState() != GameState.LOGGED_IN) { return; }
+		long hash = rememberAccount();
+		if (!BankSnapshot.isAccount(hash)) {
 			// 1.0.8: no longer silent. The client answers -1 before it has named the account; a bank event in that
 			// window cannot be filed under anyone, so it is not read - and the player's sidebar then waits for the next
 			// one. The line says so, once.
@@ -1170,7 +1090,7 @@ public class BankPriceMovementPlugin extends Plugin
 			return;
 		}
 		final String profile = profileType;
-		final Item[] items = container.getItems();
+		Item[] items = container.getItems();
 		// Y2 (a). The bank, and in the SAME pass the two containers the player is carrying: the client has them
 		// cached on the very thread this handler runs on, so one event produces ONE snapshot with all three parts in
 		// it rather than three publishes and three recomputes. They are taken whatever the "Include inventory and
@@ -1178,11 +1098,10 @@ public class BankPriceMovementPlugin extends Plugin
 		// (P1, Q4): a capture that held only what the switch of the day wanted would need a bank visit every time it
 		// was flipped. Taken ONCE, here (addendum AS): the fingerprint compares them, the hold copies them and the
 		// read folds them in, and all three have to describe the same moment.
-		final Item[] inventory = inventoryOf(c);
-		final Item[] worn = wornOf(c);
-		final ExchangeOffers offers = offersOf(c);
-		if (bankPending)
-		{
+		Item[] inventory = inventoryOf(c);
+		Item[] worn = wornOf(c);
+		ExchangeOffers offers = offersOf(c);
+		if (bankPending) {
 			hold(items, inventory, worn, hash, profile);
 			log.debug("bank-portfolio-tracker: bank hold - bank event held (held events {})", heldEvents);
 			notifyBankHold();
@@ -1190,19 +1109,17 @@ public class BankPriceMovementPlugin extends Plugin
 		}
 		// The account and profile are compared as well as the sums: hash is a real account here, so a cleared
 		// fingerprint (null, stamped 0) never matches, and neither does another player's identical bank.
-		final Fingerprint last = lastFingerprint;
-		final boolean readBefore = last != null && lastFingerprintHash == hash
+		Fingerprint last = lastFingerprint;
+		boolean readBefore = last != null && lastFingerprintHash == hash
 			&& Objects.equals(lastFingerprintProfile, profile);
-		if (readBefore && last.equals(fingerprint(items, inventory, worn)))
-		{
+		if (readBefore && last.equals(fingerprint(items, inventory, worn))) {
 			// Worded exactly as before the fingerprint took in the carried pair: docs/effect-lab.md (3.3, fact (c))
 			// tells the live run to look for this line, and "unchanged" now means all three containers.
 			log.debug("bank-portfolio-tracker: bank hold - bank event unchanged since the last read (open={}),"
 				+ " skipped", bankOpen);
 			return;
 		}
-		if (bankOpen && readBefore)
-		{
+		if (bankOpen && readBefore) {
 			bankPending = true;
 			hold(items, inventory, worn, hash, profile);
 			log.debug("bank-portfolio-tracker: bank hold - a change while the bank is open, holding it (held events"
@@ -1237,23 +1154,16 @@ public class BankPriceMovementPlugin extends Plugin
 	 * @param hash      the account the capture is stamped and saved under - a real one, checked by the caller
 	 * @param profile   the RuneScape profile that goes with it
 	 */
-	private void captureBank(@Nullable final Item[] items, @Nullable final Item[] inventory,
-		@Nullable final Item[] worn, @Nullable final ExchangeOffers offers, final long hash, final String profile)
-	{
-		final PriceService s = service;
-		final BankReader reader = bankReader;
-		if (s == null || reader == null)
-		{
-			return;
-		}
-		final long now = System.currentTimeMillis();
-		final BankSnapshot snapshot;
-		try
-		{
+	private void captureBank(@Nullable Item[] items, @Nullable Item[] inventory,
+		@Nullable Item[] worn, @Nullable ExchangeOffers offers, long hash, String profile) {
+		PriceService s = service;
+		BankReader reader = bankReader;
+		if (s == null || reader == null) { return; }
+		long now = System.currentTimeMillis();
+		BankSnapshot snapshot;
+		try {
 			snapshot = carriedInto(reader, inventory, worn, offers, reader.read(items, hash, profile, now), now);
-		}
-		catch (final RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			// 1.0.8: the safety net. The reader skips a slot it cannot read (BankReader.accept), so this is for what
 			// it does not expect. Nothing is stamped - no fingerprint, no counter, no snapshot - so the next bank
 			// event finds nothing to be equal to and tries again, and the sidebar is not told a bank was read that
@@ -1266,14 +1176,11 @@ public class BankPriceMovementPlugin extends Plugin
 		// 1.1.1: bank placeholders the reader dropped although they held a quantity (GitHub issue #1). RuneLite's own
 		// bank code assumes the game sends 0, so this is how a real client tells us it does not: the count rides the
 		// first read's line, and the first LATER read that finds one says so once - never one line per event.
-		final int placeholders = reader.placeholdersSkipped();
-		if (bankReads == 1)
-		{
+		int placeholders = reader.placeholdersSkipped();
+		if (bankReads == 1) {
 			log.info("bank-portfolio-tracker: first bank read of the session: {} stacks, {} placeholders with a"
 				+ " quantity skipped", stacks(snapshot), placeholders);
-		}
-		else if (placeholders > 0 && !placeholdersLogged)
-		{
+		} else if (placeholders > 0 && !placeholdersLogged) {
 			placeholdersLogged = true;
 			log.info("bank-portfolio-tracker: {} bank placeholders with a quantity skipped", placeholders);
 		}
@@ -1285,8 +1192,7 @@ public class BankPriceMovementPlugin extends Plugin
 	}
 
 	/** How many stacks the bank half of a snapshot holds; 0 for no snapshot. */
-	private static int stacks(@Nullable final BankSnapshot snapshot)
-	{
+	private static int stacks(@Nullable BankSnapshot snapshot) {
 		return snapshot == null || snapshot.items == null ? 0 : snapshot.items.size();
 	}
 
@@ -1294,8 +1200,7 @@ public class BankPriceMovementPlugin extends Plugin
 	 * A bank event that could not be filed under anyone: the client had not yet named the account (1.0.8). The first
 	 * of the run is logged at WARN, the rest at DEBUG.
 	 */
-	private void droppedNoHash()
-	{
+	private void droppedNoHash() {
 		warn("no-hash", "bank-portfolio-tracker: a bank event arrived before the client named the account -"
 			+ " not read");
 	}
@@ -1304,14 +1209,10 @@ public class BankPriceMovementPlugin extends Plugin
 	 * Logs at WARN the first time {@code key} is raised in this run and at DEBUG every time after - the plugin's one
 	 * rule for trouble that can repeat. {@code args} follow SLF4J's rule: a trailing exception is the throwable.
 	 */
-	private void warn(final String key, final String message, final Object... args)
-	{
-		if (warnedKinds.add(key))
-		{
+	private void warn(String key, String message, Object... args) {
+		if (warnedKinds.add(key)) {
 			log.warn(message, args);
-		}
-		else
-		{
+		} else {
 			log.debug(message, args);
 		}
 	}
@@ -1338,15 +1239,11 @@ public class BankPriceMovementPlugin extends Plugin
 	 * @return {@code bank} with its carried half replaced, or {@code bank} itself when there is none to add
 	 */
 	@Nullable
-	private static BankSnapshot carriedInto(final BankReader reader, @Nullable final Item[] inventory,
-		@Nullable final Item[] worn, @Nullable final ExchangeOffers offers, @Nullable final BankSnapshot bank,
-		final long now)
-	{
-		if (bank == null)
-		{
-			return null;
-		}
-		final BankReader.Carried carried = reader.readContainers(inventory, worn, offers, now);
+	private static BankSnapshot carriedInto(BankReader reader, @Nullable Item[] inventory,
+		@Nullable Item[] worn, @Nullable ExchangeOffers offers, @Nullable BankSnapshot bank,
+		long now) {
+		if (bank == null) { return null; }
+		BankReader.Carried carried = reader.readContainers(inventory, worn, offers, now);
 		return carried == null ? bank : bank.withCarried(carried);
 	}
 
@@ -1355,23 +1252,16 @@ public class BankPriceMovementPlugin extends Plugin
 	 * cached it. With {@link #wornOf}, the one place the two carried ids are named.
 	 */
 	@Nullable
-	private static Item[] inventoryOf(final Client c)
-	{
-		return itemsOf(c, InventoryID.INV);
-	}
+	private static Item[] inventoryOf(Client c) { return itemsOf(c, InventoryID.INV); }
 
 	/** CLIENT THREAD. The worn gear's slots ({@code InventoryID.WORN} = 94, Y2), or null likewise. */
 	@Nullable
-	private static Item[] wornOf(final Client c)
-	{
-		return itemsOf(c, InventoryID.WORN);
-	}
+	private static Item[] wornOf(Client c) { return itemsOf(c, InventoryID.WORN); }
 
 	/** CLIENT THREAD. One container's items, or null when the client has never cached that container. */
 	@Nullable
-	private static Item[] itemsOf(final Client c, final int containerId)
-	{
-		final ItemContainer container = c.getItemContainer(containerId);
+	private static Item[] itemsOf(Client c, int containerId) {
+		ItemContainer container = c.getItemContainer(containerId);
 		return container == null ? null : container.getItems();
 	}
 
@@ -1380,10 +1270,7 @@ public class BankPriceMovementPlugin extends Plugin
 	 * beside {@link #inventoryOf} / {@link #wornOf} and taken at the same moments. Never null: a client with no
 	 * offers array, or only empty slots, answers {@link ExchangeOffers#EMPTY}.
 	 */
-	private static ExchangeOffers offersOf(final Client c)
-	{
-		return ExchangeOffers.of(c.getGrandExchangeOffers());
-	}
+	private static ExchangeOffers offersOf(Client c) { return ExchangeOffers.of(c.getGrandExchangeOffers()); }
 
 	/**
 	 * CLIENT THREAD. An offer was placed, filled, cancelled or collected - or the client is loading the eight slots
@@ -1399,13 +1286,9 @@ public class BankPriceMovementPlugin extends Plugin
 	 * are open.
 	 */
 	@Subscribe
-	public void onGrandExchangeOfferChanged(final GrandExchangeOfferChanged event)
-	{
-		final Client c = client;
-		if (c == null)
-		{
-			return;
-		}
+	public void onGrandExchangeOfferChanged(GrandExchangeOfferChanged event) {
+		Client c = client;
+		if (c == null) { return; }
 		lastOffers = offersOf(c);
 	}
 
@@ -1417,13 +1300,9 @@ public class BankPriceMovementPlugin extends Plugin
 	 *
 	 * <p>Package-private so {@code BankPriceMovementWiringTest} can press it without a service.
 	 */
-	void rereadCarried()
-	{
-		final ClientThread ct = clientThread;
-		if (ct == null)
-		{
-			return;
-		}
+	void rereadCarried() {
+		ClientThread ct = clientThread;
+		if (ct == null) { return; }
 		ct.invoke(this::readCarriedOnClientThread);
 	}
 
@@ -1465,50 +1344,32 @@ public class BankPriceMovementPlugin extends Plugin
 	 * showed what they held at the Refresh. A fingerprint of another account or profile is left alone: it describes
 	 * nothing this publish touched, and the comparison can never match it for this player anyway.
 	 */
-	void readCarriedOnClientThread()
-	{
-		final PriceService s = service;
-		final BankReader reader = bankReader;
-		final Client c = client;
-		if (s == null || reader == null || c == null)
-		{
-			return;
-		}
-		if (bankPending)
-		{
+	void readCarriedOnClientThread() {
+		PriceService s = service;
+		BankReader reader = bankReader;
+		Client c = client;
+		if (s == null || reader == null || c == null) { return; }
+		if (bankPending) {
 			log.debug("bank-portfolio-tracker: bank hold - carried re-read skipped, a bank change is held");
 			return;
 		}
-		if (c.getGameState() != GameState.LOGGED_IN)
-		{
-			return;
-		}
-		final long hash = rememberAccount();
-		if (!BankSnapshot.isAccount(hash))
-		{
-			return;
-		}
+		if (c.getGameState() != GameState.LOGGED_IN) { return; }
+		long hash = rememberAccount();
+		if (!BankSnapshot.isAccount(hash)) { return; }
 		final String profile = profileType;
-		final BankSnapshot cached = lastBank;
-		final BankSnapshot stored = cached != null ? cached : ownBank(s.bank(), hash);
-		if (stored == null)
-		{
-			return;
-		}
+		BankSnapshot cached = lastBank;
+		BankSnapshot stored = cached != null ? cached : ownBank(s.bank(), hash);
+		if (stored == null) { return; }
 		// Taken once, like the bank event's pair: the same two arrays are folded in and re-stamped below.
-		final Item[] inventory = inventoryOf(c);
-		final Item[] worn = wornOf(c);
-		final ExchangeOffers offers = offersOf(c);
-		final BankSnapshot next = carriedInto(reader, inventory, worn, offers, stored, System.currentTimeMillis());
-		if (next == null || next == stored)
-		{
-			return;
-		}
+		Item[] inventory = inventoryOf(c);
+		Item[] worn = wornOf(c);
+		ExchangeOffers offers = offersOf(c);
+		BankSnapshot next = carriedInto(reader, inventory, worn, offers, stored, System.currentTimeMillis());
+		if (next == null || next == stored) { return; }
 		lastBank = next;
 		s.setBank(next);
-		final Fingerprint last = lastFingerprint;
-		if (last != null && lastFingerprintHash == hash && Objects.equals(lastFingerprintProfile, profile))
-		{
+		Fingerprint last = lastFingerprint;
+		if (last != null && lastFingerprintHash == hash && Objects.equals(lastFingerprintProfile, profile)) {
 			lastFingerprint = last.withCarried(inventory, worn);
 		}
 	}
@@ -1528,12 +1389,8 @@ public class BankPriceMovementPlugin extends Plugin
 	 * @param hash   the account hash just read from the client
 	 */
 	@Nullable
-	private BankSnapshot ownBank(@Nullable final BankSnapshot loaded, final long hash)
-	{
-		if (loaded == null || loaded.accountHash != hash)
-		{
-			return null;
-		}
+	private BankSnapshot ownBank(@Nullable BankSnapshot loaded, long hash) {
+		if (loaded == null || loaded.accountHash != hash) { return null; }
 		return profileType.equals(loaded.profileType == null ? "" : loaded.profileType) ? loaded : null;
 	}
 
@@ -1553,21 +1410,15 @@ public class BankPriceMovementPlugin extends Plugin
 	 * not yet known to be open.
 	 */
 	@Subscribe
-	public void onWidgetLoaded(WidgetLoaded event)
-	{
-		if (event.getGroupId() == InterfaceID.BOND_MANAGEMENT)
-		{
+	public void onWidgetLoaded(WidgetLoaded event) {
+		if (event.getGroupId() == InterfaceID.BOND_MANAGEMENT) {
 			bondsOpen = true;
 			return;
 		}
-		if (event.getGroupId() != InterfaceID.BANKMAIN)
-		{
-			return;
-		}
+		if (event.getGroupId() != InterfaceID.BANKMAIN) { return; }
 		log.debug("bank-portfolio-tracker: bank hold - bank interface loaded (was open={}, pending={}, reads={})",
 			bankOpen, bankPending, bankReads);
-		if (!bankOpen)
-		{
+		if (!bankOpen) {
 			bankOpen = true;
 			notifyBankHold();
 		}
@@ -1584,24 +1435,17 @@ public class BankPriceMovementPlugin extends Plugin
 	 * and whether the client still has the bank container at this moment (the one read logs which it used).
 	 */
 	@Subscribe
-	public void onWidgetClosed(WidgetClosed event)
-	{
-		if (event.getGroupId() == InterfaceID.BOND_MANAGEMENT)
-		{
-			if (event.isUnload())
-			{
+	public void onWidgetClosed(WidgetClosed event) {
+		if (event.getGroupId() == InterfaceID.BOND_MANAGEMENT) {
+			if (event.isUnload()) {
 				bondsOpen = false;
 				// 1.2.4, rule 3b: once more at the close, for an inventory event that came first or not at all.
 				readCarriedOnClientThread();
 			}
 			return;
 		}
-		if (event.getGroupId() != InterfaceID.BANKMAIN)
-		{
-			return;
-		}
-		if (!event.isUnload())
-		{
+		if (event.getGroupId() != InterfaceID.BANKMAIN) { return; }
+		if (!event.isUnload()) {
 			log.debug("bank-portfolio-tracker: bank hold - bank interface closed to be reloaded at once"
 				+ " (unload=false), still open");
 			return;
@@ -1621,31 +1465,20 @@ public class BankPriceMovementPlugin extends Plugin
 	 * <p>Costs one field read per tick while the bank is shut, and one component lookup while it is open.
 	 */
 	@Subscribe
-	public void onGameTick(GameTick tick)
-	{
-		if (bondsOpen && !bondReadsOff)
-		{
+	public void onGameTick(GameTick tick) {
+		if (bondsOpen && !bondReadsOff) {
 			// 1.2.4 (rsbfox on the Hub pull request: the bond screen is being changed): a read that throws is reported once
 			// and the bond screen is left alone until the plugin starts again; the saved pouch stands.
-			try
-			{
+			try {
 				readBondPouch();
-			}
-			catch (RuntimeException e)
-			{
+			} catch (RuntimeException e) {
 				bondReadsOff = true;
 				log.warn("bank-portfolio-tracker: reading a bond screen failed; bond screens are not read until restart", e);
 			}
 		}
-		if (!bankOpen)
-		{
-			return;
-		}
-		final Client c = client;
-		if (c == null || c.getWidget(InterfaceID.Bankmain.UNIVERSE) != null)
-		{
-			return;
-		}
+		if (!bankOpen) { return; }
+		Client c = client;
+		if (c == null || c.getWidget(InterfaceID.Bankmain.UNIVERSE) != null) { return; }
 		log.debug("bank-portfolio-tracker: bank hold - the bank interface is gone and no close arrived for it,"
 			+ " treating it as closed");
 		closeBank("bank interface gone");
@@ -1658,38 +1491,24 @@ public class BankPriceMovementPlugin extends Plugin
 	 * screen is shut; the count stands as of the last look, saved with the bank. Costs the client nothing while the
 	 * screen is shut.
 	 */
-	private void readBondPouch()
-	{
-		final Client c = client;
-		final PriceService s = service;
-		if (c == null || s == null || c.getGameState() != GameState.LOGGED_IN)
-		{
-			return;
-		}
-		final Widget tradeableColumn = c.getWidget(InterfaceID.BondManagement.BONDS_TRADEABLE);
-		final Widget untradeableColumn = c.getWidget(InterfaceID.BondManagement.BONDS_UNTRADEABLE);
-		if (tradeableColumn == null || untradeableColumn == null)
-		{
+	private void readBondPouch() {
+		Client c = client;
+		PriceService s = service;
+		if (c == null || s == null || c.getGameState() != GameState.LOGGED_IN) { return; }
+		Widget tradeableColumn = c.getWidget(InterfaceID.BondManagement.BONDS_TRADEABLE);
+		Widget untradeableColumn = c.getWidget(InterfaceID.BondManagement.BONDS_UNTRADEABLE);
+		if (tradeableColumn == null || untradeableColumn == null) {
 			bondsOpen = false;
 			return;
 		}
-		final Item[] inventory = inventoryOf(c);
-		if (inventory == null)
-		{
-			return;
-		}
-		final int tradeable = BankReader.pouchCount(tradeableColumn, ItemID.OSRS_BOND, bondsIn(inventory, ItemID.OSRS_BOND));
-		final int untradeable = BankReader.pouchCount(untradeableColumn, ItemID.OSRS_BOND_UNTRADEABLE,
+		Item[] inventory = inventoryOf(c);
+		if (inventory == null) { return; }
+		int tradeable = BankReader.pouchCount(tradeableColumn, ItemID.OSRS_BOND, bondsIn(inventory, ItemID.OSRS_BOND));
+		int untradeable = BankReader.pouchCount(untradeableColumn, ItemID.OSRS_BOND_UNTRADEABLE,
 			bondsIn(inventory, ItemID.OSRS_BOND_UNTRADEABLE));
-		if (tradeable < 0 || untradeable < 0)
-		{
-			return;
-		}
-		final long hash = rememberAccount();
-		if (!BankSnapshot.isAccount(hash))
-		{
-			return;
-		}
+		if (tradeable < 0 || untradeable < 0) { return; }
+		long hash = rememberAccount();
+		if (!BankSnapshot.isAccount(hash)) { return; }
 		handPouch(s, hash, tradeable, untradeable);
 	}
 
@@ -1697,40 +1516,32 @@ public class BankPriceMovementPlugin extends Plugin
 	 * CLIENT THREAD. Whether the pouch hint is on, by the panel's own rule ({@code Status.pouchUnread}): "Include bonds" is
 	 * ticked and this account's held bank has never had its pouch read. Asked only while "Old School Bonds" is drawn.
 	 */
-	boolean bondHintWanted()
-	{
-		final PriceService s = service;
-		if (s == null || client == null || !s.options().countBonds())
-		{
-			return false;
-		}
-		final long hash = rememberAccount();
-		final BankSnapshot held = ownBank(s.bank(), hash);
+	boolean bondHintWanted() {
+		PriceService s = service;
+		if (s == null || client == null || !s.options().countBonds()) { return false; }
+		long hash = rememberAccount();
+		BankSnapshot held = ownBank(s.bank(), hash);
 		return held != null && BankSnapshot.isAccount(hash) && held.pouchAtMillis <= 0L;
 	}
 
 	/** One bond's count in the live inventory. */
-	private static int bondsIn(final Item[] inventory, final int bondId)
-	{
+	private static int bondsIn(Item[] inventory, int bondId) {
 		int n = 0;
-		for (final Item item : inventory)
-		{
+		for (Item item : inventory) {
 			n += item != null && item.getId() == bondId ? item.getQuantity() : 0;
 		}
 		return n;
 	}
 
 	/** CLIENT THREAD. Hands a pouch pair to the service unless it is the pair handed last for this account. */
-	private void handPouch(final PriceService s, final long hash, final int tradeable, final int untradeable)
-	{
-		final long key = hash * 31L + Objects.hashCode(profileType);
+	private void handPouch(PriceService s, long hash, int tradeable, int untradeable) {
+		long key = hash * 31L + Objects.hashCode(profileType);
 		// The screen is the truth while it is open: a pair handed before is handed again when the held bank no longer says so,
 		// or has never had a pouch read (an empty pouch is a read pouch; it clears the hint).
-		final BankSnapshot held = ownBank(s.bank(), hash);
+		BankSnapshot held = ownBank(s.bank(), hash);
 		if (key == pouchHandedKey && tradeable == pouchHandedTradeable && untradeable == pouchHandedUntradeable
 			&& (held == null || held.pouchAtMillis > 0L && held.pouchTradeable == tradeable
-				&& held.pouchUntradeable == untradeable))
-		{
+				&& held.pouchUntradeable == untradeable)) {
 			return;
 		}
 		pouchHandedKey = key;
@@ -1748,12 +1559,10 @@ public class BankPriceMovementPlugin extends Plugin
 	 *
 	 * @param why what closed it, for the client log
 	 */
-	private void closeBank(final String why)
-	{
+	private void closeBank(String why) {
 		final boolean pending = bankPending;
 		bankOpen = false;
-		if (pending)
-		{
+		if (pending) {
 			readBankOnce(why);
 		}
 		endHold();
@@ -1773,12 +1582,10 @@ public class BankPriceMovementPlugin extends Plugin
 	 *
 	 * @param state the game state that ended the session, for the client log
 	 */
-	private void endSession(final GameState state)
-	{
+	private void endSession(GameState state) {
 		log.debug("bank-portfolio-tracker: bank hold - {} with the bank open={}, pending={}", state, bankOpen,
 			bankPending);
-		if (bankPending)
-		{
+		if (bankPending) {
 			readBankOnce(state + " with a bank change held");
 		}
 		bankOpen = false;
@@ -1806,34 +1613,26 @@ public class BankPriceMovementPlugin extends Plugin
 	 *
 	 * @param why what asked for the read, for the client log
 	 */
-	private void readBankOnce(final String why)
-	{
-		final Client c = client;
-		if (c == null)
-		{
-			return;
-		}
-		final boolean loggedIn = c.getGameState() == GameState.LOGGED_IN;
-		final long liveHash = loggedIn ? rememberAccount() : 0L;
+	private void readBankOnce(String why) {
+		Client c = client;
+		if (c == null) { return; }
+		boolean loggedIn = c.getGameState() == GameState.LOGGED_IN;
+		long liveHash = loggedIn ? rememberAccount() : 0L;
 		final String liveProfile = profileType;
-		if (BankSnapshot.isAccount(liveHash))
-		{
-			final ItemContainer live = c.getItemContainer(BankReader.BANK_CONTAINER_ID);
-			if (live != null)
-			{
-				final ExchangeOffers offers = offersOf(c);
+		if (BankSnapshot.isAccount(liveHash)) {
+			ItemContainer live = c.getItemContainer(BankReader.BANK_CONTAINER_ID);
+			if (live != null) {
+				ExchangeOffers offers = offersOf(c);
 				log.debug("bank-portfolio-tracker: bank hold - {}: read from the client's bank container, ge slots {}",
 					why, offers.slotsInUse());
 				captureBank(live.getItems(), inventoryOf(c), wornOf(c), offers, liveHash, liveProfile);
 				return;
 			}
 		}
-		final Item[] items = heldItems;
-		if (items == null)
-		{
+		Item[] items = heldItems;
+		if (items == null) {
 			log.debug("bank-portfolio-tracker: bank hold - {}: no bank container and nothing held, nothing read", why);
-			if (loggedIn && !BankSnapshot.isAccount(liveHash))
-			{
+			if (loggedIn && !BankSnapshot.isAccount(liveHash)) {
 				// The read wanted the live bank and the client would not name the account: the same drop as a bank
 				// event's (1.0.8).
 				droppedNoHash();
@@ -1842,12 +1641,12 @@ public class BankPriceMovementPlugin extends Plugin
 		}
 		final long hash = heldHash;
 		final String profile = heldProfile;
-		final boolean vouched = BankSnapshot.isAccount(liveHash) && liveHash == hash
+		boolean vouched = BankSnapshot.isAccount(liveHash) && liveHash == hash
 			&& Objects.equals(liveProfile, profile);
 		// 1.0.9 part 3: the offers follow the carried pair's rule - the client's while it vouches for this account, the
 		// last copy an offer event left when it cannot (the logout). Null, which a run that has seen no offer event
 		// has, reads as none.
-		final ExchangeOffers offers = vouched ? offersOf(c) : lastOffers;
+		ExchangeOffers offers = vouched ? offersOf(c) : lastOffers;
 		log.debug("bank-portfolio-tracker: bank hold - {}: no bank container (logged in={}), read the {} slots"
 			+ " held at the last bank event, ge slots {}", why, loggedIn, items.length,
 			offers == null ? 0 : offers.slotsInUse());
@@ -1862,13 +1661,9 @@ public class BankPriceMovementPlugin extends Plugin
 	 *
 	 * <p>Package-private so {@code BankPriceMovementWiringTest} can press it without a panel.
 	 */
-	void refreshHeldBank()
-	{
-		final ClientThread ct = clientThread;
-		if (ct == null)
-		{
-			return;
-		}
+	void refreshHeldBank() {
+		ClientThread ct = clientThread;
+		if (ct == null) { return; }
 		ct.invoke(this::captureHeldBank);
 	}
 
@@ -1885,8 +1680,7 @@ public class BankPriceMovementPlugin extends Plugin
 	 *
 	 * <p>Package-private so {@code BankPriceMovementWiringTest} can run the hop's work directly.
 	 */
-	void captureHeldBank()
-	{
+	void captureHeldBank() {
 		readBankOnce("Refresh with the bank open");
 		endHold();
 		notifyBankHold();
@@ -1899,9 +1693,8 @@ public class BankPriceMovementPlugin extends Plugin
 	 * cost of an event while a change is held. The Grand Exchange offers are not copied here (1.0.9 part 3):
 	 * {@link #lastOffers} is already the freshest copy of them and is kept across the hold.
 	 */
-	private void hold(@Nullable final Item[] items, @Nullable final Item[] inventory, @Nullable final Item[] worn,
-		final long hash, final String profile)
-	{
+	private void hold(@Nullable Item[] items, @Nullable Item[] inventory, @Nullable Item[] worn,
+		long hash, String profile) {
 		heldItems = copyOf(items);
 		heldInventory = copyOf(inventory);
 		heldWorn = copyOf(worn);
@@ -1912,14 +1705,10 @@ public class BankPriceMovementPlugin extends Plugin
 
 	/** A shallow copy: {@link Item} is immutable, so the slots' own objects can be shared. Null stays null. */
 	@Nullable
-	private static Item[] copyOf(@Nullable final Item[] items)
-	{
-		return items == null ? null : items.clone();
-	}
+	private static Item[] copyOf(@Nullable Item[] items) { return items == null ? null : items.clone(); }
 
 	/** Nothing pending and nothing held. The fingerprint and the counters are left as they are. */
-	private void endHold()
-	{
+	private void endHold() {
 		bankPending = false;
 		heldItems = null;
 		heldInventory = null;
@@ -1933,8 +1722,7 @@ public class BankPriceMovementPlugin extends Plugin
 	 * one place the fingerprint is forgotten outright, so the next bank event is read whatever it holds - the end of
 	 * a session keeps it ({@link #endSession}), and another account's first read replaces it.
 	 */
-	private void resetBankHold()
-	{
+	private void resetBankHold() {
 		bankOpen = false;
 		bondsOpen = false;
 		endHold();
@@ -1960,13 +1748,9 @@ public class BankPriceMovementPlugin extends Plugin
 	 * <p>The panel is taken now, too: a notice queued before a shutDown lands on the stopped panel it was meant
 	 * for, never on the one the next run builds.
 	 */
-	private void notifyBankHold()
-	{
-		final BankPriceMovementPanel p = panel;
-		if (p == null)
-		{
-			return;
-		}
+	private void notifyBankHold() {
+		BankPriceMovementPanel p = panel;
+		if (p == null) { return; }
 		final boolean open = bankOpen;
 		final boolean pending = bankPending;
 		final int held = heldEvents;
@@ -2003,9 +1787,8 @@ public class BankPriceMovementPlugin extends Plugin
 	 * @param worn      the worn gear's slots at that event ({@code InventoryID.WORN}); null likewise
 	 * @return the three sums - equal for any two events whose containers hold the same slots, each in any order
 	 */
-	static Fingerprint fingerprint(@Nullable final Item[] bank, @Nullable final Item[] inventory,
-		@Nullable final Item[] worn)
-	{
+	static Fingerprint fingerprint(@Nullable Item[] bank, @Nullable Item[] inventory,
+		@Nullable Item[] worn) {
 		return new Fingerprint(slotSum(bank), slotSum(inventory), slotSum(worn));
 	}
 
@@ -2014,8 +1797,7 @@ public class BankPriceMovementPlugin extends Plugin
 	 * value. Immutable, so the single volatile reference that holds the last read's ({@link #lastFingerprint})
 	 * publishes all three at once.
 	 */
-	static final class Fingerprint
-	{
+	static final class Fingerprint {
 		/** {@link BankPriceMovementPlugin#slotSum} of the bank's slots. */
 		final long bank;
 		/** {@link BankPriceMovementPlugin#slotSum} of the inventory's slots. */
@@ -2023,8 +1805,7 @@ public class BankPriceMovementPlugin extends Plugin
 		/** {@link BankPriceMovementPlugin#slotSum} of the worn gear's slots. */
 		final long worn;
 
-		Fingerprint(final long bank, final long inventory, final long worn)
-		{
+		Fingerprint(long bank, long inventory, long worn) {
 			this.bank = bank;
 			this.inventory = inventory;
 			this.worn = worn;
@@ -2034,29 +1815,20 @@ public class BankPriceMovementPlugin extends Plugin
 		 * The same bank beside another carried pair: what {@link BankPriceMovementPlugin#readCarriedOnClientThread}
 		 * publishes, a fresh inventory and worn gear beside the bank half the last read took.
 		 */
-		Fingerprint withCarried(@Nullable final Item[] inventorySlots, @Nullable final Item[] wornSlots)
-		{
+		Fingerprint withCarried(@Nullable Item[] inventorySlots, @Nullable Item[] wornSlots) {
 			return new Fingerprint(bank, slotSum(inventorySlots), slotSum(wornSlots));
 		}
 
 		@Override
-		public boolean equals(final Object other)
-		{
-			if (this == other)
-			{
-				return true;
-			}
-			if (!(other instanceof Fingerprint))
-			{
-				return false;
-			}
-			final Fingerprint that = (Fingerprint) other;
+		public boolean equals(Object other) {
+			if (this == other) { return true; }
+			if (!(other instanceof Fingerprint)) { return false; }
+			Fingerprint that = (Fingerprint) other;
 			return bank == that.bank && inventory == that.inventory && worn == that.worn;
 		}
 
 		@Override
-		public int hashCode()
-		{
+		public int hashCode() {
 			return 31 * (31 * Long.hashCode(bank) + Long.hashCode(inventory)) + Long.hashCode(worn);
 		}
 	}
@@ -2101,17 +1873,12 @@ public class BankPriceMovementPlugin extends Plugin
 	 * @param items one container's slots, as {@code ItemContainer.getItems()} gives them; may be null or hold nulls
 	 * @return the sum - equal for any two arrays that hold the same slots, in any order
 	 */
-	static long slotSum(@Nullable final Item[] items)
-	{
+	static long slotSum(@Nullable Item[] items) {
 		long sum = 0L;
-		if (items == null)
-		{
-			return sum;
-		}
-		for (final Item item : items)
-		{
-			final long id = item == null ? -1L : item.getId();
-			final long quantity = item == null ? 0L : item.getQuantity();
+		if (items == null) { return sum; }
+		for (Item item : items) {
+			long id = item == null ? -1L : item.getId();
+			long quantity = item == null ? 0L : item.getQuantity();
 			sum += scramble(~((id << 32) | (quantity & 0xFFFF_FFFFL)));
 		}
 		return sum;
@@ -2125,8 +1892,7 @@ public class BankPriceMovementPlugin extends Plugin
 	 * {@link #slotSum(Item[])} rests on; that it also spreads every input bit across the whole output is what makes
 	 * a multi-slot miss as unlikely as a 64-bit coincidence. Package-private so the test can undo it.
 	 */
-	static long scramble(final long value)
-	{
+	static long scramble(long value) {
 		long z = (value ^ (value >>> 30)) * 0xBF58476D1CE4E5B9L;
 		z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
 		return z ^ (z >>> 31);
@@ -2181,160 +1947,138 @@ public class BankPriceMovementPlugin extends Plugin
 	 * card, so an unguarded round trip only re-rendered it three more times.
 	 */
 	@Subscribe
-	public void onConfigChanged(ConfigChanged event)
-	{
-		if (!BankPriceMovementConfig.GROUP.equals(event.getGroup()))
-		{
-			return;
-		}
-		if (Thread.currentThread() == prefsWriter)
-		{
-			return;
-		}
-		if (isHeroKey(event.getKey()))
-		{
-			final HeroVisibility hero = heroFromConfig();
+	public void onConfigChanged(ConfigChanged event) {
+		if (!BankPriceMovementConfig.GROUP.equals(event.getGroup())) { return; }
+		if (Thread.currentThread() == prefsWriter) { return; }
+		if (isHeroKey(event.getKey())) {
+			HeroVisibility hero = heroFromConfig();
 			toPanel(card -> card.applyHeroVisibility(hero));
 			return;
 		}
-		if (isOptionKey(event.getKey()))
-		{
+		if (isOptionKey(event.getKey())) {
 			// Q3's third road, and since addendum T, addendum Y and 1.0.9 part 3 all five view switches take it.
 			// Not the filter's: not one of them touches the gp band or the sort, so handing PriceService an
 			// identical RowFilter would be a lie about what changed. Not the hero's either: the cash, untradeable
 			// and carried switches change what the SUMS are and which stacks are rows at all, so the service is
 			// told first (it recomputes and publishes) and the panel is re-rendered for the half that is pure
 			// painting - the card and the menu's ticks - which must not wait for a publish that may be a fetch away.
-			final ViewOptions options = optionsFromConfig();
-			final PriceService withOptions = service;
-			if (withOptions != null)
-			{
+			ViewOptions options = optionsFromConfig();
+			PriceService withOptions = service;
+			if (withOptions != null) {
 				withOptions.setOptions(options);
 			}
 			toPanel(view -> view.applyOptions(options));
 			return;
 		}
-		if (isPresetKey(event.getKey()))
-		{
+		if (isPresetKey(event.getKey())) {
 			// Z1's FOURTH road, and the shortest of the four: the three chips under the band button are a panel
 			// matter from end to end. Not the filter's road - the band those chips apply is gpMin / gpMax, which
 			// this key does not touch, so handing PriceService a filter it already holds would rebuild the whole
 			// list because a user renamed a chip. Not the option road either: nothing here changes a figure, so
 			// there is nothing for the service to recompute. The boxes' own write comes back this way only when
 			// it was not this thread's (see prefsWriter) - the gear menu has already applied the value itself.
-			final BandPresets presets = presetsFromConfig();
+			BandPresets presets = presetsFromConfig();
 			toPanel(chips -> chips.applyPresets(presets));
 			return;
 		}
-		if (isFoldKey(event.getKey()))
-		{
+		if (isFoldKey(event.getKey())) {
 			// AA1's FIFTH road, the fourth's twin: the price fold is a piece of the sidebar's shape, so the panel
 			// is told and nobody else. Not the filter's road - the fold is where a band is TYPED, not a bound, so
 			// a list rebuilt because the user folded the controls away would be work done for a change that moves
 			// no row. Not the option road: no figure is recomputed. The band button's own press comes back this
 			// way only when it was not this thread's (see prefsWriter), the press having already moved the header.
-			final boolean open = foldOpenFromConfig();
+			boolean open = foldOpenFromConfig();
 			// setFoldOpen and not pressFold: this IS the config, so writing it back would be a round trip that
 			// says nothing, and on the settings page's own write it would be a second write of the same value.
 			toPanel(shape -> shape.setFoldOpen(open));
 			return;
 		}
-		if (isStartTabKey(event.getKey()))
-		{
+		if (isStartTabKey(event.getKey())) {
 			// AU's SIXTH road, the fold's twin: the start tab is the sidebar's shape and is read only when a panel is
 			// built, so the panel is told and nobody else - no figure is recomputed, no list is asked for, and the
 			// tab that is showing does not change.
-			final SidebarView tab = startTabFromConfig();
+			SidebarView tab = startTabFromConfig();
 			// setStartTab and not pressStartTab: this IS the config, so writing it back would say nothing.
 			toPanel(shape -> shape.setStartTab(tab));
 			return;
 		}
-		if (isLegacyKey(event.getKey()))
-		{
+		if (isLegacyKey(event.getKey())) {
 			// 1.0.9 part 5's road, the fold's twin: whether the History tab shows the days before 1.0.9 is the
 			// sidebar's shape, so the panel is told and nobody else. No figure is recomputed - the days were read
 			// from the file long ago and only which of them are drawn changes - so the service is never told.
-			final boolean include = includeLegacyFromConfig();
+			boolean include = includeLegacyFromConfig();
 			// setIncludeLegacy and not pressLegacy: this IS the config, so writing it back would say nothing, and
 			// pressLegacy would ask the reader the question again for a change they already answered.
 			toPanel(shape -> shape.setIncludeLegacy(include));
 			return;
 		}
-		if (isColourKey(event.getKey()))
-		{
+		if (isColourKey(event.getKey())) {
 			// 1.1.0 part B's road, the fold's twin: the colour a rise and a fall are drawn in is the sidebar's look, so
 			// the panel is told and nobody else - no figure is recomputed, so the service never is. Both colours are read
 			// whichever one changed: the panel takes the pair, and the one that did not change comes back as it was.
-			final Color up = upColourFromConfig();
-			final Color down = downColourFromConfig();
+			Color up = upColourFromConfig();
+			Color down = downColourFromConfig();
 			// applyMoveColours and not the picker's own path: this IS the config, so writing it back would say nothing.
 			toPanel(look -> look.applyMoveColours(up, down));
 			return;
 		}
-		if (isSlotKey(event.getKey()))
-		{
+		if (isSlotKey(event.getKey())) {
 			// 1.1.0 part J's road, the colours' twin: Slot 1's pair is the sidebar's look, so the panel is told and nobody
 			// else - no figure is recomputed, so the service never is. Both keys are read whichever one changed.
-			final Color up = slotUpFromConfig();
-			final Color down = slotDownFromConfig();
+			Color up = slotUpFromConfig();
+			Color down = slotDownFromConfig();
 			// applySlotColours and not the menu's own save: this IS the config, so writing it back would say nothing.
 			toPanel(look -> look.applySlotColours(up, down));
 			return;
 		}
-		if (isChangeTextKey(event.getKey()) || isHistoryKey(event.getKey()))
-		{
+		if (isChangeTextKey(event.getKey()) || isHistoryKey(event.getKey())) {
 			// Release 1.2.1's road, the colours' twin: how the change figures are drawn is the sidebar's look, so the panel
 			// is told and nobody else - no figure is recomputed, so the service never is. Part 2's four History keys ride it:
 			// every setting of both tabs and the chart's range are read whichever key changed, and each is applied whole - the
 			// ones that did not change come back as they were, which the panel treats as nothing to redraw.
-			final ChangeText text = changeTextFromConfig();
-			final ChangeText historyText = historyTextFromConfig();
-			final BankHistoryRange range = historyRangeFromConfig();
+			ChangeText text = changeTextFromConfig();
+			ChangeText historyText = historyTextFromConfig();
+			BankHistoryRange range = historyRangeFromConfig();
 			// apply* and not the menus' own presses: this IS the config, so writing it back would say nothing.
-			toPanel(look ->
-			{
+			toPanel(look -> {
 				look.applyChangeText(text);
 				look.applyHistoryText(historyText);
 				look.setHistoryRange(range);
 			});
 			return;
 		}
-		if (isChartKey(event.getKey()))
-		{
+		if (isChartKey(event.getKey())) {
 			// 1.1.0 part C's road, the colours' twin: the chart's colour is the sidebar's look, so the panel is told and
 			// nobody else - no figure is recomputed, so the service never is. Both keys are read whichever one changed: the
 			// panel takes the switch and the colour together, and the one that did not change comes back as it was.
-			final boolean single = singleChartFromConfig();
-			final Color colour = chartColourFromConfig();
+			boolean single = singleChartFromConfig();
+			Color colour = chartColourFromConfig();
 			// applyChartColour and not the menu's own path: this IS the config, so writing it back would say nothing, and
 			// the menu's tick would bring the History tab into view for a change made on the settings page.
 			toPanel(look -> look.applyChartColour(single, colour));
 			return;
 		}
-		if (isHideKey(event.getKey()))
-		{
+		if (isHideKey(event.getKey())) {
 			// 1.1.0 part E's road, the fold's twin: whether the amounts are hidden is the sidebar's look, so the panel is told
 			// and nobody else - no figure is recomputed, so the service never is.
-			final boolean hide = hideAmountsFromConfig();
+			boolean hide = hideAmountsFromConfig();
 			// applyHideAmounts and not the eye's own press: this IS the config, so writing it back would say nothing, and
 			// pressing would flip a switch the settings page just set.
 			toPanel(look -> look.applyHideAmounts(hide));
 			return;
 		}
-		if (isAlchKey(event.getKey()))
-		{
+		if (isAlchKey(event.getKey())) {
 			// 1.1.0 part G's road, the fold's twin: whether the list shows its alch rows is the sidebar's look, so the panel is
 			// told and nobody else - no figure is recomputed, so the service never is.
-			final boolean show = showAlchFromConfig();
+			boolean show = showAlchFromConfig();
 			// applyShowAlchRows and not the menu's own press: this IS the config, so writing it back would say nothing.
 			toPanel(look -> look.applyShowAlchRows(show));
 			return;
 		}
-		final RowFilter filter = filterFromConfig();
+		RowFilter filter = filterFromConfig();
 		toPanel(p -> p.applyFilter(filter));
-		final PriceService s = service;
-		if (s != null)
-		{
+		PriceService s = service;
+		if (s != null) {
 			s.setFilter(filter);
 		}
 	}
@@ -2343,11 +2087,9 @@ public class BankPriceMovementPlugin extends Plugin
 	 * Hands the panel what {@link #onConfigChanged} has just read, on the event dispatch thread - the value was read on
 	 * the event thread before this call, and the panel is read here, after it. No panel yet (or any more): nothing.
 	 */
-	private void toPanel(final Consumer<BankPriceMovementPanel> apply)
-	{
-		final BankPriceMovementPanel view = panel;
-		if (view != null)
-		{
+	private void toPanel(Consumer<BankPriceMovementPanel> apply) {
+		BankPriceMovementPanel view = panel;
+		if (view != null) {
 			SwingUtilities.invokeLater(() -> apply.accept(view));
 		}
 	}
@@ -2370,15 +2112,10 @@ public class BankPriceMovementPlugin extends Plugin
 	 * open - a new run has no fingerprint to skip that event against.
 	 */
 	@Subscribe
-	public void onClientShutdown(ClientShutdown event)
-	{
-		final PriceService s = service;
-		if (s == null)
-		{
-			return;
-		}
-		if (bankPending)
-		{
+	public void onClientShutdown(ClientShutdown event) {
+		PriceService s = service;
+		if (s == null) { return; }
+		if (bankPending) {
 			log.debug("bank-portfolio-tracker: bank hold - client closing with a bank change held ({} held events):"
 				+ " not read, the next launch reads the bank at its first bank open", heldEvents);
 		}
@@ -2388,8 +2125,7 @@ public class BankPriceMovementPlugin extends Plugin
 	// ---------------------------------------------------------------- config <-> filter
 
 	/** The five stored keys as one immutable filter; the panel's {@code Prefs.load} and the startup value. */
-	RowFilter filterFromConfig()
-	{
+	RowFilter filterFromConfig() {
 		return new RowFilter(config.gpMin(), config.gpMax(), config.sortMode(), config.sortDescending(),
 			config.window());
 	}
@@ -2399,14 +2135,12 @@ public class BankPriceMovementPlugin extends Plugin
 	 * {@link HeroVisibility} gives: a filter says what the list CONTAINS, and these three say only what the
 	 * card paints. The panel's {@code Prefs.loadHero} and the value {@link #startUp()} opens the card with.
 	 */
-	HeroVisibility heroFromConfig()
-	{
+	HeroVisibility heroFromConfig() {
 		return HeroVisibility.of(config.showBankValue(), config.showBankMoveGp(), config.showBankMovePct());
 	}
 
 	/** Whether a {@code ConfigChanged} key is one of addendum O's three switches (O2). */
-	static boolean isHeroKey(@Nullable String key)
-	{
+	static boolean isHeroKey(@Nullable String key) {
 		return SHOW_VALUE_KEY.equals(key) || SHOW_GP_KEY.equals(key) || SHOW_PCT_KEY.equals(key);
 	}
 
@@ -2425,8 +2159,7 @@ public class BankPriceMovementPlugin extends Plugin
 	 * a user who turned live prices (or the carried items) off in RuneLite's settings got them back on the next
 	 * launch. {@code BankPriceMovementWiringTest} pins the five-way round trip.
 	 */
-	ViewOptions optionsFromConfig()
-	{
+	ViewOptions optionsFromConfig() {
 		return new ViewOptions(config.countCash(), config.countUntradeables(), config.livePrices(),
 			config.countInventory(), config.countGrandExchange(), config.countBonds());
 	}
@@ -2443,8 +2176,7 @@ public class BankPriceMovementPlugin extends Plugin
 	 * it ({@link #unstickShowHoverText()}): its key is no longer one of this road's, any more than {@code holdingOnRows}
 	 * is.
 	 */
-	static boolean isOptionKey(@Nullable String key)
-	{
+	static boolean isOptionKey(@Nullable String key) {
 		return COUNT_CASH_KEY.equals(key) || COUNT_UNTRADEABLES_KEY.equals(key)
 			|| LIVE_PRICES_KEY.equals(key) || COUNT_INVENTORY_KEY.equals(key)
 			|| COUNT_GRAND_EXCHANGE_KEY.equals(key) || COUNT_BONDS_KEY.equals(key);
@@ -2464,9 +2196,8 @@ public class BankPriceMovementPlugin extends Plugin
 	 * to be corrected. Nothing is written back on that path: the stored text is left exactly as the user typed it
 	 * until they save a line that parses.
 	 */
-	BandPresets presetsFromConfig()
-	{
-		final BandPresets stored = BandPresets.parse(config.bandPresets());
+	BandPresets presetsFromConfig() {
+		BandPresets stored = BandPresets.parse(config.bandPresets());
 		return stored == null ? BandPresets.DEFAULT : stored;
 	}
 
@@ -2475,10 +2206,7 @@ public class BankPriceMovementPlugin extends Plugin
 	 * reaches nothing but the panel: it is not a filter field (the chips apply a band, they are not one), not a
 	 * figure the service computes, and not one of the card's show/hide switches.
 	 */
-	static boolean isPresetKey(@Nullable String key)
-	{
-		return BAND_PRESETS_KEY.equals(key);
-	}
+	static boolean isPresetKey(@Nullable String key) { return BAND_PRESETS_KEY.equals(key); }
 
 	/**
 	 * The fifteenth stored key as the shape the header is drawn in (AA1) - the plugin's only reader of
@@ -2490,20 +2218,14 @@ public class BankPriceMovementPlugin extends Plugin
 	 * {@code ConfigManager} writes the interface's own default over a fresh profile before any of this runs, so
 	 * {@code config.foldOpen()} is true there rather than absent.
 	 */
-	boolean foldOpenFromConfig()
-	{
-		return config.foldOpen();
-	}
+	boolean foldOpenFromConfig() { return config.foldOpen(); }
 
 	/**
 	 * Whether a {@code ConfigChanged} key is addendum AA's fold switch (AA1) - the fifth road, and the second that
 	 * reaches nothing but the panel: it is not a filter field (the fold HOLDS the two bound fields, it is not a
 	 * bound), not a figure the service computes, and not one of the card's show/hide switches.
 	 */
-	static boolean isFoldKey(@Nullable String key)
-	{
-		return FOLD_OPEN_KEY.equals(key);
-	}
+	static boolean isFoldKey(@Nullable String key) { return FOLD_OPEN_KEY.equals(key); }
 
 	/**
 	 * The sixteenth stored key as the tab the sidebar opens on (AU) - the plugin's only reader of {@code startTab}:
@@ -2511,9 +2233,8 @@ public class BankPriceMovementPlugin extends Plugin
 	 * {@link #onConfigChanged} hands it when the item changes on the settings page. Never null: a config that answers
 	 * none (a mock) reads as {@link SidebarView#ITEMS}.
 	 */
-	SidebarView startTabFromConfig()
-	{
-		final SidebarView v = config.startTab();
+	SidebarView startTabFromConfig() {
+		SidebarView v = config.startTab();
 		return v == null ? SidebarView.ITEMS : v;
 	}
 
@@ -2521,10 +2242,7 @@ public class BankPriceMovementPlugin extends Plugin
 	 * Whether a {@code ConfigChanged} key is addendum AU's start-tab setting - the sixth road, and like the fold's it
 	 * reaches nothing but the panel.
 	 */
-	static boolean isStartTabKey(@Nullable String key)
-	{
-		return START_TAB_KEY.equals(key);
-	}
+	static boolean isStartTabKey(@Nullable String key) { return START_TAB_KEY.equals(key); }
 
 	/**
 	 * The eighteenth stored key as whether the History tab shows the days before 1.0.9 (1.0.9 part 5) - the plugin's
@@ -2532,20 +2250,14 @@ public class BankPriceMovementPlugin extends Plugin
 	 * {@link #startUp()} seeds the tab with, and what {@link #onConfigChanged} hands the panel when the key changes
 	 * under it. A plain {@code boolean}: the config's own default (false) answers a fresh profile.
 	 */
-	boolean includeLegacyFromConfig()
-	{
-		return config.includeLegacyHistory();
-	}
+	boolean includeLegacyFromConfig() { return config.includeLegacyHistory(); }
 
 	/**
 	 * Whether a {@code ConfigChanged} key is 1.0.9 part 5's "include days before 1.0.9" - a road of its own after the
 	 * start tab's, and like the fold's it reaches nothing but the panel. The settings page does not list the item
 	 * (it is hidden), so a change here comes from the settings menu's own item or from a hand-edited profile.
 	 */
-	static boolean isLegacyKey(@Nullable String key)
-	{
-		return INCLUDE_LEGACY_KEY.equals(key);
-	}
+	static boolean isLegacyKey(@Nullable String key) { return INCLUDE_LEGACY_KEY.equals(key); }
 
 	/**
 	 * The nineteenth stored key as the colour a rise is drawn in (1.1.0 part B) - the plugin's only reader of
@@ -2554,25 +2266,18 @@ public class BankPriceMovementPlugin extends Plugin
 	 * which the palette and the panel both read as the built-in green.
 	 */
 	@Nullable
-	Color upColourFromConfig()
-	{
-		return config.upColour();
-	}
+	Color upColourFromConfig() { return config.upColour(); }
 
 	/** The twentieth stored key as the colour a fall is drawn in: {@link #upColourFromConfig}'s twin for {@code downColour}. */
 	@Nullable
-	Color downColourFromConfig()
-	{
-		return config.downColour();
-	}
+	Color downColourFromConfig() { return config.downColour(); }
 
 	/**
 	 * Whether a {@code ConfigChanged} key is one of 1.1.0 part B's two colours - a road of its own, and like the fold's it
 	 * reaches nothing but the panel. Unlike the hidden items above it, the settings page DOES list these two, so a change
 	 * here comes from the sidebar's picker or from the page's own.
 	 */
-	static boolean isColourKey(@Nullable String key)
-	{
+	static boolean isColourKey(@Nullable String key) {
 		return UP_COLOUR_KEY.equals(key) || DOWN_COLOUR_KEY.equals(key);
 	}
 
@@ -2582,27 +2287,18 @@ public class BankPriceMovementPlugin extends Plugin
 	 * either slot key changes. Null only for a config that answers none (a mock), which the panel reads as Classic's.
 	 */
 	@Nullable
-	Color slotUpFromConfig()
-	{
-		return config.slotUpColour();
-	}
+	Color slotUpFromConfig() { return config.slotUpColour(); }
 
 	/** The twenty-sixth stored key as the colour Slot 1 holds for a fall: {@link #slotUpFromConfig}'s twin. */
 	@Nullable
-	Color slotDownFromConfig()
-	{
-		return config.slotDownColour();
-	}
+	Color slotDownFromConfig() { return config.slotDownColour(); }
 
 	/**
 	 * Whether a {@code ConfigChanged} key is one of 1.1.0 part J's two Slot 1 keys - a road of its own, the colours' twin,
 	 * reaching nothing but the panel. Both are hidden from the settings page, so a change here comes from the sidebar's save
 	 * row (which the panel's own write guard keeps from echoing) or from a hand-edited profile.
 	 */
-	static boolean isSlotKey(@Nullable String key)
-	{
-		return SLOT_UP_KEY.equals(key) || SLOT_DOWN_KEY.equals(key);
-	}
+	static boolean isSlotKey(@Nullable String key) { return SLOT_UP_KEY.equals(key) || SLOT_DOWN_KEY.equals(key); }
 
 	/**
 	 * Release 1.2.1's three hidden keys as the one value the sidebar is drawn from - the plugin's only reader of
@@ -2610,8 +2306,7 @@ public class BankPriceMovementPlugin extends Plugin
 	 * {@link #onConfigChanged} hands the panel when any of the three changes. A size a config answers none of (a mock) reads as
 	 * Normal and a brightness outside 20 to 100 as the default ({@link ChangeText#of}).
 	 */
-	ChangeText changeTextFromConfig()
-	{
+	ChangeText changeTextFromConfig() {
 		return ChangeText.of(config.gpChangeSize(), config.pctChangeSize(), config.gpBrightness());
 	}
 
@@ -2620,8 +2315,7 @@ public class BankPriceMovementPlugin extends Plugin
 	 * twin, reaching nothing but the panel. All three are hidden from the settings page, so a change here comes from the List
 	 * options menu (which the panel's own write guard keeps from echoing), "Reset to default", or a hand-edited profile.
 	 */
-	static boolean isChangeTextKey(@Nullable String key)
-	{
+	static boolean isChangeTextKey(@Nullable String key) {
 		return GP_SIZE_KEY.equals(key) || PCT_SIZE_KEY.equals(key) || GP_BRIGHTNESS_KEY.equals(key);
 	}
 
@@ -2629,8 +2323,7 @@ public class BankPriceMovementPlugin extends Plugin
 	 * Release 1.2.1 part 2's four hidden keys as the Net Worth History tab's own change settings - {@link #changeTextFromConfig}'s
 	 * twin, read by the panel's {@code Prefs.loadHistoryText} and by {@link #onConfigChanged}.
 	 */
-	ChangeText historyTextFromConfig()
-	{
+	ChangeText historyTextFromConfig() {
 		return ChangeText.of(config.historyGpChangeSize(), config.historyPctChangeSize(), config.historyGpOpacity());
 	}
 
@@ -2639,14 +2332,10 @@ public class BankPriceMovementPlugin extends Plugin
 	 * the four labels - when the card's window picks it (the panel's {@code Prefs.loadHistoryRange}).
 	 */
 	@Nullable
-	BankHistoryRange historyRangeFromConfig()
-	{
-		return BankHistoryRange.parse(config.historyRange());
-	}
+	BankHistoryRange historyRangeFromConfig() { return BankHistoryRange.parse(config.historyRange()); }
 
 	/** Whether a {@code ConfigChanged} key is one of part 2's four History keys: the change-text road's passengers, reaching nothing but the panel. */
-	static boolean isHistoryKey(@Nullable String key)
-	{
+	static boolean isHistoryKey(@Nullable String key) {
 		return HISTORY_GP_SIZE_KEY.equals(key) || HISTORY_PCT_SIZE_KEY.equals(key) || HISTORY_GP_OPACITY_KEY.equals(key)
 			|| HISTORY_RANGE_KEY.equals(key);
 	}
@@ -2656,10 +2345,7 @@ public class BankPriceMovementPlugin extends Plugin
 	 * colour - the plugin's only reader of {@code singleChartColour}: the panel's {@code Prefs.loadSingleChartColour} and
 	 * what {@link #onConfigChanged} hands the panel when either chart key changes.
 	 */
-	boolean singleChartFromConfig()
-	{
-		return config.singleChartColour();
-	}
+	boolean singleChartFromConfig() { return config.singleChartColour(); }
 
 	/**
 	 * The twenty-second stored key as the colour the chart is drawn in while that switch is on: the panel's
@@ -2667,18 +2353,14 @@ public class BankPriceMovementPlugin extends Plugin
 	 * mock), which the panel reads as the logo gold.
 	 */
 	@Nullable
-	Color chartColourFromConfig()
-	{
-		return config.chartColour();
-	}
+	Color chartColourFromConfig() { return config.chartColour(); }
 
 	/**
 	 * Whether a {@code ConfigChanged} key is one of 1.1.0 part C's two chart keys - a road of its own, the colours' twin,
 	 * reaching nothing but the panel. The settings page lists both, so a change here comes from the sidebar's menu or
 	 * from the page.
 	 */
-	static boolean isChartKey(@Nullable String key)
-	{
+	static boolean isChartKey(@Nullable String key) {
 		return SINGLE_CHART_KEY.equals(key) || CHART_COLOUR_KEY.equals(key);
 	}
 
@@ -2688,19 +2370,13 @@ public class BankPriceMovementPlugin extends Plugin
 	 * {@link #startUp()} seeds the panel with, and what {@link #onConfigChanged} hands the panel when the key changes. A plain
 	 * {@code boolean}: the config's own default (false) answers a fresh profile.
 	 */
-	boolean hideAmountsFromConfig()
-	{
-		return config.hideAmounts();
-	}
+	boolean hideAmountsFromConfig() { return config.hideAmounts(); }
 
 	/**
 	 * Whether a {@code ConfigChanged} key is 1.1.0 part E's "hide amounts" - a road of its own, the fold's twin, reaching
 	 * nothing but the panel. The settings page lists the item, so a change here comes from the eye or from the page.
 	 */
-	static boolean isHideKey(@Nullable String key)
-	{
-		return HIDE_AMOUNTS_KEY.equals(key);
-	}
+	static boolean isHideKey(@Nullable String key) { return HIDE_AMOUNTS_KEY.equals(key); }
 
 	/**
 	 * The twenty-fourth stored key as the switch it is (1.1.0 part G): whether the Items list shows its alch rows - the plugin's
@@ -2708,19 +2384,13 @@ public class BankPriceMovementPlugin extends Plugin
 	 * panel with, and what {@link #onConfigChanged} hands the panel when the key changes. A plain {@code boolean}: the config's
 	 * own default (false) answers a fresh profile.
 	 */
-	boolean showAlchFromConfig()
-	{
-		return config.showAlchRows();
-	}
+	boolean showAlchFromConfig() { return config.showAlchRows(); }
 
 	/**
 	 * Whether a {@code ConfigChanged} key is 1.1.0 part G's "show alch-only items" - a road of its own, the fold's twin, reaching
 	 * nothing but the panel. The settings page lists the item, so a change here comes from the menu's tick or from the page.
 	 */
-	static boolean isAlchKey(@Nullable String key)
-	{
-		return SHOW_ALCH_KEY.equals(key);
-	}
+	static boolean isAlchKey(@Nullable String key) { return SHOW_ALCH_KEY.equals(key); }
 
 	/**
 	 * The panel's and the bridge's way into the config. Writing a widget's value back through
@@ -2760,23 +2430,14 @@ public class BankPriceMovementPlugin extends Plugin
 	 * {@code ConfigChanged} round trip as this thread's own write, and three of the five change figures the
 	 * SERVICE owns, so it is told directly.
 	 */
-	BankPriceMovementPanel.Prefs configPrefs()
-	{
-		return new BankPriceMovementPanel.Prefs()
-		{
+	BankPriceMovementPanel.Prefs configPrefs() {
+		return new BankPriceMovementPanel.Prefs() {
 			@Override
-			public RowFilter load()
-			{
-				return filterFromConfig();
-			}
+			public RowFilter load() { return filterFromConfig(); }
 
 			@Override
-			public void save(RowFilter filter)
-			{
-				if (filter == null)
-				{
-					return;
-				}
+			public void save(RowFilter filter) {
+				if (filter == null) { return; }
 				// The five writes are ONE change of mind, and each one posts a ConfigChanged on this very
 				// thread as it lands. saveColour marks the thread for each write, which keeps onConfigChanged out
 				// of the middle of them: see prefsWriter.
@@ -2788,18 +2449,11 @@ public class BankPriceMovementPlugin extends Plugin
 			}
 
 			@Override
-			public HeroVisibility loadHero()
-			{
-				return heroFromConfig();
-			}
+			public HeroVisibility loadHero() { return heroFromConfig(); }
 
 			@Override
-			public void saveHero(HeroVisibility hero)
-			{
-				if (hero == null)
-				{
-					return;
-				}
+			public void saveHero(HeroVisibility hero) {
+				if (hero == null) { return; }
 				// The three writes are ONE change of mind, exactly as save's five are, and they are marked for
 				// the same reason: each posts a ConfigChanged on this very thread as it lands, and the check
 				// item that was ticked has already painted the card itself (setHeroVisibility applies, then
@@ -2814,18 +2468,11 @@ public class BankPriceMovementPlugin extends Plugin
 			}
 
 			@Override
-			public ViewOptions loadOptions()
-			{
-				return optionsFromConfig();
-			}
+			public ViewOptions loadOptions() { return optionsFromConfig(); }
 
 			@Override
-			public void saveOptions(ViewOptions options)
-			{
-				if (options == null)
-				{
-					return;
-				}
+			public void saveOptions(ViewOptions options) {
+				if (options == null) { return; }
 				// Five writes since release 1.2.0 (six from 1.0.9 part 3 to 1.1.2), one change of mind, guarded
 				// exactly as saveHero's three are: ConfigManager posts a ConfigChanged on this very thread as
 				// each key lands, and the check item that was ticked has already applied the switch itself.
@@ -2855,22 +2502,17 @@ public class BankPriceMovementPlugin extends Plugin
 				// behind the bank value are the service's (Q4/Q5), and the ConfigChanged that would have carried
 				// them was skipped as this thread's own write. A service that already holds these options does
 				// nothing with them, so saying it here as well as on the config round trip cannot double-count.
-				final PriceService s = service;
-				if (s != null)
-				{
+				PriceService s = service;
+				if (s != null) {
 					s.setOptions(options);
 				}
 			}
 
 			@Override
-			public BandPresets loadPresets()
-			{
-				return presetsFromConfig();
-			}
+			public BandPresets loadPresets() { return presetsFromConfig(); }
 
 			@Override
-			public void savePresets(BandPresets presets)
-			{
+			public void savePresets(BandPresets presets) {
 				// ONE key, and still guarded (see prefsWriter): ConfigManager posts its ConfigChanged on this very
 				// thread as the write lands, and the boxes that made the change have already applied it to the fold
 				// themselves (BankPriceMovementPanel.setPresets applies, then calls this). The round trip would
@@ -2887,14 +2529,10 @@ public class BankPriceMovementPlugin extends Plugin
 			}
 
 			@Override
-			public Boolean loadFoldOpen()
-			{
-				return foldOpenFromConfig();
-			}
+			public Boolean loadFoldOpen() { return foldOpenFromConfig(); }
 
 			@Override
-			public void saveFoldOpen(boolean open)
-			{
+			public void saveFoldOpen(boolean open) {
 				// ONE key and no service, exactly as savePresets above (AA1), and guarded for the same reason:
 				// ConfigManager posts its ConfigChanged on this very thread as the write lands, and the band
 				// button that made the change has already taken the fold out of the header itself
@@ -2904,28 +2542,20 @@ public class BankPriceMovementPlugin extends Plugin
 			}
 
 			@Override
-			public SidebarView loadStartTab()
-			{
-				return startTabFromConfig();
-			}
+			public SidebarView loadStartTab() { return startTabFromConfig(); }
 
 			@Override
-			public void saveStartTab(SidebarView tab)
-			{
+			public void saveStartTab(SidebarView tab) {
 				// ONE key and no service, guarded as saveFoldOpen is: the toggle has already moved itself, and
 				// the ConfigChanged this write posts on this thread would only move it again.
 				saveColour(START_TAB_KEY, tab);
 			}
 
 			@Override
-			public Boolean loadIncludeLegacy()
-			{
-				return includeLegacyFromConfig();
-			}
+			public Boolean loadIncludeLegacy() { return includeLegacyFromConfig(); }
 
 			@Override
-			public void saveIncludeLegacy(boolean include)
-			{
+			public void saveIncludeLegacy(boolean include) {
 				// ONE key and no service, guarded as saveFoldOpen is (1.0.9 part 5): the menu item that was ticked has
 				// already redrawn the tab itself (BankPriceMovementPanel.pressLegacy applies, then calls this), and the
 				// ConfigChanged this write posts on this thread would only draw it a second time.
@@ -2933,152 +2563,90 @@ public class BankPriceMovementPlugin extends Plugin
 			}
 
 			@Override
-			public Color loadUpColour()
-			{
-				return upColourFromConfig();
-			}
+			public Color loadUpColour() { return upColourFromConfig(); }
 
 			@Override
-			public void saveUpColour(Color colour)
-			{
-				saveColour(UP_COLOUR_KEY, colour);
-			}
+			public void saveUpColour(Color colour) { saveColour(UP_COLOUR_KEY, colour); }
 
 			@Override
-			public Color loadDownColour()
-			{
-				return downColourFromConfig();
-			}
+			public Color loadDownColour() { return downColourFromConfig(); }
 
 			@Override
-			public void saveDownColour(Color colour)
-			{
-				saveColour(DOWN_COLOUR_KEY, colour);
-			}
+			public void saveDownColour(Color colour) { saveColour(DOWN_COLOUR_KEY, colour); }
 
 			@Override
-			public Color loadSlotUpColour()
-			{
-				return slotUpFromConfig();
-			}
+			public Color loadSlotUpColour() { return slotUpFromConfig(); }
 
 			@Override
-			public void saveSlotUpColour(Color colour)
-			{
-				saveColour(SLOT_UP_KEY, colour);
-			}
+			public void saveSlotUpColour(Color colour) { saveColour(SLOT_UP_KEY, colour); }
 
 			@Override
-			public Color loadSlotDownColour()
-			{
-				return slotDownFromConfig();
-			}
+			public Color loadSlotDownColour() { return slotDownFromConfig(); }
 
 			@Override
-			public void saveSlotDownColour(Color colour)
-			{
-				saveColour(SLOT_DOWN_KEY, colour);
-			}
+			public void saveSlotDownColour(Color colour) { saveColour(SLOT_DOWN_KEY, colour); }
 
 			@Override
-			public ChangeText loadChangeText()
-			{
-				return changeTextFromConfig();
-			}
+			public ChangeText loadChangeText() { return changeTextFromConfig(); }
 
 			@Override
-			public void saveChangeText(ChangeText text)
-			{
+			public void saveChangeText(ChangeText text) {
 				// Three keys and no service, guarded like the colours' pair: the menu's bar or box (or "Reset to default") that was
 				// pressed has already redrawn the rows itself (BankPriceMovementPanel.pressChangeText applies, then calls this).
-				if (text == null)
-				{
-					return;
-				}
+				if (text == null) { return; }
 				saveColour(GP_SIZE_KEY, text.gp());
 				saveColour(PCT_SIZE_KEY, text.pct());
 				saveColour(GP_BRIGHTNESS_KEY, text.brightness());
 			}
 
 			@Override
-			public ChangeText loadHistoryText()
-			{
-				return historyTextFromConfig();
-			}
+			public ChangeText loadHistoryText() { return historyTextFromConfig(); }
 
 			@Override
-			public void saveHistoryText(ChangeText text)
-			{
+			public void saveHistoryText(ChangeText text) {
 				// The Items pair's twin: three keys and no service, guarded like the colours' pair.
-				if (text == null)
-				{
-					return;
-				}
+				if (text == null) { return; }
 				saveColour(HISTORY_GP_SIZE_KEY, text.gp());
 				saveColour(HISTORY_PCT_SIZE_KEY, text.pct());
 				saveColour(HISTORY_GP_OPACITY_KEY, text.brightness());
 			}
 
 			@Override
-			public BankHistoryRange loadHistoryRange()
-			{
-				return historyRangeFromConfig();
-			}
+			public BankHistoryRange loadHistoryRange() { return historyRangeFromConfig(); }
 
 			@Override
-			public void saveHistoryRange(BankHistoryRange range)
-			{
+			public void saveHistoryRange(BankHistoryRange range) {
 				// One key and no service, guarded like the rest: the chart is already on the range, and the label is what is stored.
 				saveColour(HISTORY_RANGE_KEY, range == null ? null : range.label());
 			}
 
 			@Override
-			public Boolean loadSingleChartColour()
-			{
-				return singleChartFromConfig();
-			}
+			public Boolean loadSingleChartColour() { return singleChartFromConfig(); }
 
 			@Override
-			public void saveSingleChartColour(boolean single)
-			{
-				saveColour(SINGLE_CHART_KEY, single);
-			}
+			public void saveSingleChartColour(boolean single) { saveColour(SINGLE_CHART_KEY, single); }
 
 			@Override
-			public Color loadChartColour()
-			{
-				return chartColourFromConfig();
-			}
+			public Color loadChartColour() { return chartColourFromConfig(); }
 
 			@Override
-			public void saveChartColour(Color colour)
-			{
-				saveColour(CHART_COLOUR_KEY, colour);
-			}
+			public void saveChartColour(Color colour) { saveColour(CHART_COLOUR_KEY, colour); }
 
 			@Override
-			public Boolean loadHideAmounts()
-			{
-				return hideAmountsFromConfig();
-			}
+			public Boolean loadHideAmounts() { return hideAmountsFromConfig(); }
 
 			@Override
-			public void saveHideAmounts(boolean hide)
-			{
+			public void saveHideAmounts(boolean hide) {
 				// One key and no service, guarded like the colour switches: the eye that was pressed has already redrawn the
 				// sidebar itself (BankPriceMovementPanel.pressHideAmounts applies, then calls this).
 				saveColour(HIDE_AMOUNTS_KEY, hide);
 			}
 
 			@Override
-			public Boolean loadShowAlchRows()
-			{
-				return showAlchFromConfig();
-			}
+			public Boolean loadShowAlchRows() { return showAlchFromConfig(); }
 
 			@Override
-			public void saveShowAlchRows(boolean show)
-			{
+			public void saveShowAlchRows(boolean show) {
 				// One key and no service, guarded like the eye's: the tick that was pressed has already redrawn the list itself
 				// (BankPriceMovementPanel.pressShowAlchRows applies, then calls this).
 				saveColour(SHOW_ALCH_KEY, show);
@@ -3094,31 +2662,20 @@ public class BankPriceMovementPlugin extends Plugin
 	 * no manager writes nothing. Restored rather than nulled, so a nested write (there is none today) still ends with the
 	 * outer one's mark in place.
 	 */
-	private void saveColour(String key, @Nullable Object value)
-	{
-		final ConfigManager cm = configManager;
-		if (value == null || cm == null)
-		{
-			return;
-		}
-		final Thread outer = prefsWriter;
+	private void saveColour(String key, @Nullable Object value) {
+		ConfigManager cm = configManager;
+		if (value == null || cm == null) { return; }
+		Thread outer = prefsWriter;
 		prefsWriter = Thread.currentThread();
-		try
-		{
+		try {
 			cm.setConfiguration(BankPriceMovementConfig.GROUP, key, value);
-		}
-		finally
-		{
+		} finally {
 			prefsWriter = outer;
 		}
 	}
 
-	private static Integer clampToInt(long gp)
-	{
-		if (gp <= 0)
-		{
-			return 0;
-		}
+	private static Integer clampToInt(long gp) {
+		if (gp <= 0) { return 0; }
 		return (int) Math.min(gp, Integer.MAX_VALUE);
 	}
 
@@ -3130,9 +2687,8 @@ public class BankPriceMovementPlugin extends Plugin
 	 * OAuthApi.java:32) and {@code RuneScapeProfileType.getCurrent(client)} (clone RuneScapeProfileType.java:60)
 	 * never answers null, so the pair {@link PriceStore} keys its files on is always well formed.
 	 */
-	private long rememberAccount()
-	{
-		final long hash = client.getAccountHash();
+	private long rememberAccount() {
+		long hash = client.getAccountHash();
 		accountHash = hash;
 		profileType = RuneScapeProfileType.getCurrent(client).name();
 		return hash;

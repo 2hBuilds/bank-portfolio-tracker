@@ -70,8 +70,7 @@ import org.slf4j.LoggerFactory;
  * {@link #cancelInFlight()}, and the "a failure has already been logged loudly" flag - all three live in the
  * {@link WikiCalls} it shares with {@link GuidePriceClient}.
  */
-public class TradedPriceClient
-{
+public class TradedPriceClient {
 	private static final Logger log = LoggerFactory.getLogger(TradedPriceClient.class);
 
 	/** The newest instant-buy / instant-sell per item (T2 a). */
@@ -106,8 +105,7 @@ public class TradedPriceClient
 	 * @param client RuneLite's injected OkHttpClient; constructing one here is a Plugin Hub blocker
 	 * @param gson   RuneLite's injected Gson, for the same reason
 	 */
-	public TradedPriceClient(final OkHttpClient client, final Gson gson)
-	{
+	public TradedPriceClient(OkHttpClient client, Gson gson) {
 		calls = new WikiCalls(log, client, gson, "traded-price",
 			"traded price fetches are switched off (developer mode)",
 			" - live prices will fall back to the guide prices until it recovers", body -> null);
@@ -123,8 +121,7 @@ public class TradedPriceClient
 	 *                  never {@code System.currentTimeMillis()} in here - decides what "six hours old" means (T7)
 	 * @return a future completing with item id to {@link Quote}, or exceptionally with {@link WikiPriceException}
 	 */
-	public CompletableFuture<Map<Integer, Quote>> fetchLatest(final long nowMillis)
-	{
+	public CompletableFuture<Map<Integer, Quote>> fetchLatest(long nowMillis) {
 		return calls.request(latestUrl(), this::parseLatest);
 	}
 
@@ -136,10 +133,8 @@ public class TradedPriceClient
 	 * @param nowMillis stamped by the caller onto whatever it stores; not part of the request
 	 * @return a future completing with item id to {@link Bucket}, or exceptionally with {@link WikiPriceException}
 	 */
-	public CompletableFuture<Map<Integer, Bucket>> fetchDay(final LocalDate day, final long nowMillis)
-	{
-		if (day == null)
-		{
+	public CompletableFuture<Map<Integer, Bucket>> fetchDay(LocalDate day, long nowMillis) {
+		if (day == null) {
 			// Deliberately a failure and not an empty success: a caller with no day has a bug, and an empty map
 			// would look like "that day traded nothing" to the code that stores buckets.
 			return WikiCalls.failed(new WikiPriceException("no day to fetch a traded bucket for"));
@@ -157,10 +152,8 @@ public class TradedPriceClient
 	 * @param nowMillis    stamped onto the answer as its fetch time; not part of the request
 	 * @return a future completing with the hour (possibly empty), or exceptionally with {@link WikiPriceException}
 	 */
-	public CompletableFuture<PriceStore.TradedHour> fetchHour(final long startSeconds, final long nowMillis)
-	{
-		if (startSeconds <= 0L)
-		{
+	public CompletableFuture<PriceStore.TradedHour> fetchHour(long startSeconds, long nowMillis) {
+		if (startSeconds <= 0L) {
 			return WikiCalls.failed(new WikiPriceException("no hour to fetch a traded bucket for"));
 		}
 		return calls.request(hourUrl(startSeconds), body -> parseHour(body, nowMillis));
@@ -170,52 +163,34 @@ public class TradedPriceClient
 	 * Developer-mode kill switch, the twin of {@link GuidePriceClient#setEnabled(boolean)}; true is the shipped
 	 * state. User-facing behaviour must never depend on this (workspace rule: no user feature may need a dev hook).
 	 */
-	public void setEnabled(final boolean enabled)
-	{
-		calls.enabled = enabled;
-	}
+	public void setEnabled(boolean enabled) { calls.enabled = enabled; }
 
 	/** @see #setEnabled(boolean) */
-	public boolean isEnabled()
-	{
-		return calls.enabled;
-	}
+	public boolean isEnabled() { return calls.enabled; }
 
 	/**
 	 * Cancels every call still on the wire, from {@code PriceService.stop()}. {@code Call.cancel()} is safe from
 	 * any thread; a cancelled call's {@code onFailure} completes its future as an ordinary failure.
 	 */
-	public void cancelInFlight()
-	{
-		calls.cancelInFlight();
-	}
+	public void cancelInFlight() { calls.cancelInFlight(); }
 
 	// ---------------------------------------------------------------- the exact URLs
 
 	/** {@value #LATEST_URL}, with no parameters at all. */
-	static String latestUrl()
-	{
-		return LATEST_URL;
-	}
+	static String latestUrl() { return LATEST_URL; }
 
 	/**
 	 * {@value #HOUR_URL}{@code ?timestamp=<the hour's start, in unix seconds>} (contract 1.2.0, L1) - a number the plugin
 	 * derived from its own clock, like {@link #dayUrl}'s, and nothing about the player.
 	 */
-	static String hourUrl(final long startSeconds)
-	{
-		return HOUR_URL + "?timestamp=" + startSeconds;
-	}
+	static String hourUrl(long startSeconds) { return HOUR_URL + "?timestamp=" + startSeconds; }
 
 	/**
 	 * {@value #DAILY_URL}{@code ?timestamp=<UTC midnight of the day, in seconds>} - the only parameter this
 	 * plugin ever sends to either wiki host, and it is a date the plugin derived from the guide tables rather
 	 * than anything about the player.
 	 */
-	static String dayUrl(final LocalDate day)
-	{
-		return DAILY_URL + "?timestamp=" + midnightSeconds(day);
-	}
+	static String dayUrl(LocalDate day) { return DAILY_URL + "?timestamp=" + midnightSeconds(day); }
 
 	/**
 	 * The UTC midnight that opens a calendar day, in unix seconds - the {@code timestamp} the bulk endpoint
@@ -225,8 +200,7 @@ public class TradedPriceClient
 	 * date in this plugin is already a UTC date (addendum L line L9), and a day here has exactly 86,400 seconds -
 	 * there are no leap seconds in unix time and no zone to shift it.
 	 */
-	static long midnightSeconds(final LocalDate day)
-	{
+	static long midnightSeconds(LocalDate day) {
 		Objects.requireNonNull(day, "day");
 		return day.toEpochDay() * SECONDS_PER_DAY;
 	}
@@ -245,30 +219,19 @@ public class TradedPriceClient
 	 * @throws WikiPriceException on a non-object body, a missing {@code data} object, or a feed with no usable
 	 *                            entry in it (a route change, as opposed to one odd item)
 	 */
-	Map<Integer, Quote> parseLatest(final String json) throws WikiPriceException
-	{
-		final JsonObject data = dataOf(readObject(json), "latest");
-		final Map<Integer, Quote> quotes = new LinkedHashMap<>();
-		for (final Map.Entry<String, JsonElement> entry : data.entrySet())
-		{
-			final Integer id = parseId(entry.getKey());
-			final JsonObject value = objectOf(entry.getValue());
-			if (id == null || value == null)
-			{
-				continue;
-			}
-			final Long high = optLong(value, "high");
-			final Long low = optLong(value, "low");
-			if (high == null && low == null)
-			{
-				continue;
-			}
+	Map<Integer, Quote> parseLatest(String json) throws WikiPriceException {
+		JsonObject data = dataOf(readObject(json), "latest");
+		Map<Integer, Quote> quotes = new LinkedHashMap<>();
+		for (Map.Entry<String, JsonElement> entry : data.entrySet()) {
+			Integer id = parseId(entry.getKey());
+			JsonObject value = objectOf(entry.getValue());
+			if (id == null || value == null) { continue; }
+			Long high = optLong(value, "high");
+			Long low = optLong(value, "low");
+			if (high == null && low == null) { continue; }
 			quotes.put(id, new Quote(high, seconds(value, "highTime"), low, seconds(value, "lowTime")));
 		}
-		if (quotes.isEmpty())
-		{
-			throw new WikiPriceException("the wiki traded /latest feed carried no prices");
-		}
+		if (quotes.isEmpty()) { throw new WikiPriceException("the wiki traded /latest feed carried no prices"); }
 		return quotes;
 	}
 
@@ -285,13 +248,9 @@ public class TradedPriceClient
 	 *                            is what the RUNNING day answers, and which is why a caller must only ever ask
 	 *                            for a day that has closed
 	 */
-	Map<Integer, Bucket> parseDay(final String json) throws WikiPriceException
-	{
-		final Map<Integer, Bucket> buckets = bucketsOf(dataOf(readObject(json), "24h"));
-		if (buckets.isEmpty())
-		{
-			throw new WikiPriceException("the wiki traded daily bucket carried no entries");
-		}
+	Map<Integer, Bucket> parseDay(String json) throws WikiPriceException {
+		Map<Integer, Bucket> buckets = bucketsOf(dataOf(readObject(json), "24h"));
+		if (buckets.isEmpty()) { throw new WikiPriceException("the wiki traded daily bucket carried no entries"); }
 		return buckets;
 	}
 
@@ -305,38 +264,28 @@ public class TradedPriceClient
 	 * @param fetchedAtMillis stamped onto the hour as its fetch time
 	 * @throws WikiPriceException on a non-object body, a missing {@code data} object, or no usable {@code timestamp}
 	 */
-	PriceStore.TradedHour parseHour(final String json, final long fetchedAtMillis) throws WikiPriceException
-	{
-		final JsonObject root = readObject(json);
-		final Map<Integer, Bucket> buckets = bucketsOf(dataOf(root, "1h"));
-		final Long start = optLong(root, "timestamp");
-		if (start == null || start <= 0L)
-		{
+	PriceStore.TradedHour parseHour(String json, long fetchedAtMillis) throws WikiPriceException {
+		JsonObject root = readObject(json);
+		Map<Integer, Bucket> buckets = bucketsOf(dataOf(root, "1h"));
+		Long start = optLong(root, "timestamp");
+		if (start == null || start <= 0L) {
 			throw new WikiPriceException("the wiki traded hourly bucket names no hour");
 		}
 		return new PriceStore.TradedHour(start, buckets, fetchedAtMillis);
 	}
 
 	/** The {@code data} object of a day's or an hour's body as item id to {@link Bucket} - the two share a shape. */
-	private static Map<Integer, Bucket> bucketsOf(final JsonObject data)
-	{
-		final Map<Integer, Bucket> buckets = new LinkedHashMap<>();
-		for (final Map.Entry<String, JsonElement> entry : data.entrySet())
-		{
-			final Integer id = parseId(entry.getKey());
-			final JsonObject value = objectOf(entry.getValue());
-			if (id == null || value == null)
-			{
-				continue;
-			}
-			final Long avgHigh = optLong(value, "avgHighPrice");
-			final Long avgLow = optLong(value, "avgLowPrice");
-			final long highVolume = Math.max(0L, orZero(optLong(value, "highPriceVolume")));
-			final long lowVolume = Math.max(0L, orZero(optLong(value, "lowPriceVolume")));
-			if (avgHigh == null && avgLow == null && highVolume == 0L && lowVolume == 0L)
-			{
-				continue;
-			}
+	private static Map<Integer, Bucket> bucketsOf(JsonObject data) {
+		Map<Integer, Bucket> buckets = new LinkedHashMap<>();
+		for (Map.Entry<String, JsonElement> entry : data.entrySet()) {
+			Integer id = parseId(entry.getKey());
+			JsonObject value = objectOf(entry.getValue());
+			if (id == null || value == null) { continue; }
+			Long avgHigh = optLong(value, "avgHighPrice");
+			Long avgLow = optLong(value, "avgLowPrice");
+			long highVolume = Math.max(0L, orZero(optLong(value, "highPriceVolume")));
+			long lowVolume = Math.max(0L, orZero(optLong(value, "lowPriceVolume")));
+			if (avgHigh == null && avgLow == null && highVolume == 0L && lowVolume == 0L) { continue; }
 			buckets.put(id, new Bucket(avgHigh, highVolume, avgLow, lowVolume));
 		}
 		return buckets;
@@ -352,8 +301,7 @@ public class TradedPriceClient
 	 * <p>Immutable and shared: built on OkHttp's dispatcher thread, stored on the service's executor, read while
 	 * the rows are computed.
 	 */
-	public static final class Quote
-	{
+	public static final class Quote {
 		private final Long buy;
 		private final Long sell;
 		private final long buySeconds;
@@ -365,8 +313,7 @@ public class TradedPriceClient
 		 * @param sell        the newest instant-sell price ({@code low}), or null
 		 * @param sellSeconds when it was traded, unix seconds; 0 when unknown
 		 */
-		public Quote(final Long buy, final long buySeconds, final Long sell, final long sellSeconds)
-		{
+		public Quote(Long buy, long buySeconds, Long sell, long sellSeconds) {
 			this.buy = buy;
 			this.sell = sell;
 			this.buySeconds = buySeconds;
@@ -374,34 +321,19 @@ public class TradedPriceClient
 		}
 
 		/** The newest instant-buy price ({@code high}), or null when nobody has bought since the API's horizon. */
-		public Long buy()
-		{
-			return buy;
-		}
+		public Long buy() { return buy; }
 
 		/** The newest instant-sell price ({@code low}), or null when nobody has sold. */
-		public Long sell()
-		{
-			return sell;
-		}
+		public Long sell() { return sell; }
 
 		/** When {@link #buy()} was traded, unix seconds; 0 when there is no buy side. */
-		public long buySeconds()
-		{
-			return buySeconds;
-		}
+		public long buySeconds() { return buySeconds; }
 
 		/** When {@link #sell()} was traded, unix seconds; 0 when there is no sell side. */
-		public long sellSeconds()
-		{
-			return sellSeconds;
-		}
+		public long sellSeconds() { return sellSeconds; }
 
 		/** Both sides present - the first half of T3's spread check. */
-		public boolean hasBothSides()
-		{
-			return buy != null && sell != null;
-		}
+		public boolean hasBothSides() { return buy != null && sell != null; }
 
 		/**
 		 * The live price of one item: the mean of the two sides, rounded HALF UP, in integer arithmetic (T3).
@@ -411,12 +343,8 @@ public class TradedPriceClient
 		 * <p>The halves are added separately so a pair near {@link Long#MAX_VALUE} cannot overflow the way
 		 * {@code (buy + sell) / 2} would; every real price is far below that.
 		 */
-		public Long mid()
-		{
-			if (!hasBothSides())
-			{
-				return null;
-			}
+		public Long mid() {
+			if (!hasBothSides()) { return null; }
 			final long half = buy / 2L + sell / 2L;
 			final long remainder = (buy % 2L) + (sell % 2L);
 			return half + (remainder + 1L) / 2L;
@@ -427,32 +355,19 @@ public class TradedPriceClient
 		 * missing. Absolute rather than {@code buy - sell}: the two sides are the newest trade on each side of
 		 * the book and nothing guarantees which is larger, and a negative gap would sail through the check.
 		 */
-		public Long spread()
-		{
-			return hasBothSides() ? Long.valueOf(Math.abs(buy - sell)) : null;
-		}
+		public Long spread() { return hasBothSides() ? Long.valueOf(Math.abs(buy - sell)) : null; }
 
 		@Override
-		public boolean equals(final Object o)
-		{
-			if (this == o)
-			{
-				return true;
-			}
-			if (!(o instanceof Quote))
-			{
-				return false;
-			}
-			final Quote other = (Quote) o;
+		public boolean equals(Object o) {
+			if (this == o) { return true; }
+			if (!(o instanceof Quote)) { return false; }
+			Quote other = (Quote) o;
 			return Objects.equals(buy, other.buy) && Objects.equals(sell, other.sell)
 				&& buySeconds == other.buySeconds && sellSeconds == other.sellSeconds;
 		}
 
 		@Override
-		public int hashCode()
-		{
-			return Objects.hash(buy, sell, buySeconds, sellSeconds);
-		}
+		public int hashCode() { return Objects.hash(buy, sell, buySeconds, sellSeconds); }
 	}
 
 	/**
@@ -461,8 +376,7 @@ public class TradedPriceClient
 	 *
 	 * <p>Immutable and shared, like {@link Quote}.
 	 */
-	public static final class Bucket
-	{
+	public static final class Bucket {
 		private final Long avgHigh;
 		private final Long avgLow;
 		private final long highVolume;
@@ -474,8 +388,7 @@ public class TradedPriceClient
 		 * @param avgLow     the day's average instant-sell price, or null when nobody sold
 		 * @param lowVolume  how many units were sold; never negative
 		 */
-		public Bucket(final Long avgHigh, final long highVolume, final Long avgLow, final long lowVolume)
-		{
+		public Bucket(Long avgHigh, long highVolume, Long avgLow, long lowVolume) {
 			this.avgHigh = avgHigh;
 			this.avgLow = avgLow;
 			this.highVolume = Math.max(0L, highVolume);
@@ -483,60 +396,36 @@ public class TradedPriceClient
 		}
 
 		/** The day's average instant-buy price, or null. */
-		public Long avgHigh()
-		{
-			return avgHigh;
-		}
+		public Long avgHigh() { return avgHigh; }
 
 		/** The day's average instant-sell price, or null. */
-		public Long avgLow()
-		{
-			return avgLow;
-		}
+		public Long avgLow() { return avgLow; }
 
 		/** How many units were bought that day. */
-		public long highVolume()
-		{
-			return highVolume;
-		}
+		public long highVolume() { return highVolume; }
 
 		/** How many units were sold that day. */
-		public long lowVolume()
-		{
-			return lowVolume;
-		}
+		public long lowVolume() { return lowVolume; }
 
 		@Override
-		public boolean equals(final Object o)
-		{
-			if (this == o)
-			{
-				return true;
-			}
-			if (!(o instanceof Bucket))
-			{
-				return false;
-			}
-			final Bucket other = (Bucket) o;
+		public boolean equals(Object o) {
+			if (this == o) { return true; }
+			if (!(o instanceof Bucket)) { return false; }
+			Bucket other = (Bucket) o;
 			return Objects.equals(avgHigh, other.avgHigh) && Objects.equals(avgLow, other.avgLow)
 				&& highVolume == other.highVolume && lowVolume == other.lowVolume;
 		}
 
 		@Override
-		public int hashCode()
-		{
-			return Objects.hash(avgHigh, avgLow, highVolume, lowVolume);
-		}
+		public int hashCode() { return Objects.hash(avgHigh, avgLow, highVolume, lowVolume); }
 	}
 
 	// ---------------------------------------------------------------- internals (the guide client's shapes)
 
 	/** The {@code data} member of either feed, or a failure naming which feed it was. */
-	private static JsonObject dataOf(final JsonObject root, final String feed) throws WikiPriceException
-	{
-		final JsonElement data = root.get("data");
-		if (data == null || !data.isJsonObject())
-		{
+	private static JsonObject dataOf(JsonObject root, String feed) throws WikiPriceException {
+		JsonElement data = root.get("data");
+		if (data == null || !data.isJsonObject()) {
 			throw new WikiPriceException("the wiki traded " + feed + " response has no data object");
 		}
 		return data.getAsJsonObject();
@@ -547,68 +436,45 @@ public class TradedPriceClient
 	 * becomes a clean failure rather than a ClassCastException, and with the INJECTED Gson - constructing one in
 	 * plugin code is a Plugin Hub blocker.
 	 */
-	private JsonObject readObject(final String json) throws WikiPriceException
-	{
-		if (json == null || json.trim().isEmpty())
-		{
+	private JsonObject readObject(String json) throws WikiPriceException {
+		if (json == null || json.trim().isEmpty()) {
 			throw new WikiPriceException("empty response from the wiki traded prices");
 		}
 
-		final JsonElement root;
-		try
-		{
+		JsonElement root;
+		try {
 			root = gson.fromJson(json, JsonElement.class);
-		}
-		catch (final RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			throw new WikiPriceException("malformed JSON from the wiki traded prices: " + WikiCalls.messageOf(e), e);
 		}
 
-		if (root == null || root.isJsonNull() || !root.isJsonObject())
-		{
+		if (root == null || root.isJsonNull() || !root.isJsonObject()) {
 			throw new WikiPriceException("the wiki traded-price response was not a JSON object");
 		}
 		return root.getAsJsonObject();
 	}
 
 	/** One JSON value as an object, or null when it is anything else. Never throws. */
-	private static JsonObject objectOf(final JsonElement value)
-	{
+	private static JsonObject objectOf(JsonElement value) {
 		return value != null && value.isJsonObject() ? value.getAsJsonObject() : null;
 	}
 
 	/** A nullable numeric member as a {@code Long}; absent, JSON null or non-numeric all read as null. */
-	private static Long optLong(final JsonObject object, final String key)
-	{
-		return WikiCalls.asLong(object.get(key));
-	}
+	private static Long optLong(JsonObject object, String key) { return WikiCalls.asLong(object.get(key)); }
 
 	/** A trade time member in unix seconds; absent or negative reads as 0, which {@link Quote} treats as unknown. */
-	private static long seconds(final JsonObject object, final String key)
-	{
+	private static long seconds(JsonObject object, String key) {
 		return Math.max(0L, orZero(optLong(object, key)));
 	}
 
-	private static long orZero(final Long value)
-	{
-		return value == null ? 0L : value;
-	}
+	private static long orZero(Long value) { return value == null ? 0L : value; }
 
 	/** An item id key, or null when the text is not an integer (skip the entry, never fail the fetch). */
-	private static Integer parseId(final String key)
-	{
-		if (key == null)
-		{
-			return null;
-		}
-		try
-		{
-			final int id = Integer.parseInt(key.trim());
+	private static Integer parseId(String key) {
+		if (key == null) { return null; }
+		try {
+			int id = Integer.parseInt(key.trim());
 			return id > 0 ? Integer.valueOf(id) : null;
-		}
-		catch (final NumberFormatException e)
-		{
-			return null;
-		}
+		} catch (NumberFormatException e) { return null; }
 	}
 }

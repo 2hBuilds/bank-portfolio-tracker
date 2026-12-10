@@ -10,8 +10,7 @@ package com.bankpricemovement;
  *
  * <p>{@link #toString()} answers the LABEL, which is what the toggle's two halves print.
  */
-public enum SidebarView
-{
+public enum SidebarView {
 	ITEMS("Items"),
 	/**
 	 * "Net Worth History" since 2026-09-29 (the user: "Net Worth History"; it read "Net worth tracker" from the first
@@ -22,14 +21,8 @@ public enum SidebarView
 	/** What the view is called wherever a reader sees it: the toggle half and the settings page. */
 	private final String label;
 
-	SidebarView(final String label)
-	{
-		this.label = label;
-	}
+	SidebarView(String label) { this.label = label; }
 
 	@Override
-	public String toString()
-	{
-		return label;
-	}
+	public String toString() { return label; }
 }

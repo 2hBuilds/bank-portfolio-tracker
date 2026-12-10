@@ -189,8 +189,7 @@ import net.runelite.client.util.LinkBrowser;
  *
  * <p>EDT only, like every Swing component.
  */
-public class MovementRowPanel extends JPanel
-{
+public class MovementRowPanel extends JPanel {
 	/** The row's width: the sidebar's content width (contract C28/C31). */
 	public static final int ROW_WIDTH = Widgets.CONTENT_WIDTH;
 	/**
@@ -423,8 +422,7 @@ public class MovementRowPanel extends JPanel
 	 * stacked. At Normal / Normal that is no growth by construction, on any face, so the row is the one every earlier release
 	 * drew.
 	 */
-	static final class Fit
-	{
+	static final class Fit {
 		/** The gp figures' face, plain, at the gp size. */
 		final Font gpFont;
 		/** The percentage's face, bold, at the percentage size. */
@@ -442,14 +440,13 @@ public class MovementRowPanel extends JPanel
 		/** The face's height, in px: {@link #FACE_HEIGHT} at Normal / Normal, more when the faces need it. */
 		final int faceHeight;
 
-		private Fit(ChangeSize gp, ChangeSize pct)
-		{
+		private Fit(ChangeSize gp, ChangeSize pct) {
 			gpFont = Widgets.sans(gp.gpPx());
 			pctFont = Widgets.sansBold(pct.pctPx());
 			gpColumn = widest(gpFont, GP_WIDEST) + FIGURE_GAP;
 			pctColumn = widest(pctFont, PCT_WIDEST);
 			rightBlock = Math.max(pctColumn, WORD_SLOT);
-			final int[] lines = lines(gpFont, pctFont);
+			int[] lines = lines(gpFont, pctFont);
 			line2 = lines[0];
 			line3 = lines[1];
 			faceHeight = FACE_HEIGHT + Math.max(0, stacked(lines) - stacked(lines(Widgets.sans(ChangeSize.NORMAL.gpPx()),
@@ -461,12 +458,11 @@ public class MovementRowPanel extends JPanel
 		 * leaves them - each lifted by the deepest descent on the line less its own - and line 3 the taller of the working's
 		 * 11 px and the gp figure.
 		 */
-		private static int[] lines(Font gpFont, Font pctFont)
-		{
-			final FontMetrics price = metrics(PRICE_FONT);
-			final FontMetrics gpm = metrics(gpFont);
-			final FontMetrics pctm = metrics(pctFont);
-			final int deepest = Math.max(price.getDescent(), Math.max(gpm.getDescent(), pctm.getDescent()));
+		private static int[] lines(Font gpFont, Font pctFont) {
+			FontMetrics price = metrics(PRICE_FONT);
+			FontMetrics gpm = metrics(gpFont);
+			FontMetrics pctm = metrics(pctFont);
+			int deepest = Math.max(price.getDescent(), Math.max(gpm.getDescent(), pctm.getDescent()));
 			return new int[]{
 				Math.max(price.getHeight() + deepest - price.getDescent(),
 					Math.max(gpm.getHeight() + deepest - gpm.getDescent(), pctm.getHeight())),
@@ -474,17 +470,12 @@ public class MovementRowPanel extends JPanel
 		}
 
 		/** The name, line 2 and line 3 stacked: what the face needs, its own air not counted. */
-		private static int stacked(int[] lines)
-		{
-			return metrics(NAME_FONT).getHeight() + lines[0] + lines[1];
-		}
+		private static int stacked(int[] lines) { return metrics(NAME_FONT).getHeight() + lines[0] + lines[1]; }
 
-		private static int widest(Font face, String[] shapes)
-		{
-			final FontMetrics fm = metrics(face);
+		private static int widest(Font face, String[] shapes) {
+			FontMetrics fm = metrics(face);
 			int widest = 0;
-			for (String shape : shapes)
-			{
+			for (String shape : shapes) {
 				widest = Math.max(widest, fm.stringWidth(shape));
 			}
 			return widest;
@@ -496,21 +487,17 @@ public class MovementRowPanel extends JPanel
 	/** One {@link Fit} per pair of sizes, made when first asked for. */
 	private static final Fit[] FITS = new Fit[ChangeSize.values().length * ChangeSize.values().length];
 
-	static synchronized FontMetrics metrics(Font face)
-	{
-		if (measuring == null)
-		{
+	static synchronized FontMetrics metrics(Font face) {
+		if (measuring == null) {
 			measuring = new JLabel();
 		}
 		return measuring.getFontMetrics(face);
 	}
 
 	/** The {@link Fit} of one pair of sizes, measured the first time and kept. */
-	static synchronized Fit fit(ChangeSize gp, ChangeSize pct)
-	{
-		final int slot = gp.ordinal() * ChangeSize.values().length + pct.ordinal();
-		if (FITS[slot] == null)
-		{
+	static synchronized Fit fit(ChangeSize gp, ChangeSize pct) {
+		int slot = gp.ordinal() * ChangeSize.values().length + pct.ordinal();
+		if (FITS[slot] == null) {
 			FITS[slot] = new Fit(gp, pct);
 		}
 		return FITS[slot];
@@ -520,9 +507,8 @@ public class MovementRowPanel extends JPanel
 	 * How tall every row is at these sizes, in px, closed: {@link #ROW_HEIGHT} at Normal / Normal and a little more when the
 	 * bigger faces need it. Asked by the panel for its own estimate of how tall a list is.
 	 */
-	public static int rowHeight(@Nullable ChangeText style)
-	{
-		final ChangeText s = style == null ? ChangeText.DEFAULT : style;
+	public static int rowHeight(@Nullable ChangeText style) {
+		ChangeText s = style == null ? ChangeText.DEFAULT : style;
 		return fit(s.gp(), s.pct()).faceHeight + PADDING.top + PADDING.bottom;
 	}
 
@@ -588,8 +574,7 @@ public class MovementRowPanel extends JPanel
 	private boolean hovered;
 
 	/** Contract C31's constructor: no baseline day known, so the tooltip stamps the "then" line with "-". */
-	public MovementRowPanel(MovementRow row, @Nullable AsyncBufferedImage icon, MovementWindow window)
-	{
+	public MovementRowPanel(MovementRow row, @Nullable AsyncBufferedImage icon, MovementWindow window) {
 		this(row, icon, window, null);
 	}
 
@@ -606,8 +591,7 @@ public class MovementRowPanel extends JPanel
 	 *                (L7); null = not known yet, and the tooltip stamps "-"
 	 */
 	public MovementRowPanel(MovementRow row, @Nullable AsyncBufferedImage icon, MovementWindow window,
-		@Nullable LocalDate thenDay)
-	{
+		@Nullable LocalDate thenDay) {
 		this(row, icon, window, thenDay, 0L, ViewOptions.DEFAULT, LinkBrowser::browse, null, false,
 			ChangeText.DEFAULT);
 	}
@@ -645,12 +629,11 @@ public class MovementRowPanel extends JPanel
 	 */
 	MovementRowPanel(MovementRow row, @Nullable AsyncBufferedImage icon, MovementWindow window,
 		@Nullable LocalDate thenDay, long thenSeconds, @Nullable ViewOptions options, Consumer<String> browser,
-		@Nullable Expansion expansion, boolean hideAmounts, @Nullable ChangeText style)
-	{
+		@Nullable Expansion expansion, boolean hideAmounts, @Nullable ChangeText style) {
 		this.row = Objects.requireNonNull(row, "row");
 		this.hide = hideAmounts;
 		this.style = style == null ? ChangeText.DEFAULT : style;
-		final Fit fit = fit(this.style.gp(), this.style.pct());
+		Fit fit = fit(this.style.gp(), this.style.pct());
 		this.closedHeight = fit.faceHeight + PADDING.top + PADDING.bottom;
 		this.icon = icon;
 		this.browser = Objects.requireNonNull(browser, "browser");
@@ -695,8 +678,7 @@ public class MovementRowPanel extends JPanel
 		iconLabel.setHorizontalAlignment(SwingConstants.RIGHT);
 		iconLabel.setVerticalAlignment(SwingConstants.CENTER);
 		Widgets.fixed(iconLabel, PICTURE_WIDTH, ICON_HEIGHT);
-		if (icon != null)
-		{
+		if (icon != null) {
 			icon.addTo(iconLabel);
 		}
 		face.add(iconLabel, BorderLayout.WEST);
@@ -710,7 +692,7 @@ public class MovementRowPanel extends JPanel
 		// Line 2 is the STACK. The right-hand columns are built first because the left is fitted into what they
 		// leave: the percentage, the gp figure beside it - or, on an untradeable row, the grey "alch" tag
 		// standing in for both (Q5).
-		final Color moveColour = textChangeColor(row);
+		Color moveColour = textChangeColor(row);
 		changeLabel = isAlch(row)
 			? Widgets.label(ALCH_TAG, SMALL_FONT, ColorScheme.LIGHT_GRAY_COLOR)
 			: Widgets.label(changeText(row), fit.pctFont, moveColour);
@@ -724,7 +706,7 @@ public class MovementRowPanel extends JPanel
 		// and the EAST child alike, so a 6 px hgap here would quietly cost 12 px and the fit would hand the
 		// price 6 px it does not have (measured, 2026-09-09, when the block was 156 px wide: the widest gp row
 		// asked for 160 of it).
-		final JPanel figures = transparent(new BorderLayout(0, 0));
+		JPanel figures = transparent(new BorderLayout(0, 0));
 		figures.setBorder(new EmptyBorder(0, LINE2_GAP, 0, 0));
 		gpLabel.setHorizontalAlignment(SwingConstants.RIGHT);
 		gpLabel.setBorder(new EmptyBorder(0, 0, 0, FIGURE_GAP));
@@ -733,8 +715,7 @@ public class MovementRowPanel extends JPanel
 		changeLabel.setHorizontalAlignment(SwingConstants.RIGHT);
 		Widgets.fixed(changeLabel, fit.pctColumn, changeLabel.getPreferredSize().height);
 		figures.add(changeLabel, BorderLayout.EAST);
-		if (fit.rightBlock > fit.pctColumn)
-		{
+		if (fit.rightBlock > fit.pctColumn) {
 			// A percentage narrower than the word slot under it (Small): the air goes between the two figures, so the
 			// percentage keeps the right edge and line 3's gp figure still stands under line 2's.
 			figures.add(Widgets.fixed(transparent(new BorderLayout(0, 0)), fit.rightBlock - fit.pctColumn, 1),
@@ -749,15 +730,15 @@ public class MovementRowPanel extends JPanel
 		priceLabel = Widgets.label("", PRICE_FONT, Color.WHITE);
 		Widgets.setFitted(priceLabel, AmountMask.amount(hide, stackText(row)), TEXT_WIDTH - figures.getPreferredSize().width);
 
-		final JPanel line2 = transparent(new BorderLayout(0, 0));
+		JPanel line2 = transparent(new BorderLayout(0, 0));
 		line2.add(priceLabel, BorderLayout.WEST);
 		line2.add(figures, BorderLayout.EAST);
 
-		final JPanel line3 = itemLine(row, hide, fit, this.style.brightness());
+		JPanel line3 = itemLine(row, hide, fit, this.style.brightness());
 		// Line 2's three labels only: line 3 is a line of its own, below them, and has nothing to sit level with.
 		alignBaselines(priceLabel, gpLabel, changeLabel);
 
-		final JPanel text = transparent(new BorderLayout(0, 0));
+		JPanel text = transparent(new BorderLayout(0, 0));
 		text.add(nameLabel, BorderLayout.NORTH);
 		text.add(line2, BorderLayout.CENTER);
 		text.add(line3, BorderLayout.SOUTH);
@@ -768,49 +749,39 @@ public class MovementRowPanel extends JPanel
 		// Both items set their font: a menu item that is given none inherits the look and feel's default, which
 		// under RuneLiteLAF is the 16 px bitmap RuneScape face - so these two would be drawn in a different
 		// typeface from the sort menu one control row away (which sets Widgets.sans(12)).
-		final JPopupMenu menu = new JPopupMenu();
+		JPopupMenu menu = new JPopupMenu();
 		menu.setBorder(new EmptyBorder(5, 5, 5, 5));
-		final JMenuItem openGe = new JMenuItem(OPEN_GE);
+		JMenuItem openGe = new JMenuItem(OPEN_GE);
 		openGe.setFont(MENU_FONT);
 		openGe.addActionListener(e -> openGrandExchange());
 		menu.add(openGe);
-		final JMenuItem open = new JMenuItem(OPEN_WIKI);
+		JMenuItem open = new JMenuItem(OPEN_WIKI);
 		open.setFont(MENU_FONT);
 		open.addActionListener(e -> openWiki());
 		menu.add(open);
 		setComponentPopupMenu(menu);
 
-		final MouseAdapter hover = new MouseAdapter()
-		{
+		MouseAdapter hover = new MouseAdapter() {
 			@Override
-			public void mouseEntered(MouseEvent e)
-			{
-				setHovered(true);
-			}
+			public void mouseEntered(MouseEvent e) { setHovered(true); }
 
 			@Override
-			public void mouseExited(MouseEvent e)
-			{
-				setHovered(false);
-			}
+			public void mouseExited(MouseEvent e) { setHovered(false); }
 
 			/**
 			 * AG: the left button toggles the hover's length. The right button is untouched - it opens the two
 			 * entries of K8 through {@code setComponentPopupMenu}, and a popup trigger must never also toggle.
 			 */
 			@Override
-			public void mouseClicked(MouseEvent e)
-			{
+			public void mouseClicked(MouseEvent e) {
 				if (SwingUtilities.isLeftMouseButton(e) && !e.isPopupTrigger()
-					&& e.getSource() instanceof JComponent)
-				{
+					&& e.getSource() instanceof JComponent) {
 					toggleExpanded((JComponent) e.getSource(), e);
 				}
 			}
 		};
 		addMouseListener(hover);
-		for (JComponent c : children())
-		{
+		for (JComponent c : children()) {
 			c.setInheritsPopupMenu(true);
 			c.addMouseListener(hover);
 		}
@@ -833,11 +804,9 @@ public class MovementRowPanel extends JPanel
 	 * cut, which is how a cut name and a cut price would still have spoken. A silent row has to be silent
 	 * wherever the pointer can land on it.
 	 */
-	private void clearHovers()
-	{
+	private void clearHovers() {
 		setToolTipText(null);
-		for (JComponent c : children())
-		{
+		for (JComponent c : children()) {
 			c.setToolTipText(null);
 		}
 	}
@@ -900,8 +869,7 @@ public class MovementRowPanel extends JPanel
 	 *                 it, which is the one case a reader cannot read it from the cell they are looking at
 	 */
 	public static String detail(MovementRow row, @Nullable MovementWindow window, @Nullable LocalDate thenDay,
-		long thenSeconds, @Nullable ViewOptions options, boolean showName)
-	{
+		long thenSeconds, @Nullable ViewOptions options, boolean showName) {
 		return detail(row, window, thenDay, thenSeconds, options, showName, false);
 	}
 
@@ -913,27 +881,24 @@ public class MovementRowPanel extends JPanel
 	 * untradeable item reverts to - say nothing about the player's holding and are left as they are.
 	 */
 	public static String maskedDetail(MovementRow row, @Nullable MovementWindow window, @Nullable LocalDate thenDay,
-		long thenSeconds, @Nullable ViewOptions options, boolean showName)
-	{
+		long thenSeconds, @Nullable ViewOptions options, boolean showName) {
 		return detail(row, window, thenDay, thenSeconds, options, showName, true);
 	}
 
 	private static String detail(MovementRow row, @Nullable MovementWindow window, @Nullable LocalDate thenDay,
-		long thenSeconds, @Nullable ViewOptions options, boolean showName, boolean hide)
-	{
+		long thenSeconds, @Nullable ViewOptions options, boolean showName, boolean hide) {
 		Objects.requireNonNull(row, "row");
 		DETAIL_BUILDS.incrementAndGet();
-		final ViewOptions view = options == null ? ViewOptions.DEFAULT : options;
-		final boolean live = view.livePrices();
-		final boolean alch = isAlch(row);
+		ViewOptions view = options == null ? ViewOptions.DEFAULT : options;
+		boolean live = view.livePrices();
+		boolean alch = isAlch(row);
 		// The defaulted window is used by BOTH lines that name one - the "Was" day and the "Change" label. They
 		// read a null window the same way or the block would say "Change 1d" over a day D1 never chose.
-		final MovementWindow w = window == null ? MovementWindow.DEFAULT : window;
+		MovementWindow w = window == null ? MovementWindow.DEFAULT : window;
 
-		final StringBuilder sb = new StringBuilder(384);
+		StringBuilder sb = new StringBuilder(384);
 		sb.append("<html><div width=\"").append(INNER_WIDTH - DETAIL_LEFT).append("\">");
-		if (showName)
-		{
+		if (showName) {
 			sb.append("<b>").append(Widgets.escapeHtml(row.name())).append("</b>");
 		}
 		sb.append("<table cellpadding=0 cellspacing=0>");
@@ -943,10 +908,9 @@ public class MovementRowPanel extends JPanel
 
 		// A graded row with no figure (contract 1.2.0, "no trades") has nothing it was compared against, so its Was line is
 		// the dash alone - a day in brackets would claim a comparison nothing made.
-		final GradedMove graded = live ? row.graded() : null;
-		final boolean noFigure = graded != null && !graded.hasFigure();
-		if (!alch)
-		{
+		GradedMove graded = live ? row.graded() : null;
+		boolean noFigure = graded != null && !graded.hasFigure();
+		if (!alch) {
 			cell(sb, L_WAS, noFigure ? MovementMath.DASH : (row.thenPrice() == null
 				? MovementMath.DASH : (hide ? AmountMask.AMOUNT : MovementMath.formatExact(row.thenPrice())) + " gp")
 				+ "&nbsp; (" + stampedText(row, w, thenDay, thenSeconds, live) + ")", null);
@@ -956,8 +920,7 @@ public class MovementRowPanel extends JPanel
 			+ (row.unitPrice() == null ? MovementMath.DASH
 			: (hide ? AmountMask.AMOUNT : MovementMath.formatExact(row.holdingValue())) + " gp"), null);
 
-		if (!alch)
-		{
+		if (!alch) {
 			// The one coloured figure in the block, in the row's own green or red - the FULL colour, not the
 			// quiet one its face uses (AL), because here it has nothing beside it to compete with.
 			cell(sb, L_CHANGE + w.label(), row.hasMovement()
@@ -967,17 +930,15 @@ public class MovementRowPanel extends JPanel
 		}
 		sb.append("</table>");
 
-		final List<String> notes = new ArrayList<>(4);
+		List<String> notes = new ArrayList<>(4);
 		addNote(notes, alch ? ALCH_NOTE : partsLine(row));
 		addNote(notes, view.countInventory() || view.countGrandExchange() || row.pouchQuantity() > 0 ? splitLine(row, hide) : "");
 		// Contract 1.2.0, L5: what the live figure was made of, in one sentence about both sides, and the last print of each.
-		if (graded != null)
-		{
+		if (graded != null) {
 			addNote(notes, provenance(graded, w, hide));
 			addNote(notes, lastPrints(graded, hide));
 		}
-		for (int i = 0; i < notes.size(); i++)
-		{
+		for (int i = 0; i < notes.size(); i++) {
 			note(sb, notes.get(i), i == 0);
 		}
 		return sb.append("</div></html>").toString();
@@ -992,26 +953,20 @@ public class MovementRowPanel extends JPanel
 	 * the labels held whole the value wraps instead, the time as one piece ({@code &nbsp;} inside it): one line, and
 	 * only on a row whose figure is that wide.
 	 */
-	private static void cell(StringBuilder sb, String label, String value, @Nullable Color colour)
-	{
+	private static void cell(StringBuilder sb, String label, String value, @Nullable Color colour) {
 		sb.append("<tr><td nowrap>").append(Widgets.escapeHtml(label)).append("&nbsp;&nbsp;</td><td>");
-		if (colour != null)
-		{
+		if (colour != null) {
 			sb.append("<font color='#").append(String.format("%06X", colour.getRGB() & 0xFFFFFF)).append("'>")
 				.append(value).append("</font>");
-		}
-		else
-		{
+		} else {
 			sb.append(value);
 		}
 		sb.append("</td></tr>");
 	}
 
 	/** Adds a note if it says anything at all. */
-	private static void addNote(List<String> notes, String text)
-	{
-		if (!text.isEmpty())
-		{
+	private static void addNote(List<String> notes, String text) {
+		if (!text.isEmpty()) {
 			notes.add(text);
 		}
 	}
@@ -1022,8 +977,7 @@ public class MovementRowPanel extends JPanel
 	 * <p>The FIRST takes no break of its own: {@code </table>} has already ended the line, and a {@code <br>} on
 	 * top of that opened a blank line the width of the cell between the figures and their note.
 	 */
-	private static void note(StringBuilder sb, String text, boolean first)
-	{
+	private static void note(StringBuilder sb, String text, boolean first) {
 		sb.append(first ? "" : "<br>").append(Widgets.escapeHtml(text));
 	}
 
@@ -1072,52 +1026,42 @@ public class MovementRowPanel extends JPanel
 	 * @param window the window on screen; null reads as 1d
 	 * @param hide   whether the amounts are hidden
 	 */
-	public static String provenance(GradedMove graded, @Nullable MovementWindow window, boolean hide)
-	{
-		final MovementWindow w = window == null ? MovementWindow.DEFAULT : window;
+	public static String provenance(GradedMove graded, @Nullable MovementWindow window, boolean hide) {
+		MovementWindow w = window == null ? MovementWindow.DEFAULT : window;
 		final boolean oneDay = w == MovementWindow.D1;
-		if (!graded.hasFigure())
-		{
+		if (!graded.hasFigure()) {
 			return oneDay ? PROVENANCE_NONE
 				: "No trades to compare with over " + w.label() + ", so there is no figure for it.";
 		}
-		final LocalDate thenDay = graded.thenDay();
-		if (graded.fallback())
-		{
+		LocalDate thenDay = graded.thenDay();
+		if (graded.fallback()) {
 			return (oneDay ? PROVENANCE_YDAY : "No trades in the last 24 hours; this is the move up to yesterday") + " ("
 				+ MovementMath.formatDay(graded.nowDay()) + " vs " + MovementMath.formatDay(thenDay) + ").";
 		}
-		final boolean yesterday = oneDay && thenDay != null && graded.nowDay() != null
+		boolean yesterday = oneDay && thenDay != null && graded.nowDay() != null
 			&& thenDay.equals(graded.nowDay().minusDays(1L));
-		final String dayName = yesterday ? "yesterday" : thenDay == null ? "that day" : "on " + MovementMath.formatDay(thenDay);
-		final GradedMove.Side buy = graded.buy();
-		final GradedMove.Side sell = graded.sell();
-		final boolean buyToday = buy.now() != null;
-		final boolean sellToday = sell.now() != null;
-		if (!buyToday && !sellToday)
-		{
+		String dayName = yesterday ? "yesterday" : thenDay == null ? "that day" : "on " + MovementMath.formatDay(thenDay);
+		GradedMove.Side buy = graded.buy();
+		GradedMove.Side sell = graded.sell();
+		boolean buyToday = buy.now() != null;
+		boolean sellToday = sell.now() != null;
+		if (!buyToday && !sellToday) {
 			// A figure with no side of its own: an untradeable's, summed from its parts' (GradeMath.combineParts). The parts
 			// line says what it is made of and it has no prints to tell, so no sentence (it used to throw here, 1.2.0).
 			return "";
 		}
-		final StringBuilder sb = new StringBuilder(160);
-		if (buyToday && sellToday)
-		{
+		StringBuilder sb = new StringBuilder(160);
+		if (buyToday && sellToday) {
 			sb.append(sideClause("Buyers paid", buy, dayName, true, hide)).append("; ")
 				.append(sideClause("sellers got", sell, dayName, false, hide)).append('.');
-			if (buy.move() != null && sell.move() != null)
-			{
+			if (buy.move() != null && sell.move() != null) {
 				sb.append(' ').append(graded.sidesAgree() ? SIDES_AGREE : SIDES_DISAGREE);
 			}
 			sb.append(spreadClause(graded));
-		}
-		else if (buyToday)
-		{
+		} else if (buyToday) {
 			sb.append(sideClause("Buyers paid", buy, dayName, true, hide)).append("; no sells ").append(LAST_24_HOURS)
 				.append('.');
-		}
-		else
-		{
+		} else {
 			sb.append(sideClause("Sellers got", sell, dayName, true, hide)).append("; no buys ").append(LAST_24_HOURS)
 				.append('.');
 		}
@@ -1129,13 +1073,9 @@ public class MovementRowPanel extends JPanel
 	 * row whose word is the spread word and whose figure carries the pair's spread, or "" for any other row and for one
 	 * whose pair is no current spread.
 	 */
-	private static String spreadClause(GradedMove graded)
-	{
-		if (!GradeWords.isSpread(graded.word()))
-		{
-			return "";
-		}
-		final Long pct = graded.spreadPercent();
+	private static String spreadClause(GradedMove graded) {
+		if (!GradeWords.isSpread(graded.word())) { return ""; }
+		Long pct = graded.spreadPercent();
 		return pct == null ? "" : " " + SPREAD_OPENING + pct + SPREAD_CLOSING;
 	}
 
@@ -1144,14 +1084,12 @@ public class MovementRowPanel extends JPanel
 	 * as the second clause, where "in the last 24 hours" and "on average yesterday" were said a moment ago - "sellers got
 	 * 1,250 vs 2,176 (-42.5%)". A side with a price and no average to set it against says "(no average for yesterday)".
 	 */
-	private static String sideClause(String who, GradedMove.Side side, String dayName, boolean full, boolean hide)
-	{
-		final String now = AmountMask.amount(hide, MovementMath.formatExact(side.now()));
-		if (side.then() == null || side.move() == null)
-		{
+	private static String sideClause(String who, GradedMove.Side side, String dayName, boolean full, boolean hide) {
+		String now = AmountMask.amount(hide, MovementMath.formatExact(side.now()));
+		if (side.then() == null || side.move() == null) {
 			return who + " " + now + (full ? " " + LAST_24_HOURS : "") + " (no average for " + dayName + ")";
 		}
-		final String then = AmountMask.amount(hide, MovementMath.formatExact(side.then()));
+		String then = AmountMask.amount(hide, MovementMath.formatExact(side.then()));
 		return who + " " + now + (full ? " " + LAST_24_HOURS : "") + " vs " + then
 			+ (full ? " on average " + dayName : "") + " (" + MovementMath.formatPct(side.move() * 100.0d) + ")";
 	}
@@ -1162,30 +1100,22 @@ public class MovementRowPanel extends JPanel
 	 * well when the print is not from the figure's own day. A side with no print is left out and a row with none at all
 	 * adds no line. Prices are the mask while the amounts are hidden.
 	 */
-	static String lastPrints(GradedMove graded, boolean hide)
-	{
-		final List<String> parts = new ArrayList<>(2);
+	static String lastPrints(GradedMove graded, boolean hide) {
+		List<String> parts = new ArrayList<>(2);
 		addLast(parts, "last bought", graded.buy(), graded, hide);
 		addLast(parts, "last sold", graded.sell(), graded, hide);
-		if (parts.isEmpty())
-		{
-			return "";
-		}
-		final String joined = String.join("; ", parts);
+		if (parts.isEmpty()) { return ""; }
+		String joined = String.join("; ", parts);
 		return Character.toUpperCase(joined.charAt(0)) + joined.substring(1) + ".";
 	}
 
-	private static void addLast(List<String> parts, String what, GradedMove.Side side, GradedMove graded, boolean hide)
-	{
-		if (side.last() == null || side.lastSeconds() <= 0L)
-		{
-			return;
-		}
+	private static void addLast(List<String> parts, String what, GradedMove.Side side, GradedMove graded, boolean hide) {
+		if (side.last() == null || side.lastSeconds() <= 0L) { return; }
 		// The print's own UTC day against "today": the figure's day when measured, the day after it for a fallback (whose
 		// "now" is yesterday), unknown for a row with no figure - which prints the date.
-		final LocalDate today = graded.nowDay() == null ? null
+		LocalDate today = graded.nowDay() == null ? null
 			: graded.fallback() ? graded.nowDay().plusDays(1L) : graded.nowDay();
-		final boolean sameDay = today != null && today.equals(RevisionRef.dayOf(side.lastSeconds()));
+		boolean sameDay = today != null && today.equals(RevisionRef.dayOf(side.lastSeconds()));
 		parts.add(what + " " + AmountMask.amount(hide, MovementMath.formatExact(side.last())) + " at "
 			+ (sameDay ? MovementMath.formatUtcClock(side.lastSeconds()) : MovementMath.formatTableTime(side.lastSeconds())));
 	}
@@ -1206,14 +1136,12 @@ public class MovementRowPanel extends JPanel
 	 * in the click handler because the constructor calls this too: a row rebuilt from a seam that says it is open
 	 * must come back open WITH its text.
 	 */
-	private void applyExpansion()
-	{
-		final boolean open = expanded();
-		if (open && !detailBuilt)
-		{
+	private void applyExpansion() {
+		boolean open = expanded();
+		if (open && !detailBuilt) {
 			// AK's rule, which is why this cannot run before the face is built: the name is repeated above the
 			// table only when the face had to CUT it, and that is read off the label the face drew.
-			final boolean showName = !row.name().equals(nameLabel.getText());
+			boolean showName = !row.name().equals(nameLabel.getText());
 			detailLabel.setText(hide ? maskedDetail(row, window, thenDay, thenSeconds, view, showName)
 				: detail(row, window, thenDay, thenSeconds, view, showName));
 			detailBuilt = true;
@@ -1222,9 +1150,8 @@ public class MovementRowPanel extends JPanel
 		Widgets.fixed(this, ROW_WIDTH, open ? closedHeight + detailHeight() : closedHeight);
 		revalidate();
 		repaint();
-		final Container parent = getParent();
-		if (parent != null)
-		{
+		Container parent = getParent();
+		if (parent != null) {
 			parent.revalidate();
 			parent.repaint();
 		}
@@ -1234,16 +1161,10 @@ public class MovementRowPanel extends JPanel
 	 * What the detail block asks for at the cell's width, in px, including the air above it. Only worth asking
 	 * once the block is written (addendum AS): an unwritten one answers the air alone.
 	 */
-	private int detailHeight()
-	{
-		return detailLabel.getPreferredSize().height;
-	}
+	private int detailHeight() { return detailLabel.getPreferredSize().height; }
 
 	/** True while this row is open, its detail block showing under the face (AI); the seam's answer, read afresh. */
-	public boolean expanded()
-	{
-		return expansion.isExpanded(row.id());
-	}
+	public boolean expanded() { return expansion.isExpanded(row.id()); }
 
 	/**
 	 * The click (AG, rebuilt by AI): the cell open, or shut again.
@@ -1258,56 +1179,42 @@ public class MovementRowPanel extends JPanel
 	 *               future affordance would want to know which part of the cell was pressed
 	 * @param at     the click itself
 	 */
-	void toggleExpanded(JComponent source, MouseEvent at)
-	{
+	void toggleExpanded(JComponent source, MouseEvent at) {
 		expansion.setExpanded(row.id(), !expanded());
 		applyExpansion();
 	}
 
 	/** A row's own state, for every caller that hands over no {@link Expansion} - see that interface. */
-	private static final class OwnExpansion implements Expansion
-	{
+	private static final class OwnExpansion implements Expansion {
 		private boolean expanded;
 
 		@Override
-		public boolean isExpanded(int itemId)
-		{
-			return expanded;
-		}
+		public boolean isExpanded(int itemId) { return expanded; }
 
 		@Override
-		public void setExpanded(int itemId, boolean expanded)
-		{
-			this.expanded = expanded;
-		}
+		public void setExpanded(int itemId, boolean expanded) { this.expanded = expanded; }
 	}
 
 	/** Every component under the row, so the tooltip, the popup and the hover reach all of them (playbook 7.5). */
-	private List<JComponent> children()
-	{
-		final List<JComponent> out = new ArrayList<>(12);
+	private List<JComponent> children() {
+		List<JComponent> out = new ArrayList<>(12);
 		collect(this, out);
 		return out;
 	}
 
-	private static void collect(Container c, List<JComponent> into)
-	{
-		for (Component child : c.getComponents())
-		{
-			if (child instanceof JComponent)
-			{
+	private static void collect(Container c, List<JComponent> into) {
+		for (Component child : c.getComponents()) {
+			if (child instanceof JComponent) {
 				into.add((JComponent) child);
 			}
-			if (child instanceof Container)
-			{
+			if (child instanceof Container) {
 				collect((Container) child, into);
 			}
 		}
 	}
 
-	private static JPanel transparent(LayoutManager layout)
-	{
-		final JPanel p = new JPanel(layout);
+	private static JPanel transparent(LayoutManager layout) {
+		JPanel p = new JPanel(layout);
 		p.setOpaque(false);
 		return p;
 	}
@@ -1329,14 +1236,13 @@ public class MovementRowPanel extends JPanel
 	 * @param fit        the sizes the player chose, measured
 	 * @param brightness how bright the gp figure is ({@link ChangeText#brightness()})
 	 */
-	private static JPanel itemLine(MovementRow row, boolean hide, Fit fit, int brightness)
-	{
-		final JLabel workingLabel = Widgets.label("", SMALL_FONT, ColorScheme.LIGHT_GRAY_COLOR);
+	private static JPanel itemLine(MovementRow row, boolean hide, Fit fit, int brightness) {
+		JLabel workingLabel = Widgets.label("", SMALL_FONT, ColorScheme.LIGHT_GRAY_COLOR);
 		// Q4.7: a stack of one IS the item, so its move is already printed on the line above. The working still
 		// shows ("1 x 10.7k", so every row reads the same way), but the figure beside it does not repeat itself
 		// - the user, on a render that did: "if there's only 1 item then only show the Total rows gp move".
-		final String gpText = AmountMask.change(hide, row.quantity() > 1 ? itemGp(row) : "");
-		final String word = slotWord(row);
+		String gpText = AmountMask.change(hide, row.quantity() > 1 ? itemGp(row) : "");
+		String word = slotWord(row);
 		// Fitted, like line 2's price, since addendum AP gave the picture back its 4 px: the widest working a
 		// real bank makes ("9,999 x 9,999", 66 px) fills the room the two columns leave at Normal EXACTLY, and an
 		// unfitted WEST label one character wider would be painted under the gp figure rather than cut. The
@@ -1346,36 +1252,31 @@ public class MovementRowPanel extends JPanel
 		// Release 1.2.1: the working also takes the room nothing is drawn in - the gp column when this line prints no gp
 		// figure, and the slot under the percentage too when it prints no word - so a bigger percentage no longer cuts
 		// "1 x 14.9m" to "1 x 14..." (the user, 2026-10-25). A line that prints a figure keeps its columns.
-		final int room = !gpText.isEmpty() ? TEXT_WIDTH - fit.gpColumn - fit.rightBlock
+		int room = !gpText.isEmpty() ? TEXT_WIDTH - fit.gpColumn - fit.rightBlock
 			: !word.isEmpty() ? TEXT_WIDTH - fit.rightBlock - FIGURE_GAP : TEXT_WIDTH;
 		Widgets.setFitted(workingLabel,
 			AmountMask.quantity(hide, MovementMath.formatGp(row.quantity()) + " " + TIMES + " " + unitText(row)), room);
-		final JLabel itemGpLabel = Widgets.label(gpText, fit.gpFont, quietChangeColor(row, brightness));
+		JLabel itemGpLabel = Widgets.label(gpText, fit.gpFont, quietChangeColor(row, brightness));
 		itemGpLabel.setHorizontalAlignment(SwingConstants.RIGHT);
 		itemGpLabel.setBorder(new EmptyBorder(0, 0, 0, FIGURE_GAP));
 		Widgets.fixed(itemGpLabel, fit.gpColumn, itemGpLabel.getPreferredSize().height);
-		final JPanel figures = transparent(new BorderLayout(0, 0));
-		if (!gpText.isEmpty())
-		{
+		JPanel figures = transparent(new BorderLayout(0, 0));
+		if (!gpText.isEmpty()) {
 			figures.add(itemGpLabel, BorderLayout.WEST);
 		}
 		// The slot under the percentage (contract 1.2.0, L5). A solid row, an ungraded row and an alch row leave it empty -
 		// 1 px tall, because it is holding a width open and a taller spacer would fight line 3's own height - which is
 		// what keeps every row of a guide-only list byte for byte what it was. A soft or a none row prints its word there.
 		// A line with neither a gp figure nor a word holds nothing open: its working has the whole width.
-		if (word.isEmpty())
-		{
-			if (!gpText.isEmpty())
-			{
+		if (word.isEmpty()) {
+			if (!gpText.isEmpty()) {
 				figures.add(Widgets.fixed(transparent(new BorderLayout(0, 0)), fit.rightBlock, 1), BorderLayout.EAST);
 			}
-		}
-		else
-		{
+		} else {
 			// SMALL_FONT in the working's own grey, right-aligned under the percentage's right edge; the longest words step down
 			// to 10 px to stay whole (wordFont), and the fit is a safety net that never cuts one today - the tests measure
 			// every word the grade can say against the slot.
-			final JLabel wordLabel = Widgets.label("", SMALL_FONT, ColorScheme.LIGHT_GRAY_COLOR);
+			JLabel wordLabel = Widgets.label("", SMALL_FONT, ColorScheme.LIGHT_GRAY_COLOR);
 			wordLabel.setHorizontalAlignment(SwingConstants.RIGHT);
 			wordLabel.setFont(wordFont(wordLabel, word, fit.rightBlock));
 			sitOnTheWorkingsBaseline(wordLabel, fit.line3);
@@ -1383,10 +1284,9 @@ public class MovementRowPanel extends JPanel
 			Widgets.fixed(wordLabel, fit.rightBlock, wordLabel.getPreferredSize().height);
 			figures.add(wordLabel, BorderLayout.EAST);
 		}
-		final JPanel line = transparent(new BorderLayout(0, 0));
+		JPanel line = transparent(new BorderLayout(0, 0));
 		line.add(workingLabel, BorderLayout.WEST);
-		if (figures.getComponentCount() > 0)
-		{
+		if (figures.getComponentCount() > 0) {
 			line.add(figures, BorderLayout.EAST);
 		}
 		// The same height on every row: with a gp figure taller than the working (Large, Largest) a row that prints none
@@ -1407,14 +1307,12 @@ public class MovementRowPanel extends JPanel
 	 * when the gp figure is Large or Largest, where the working sits lower in it and the word must follow. It is the
 	 * {@link #alignBaselines} idiom, measured from {@link FontMetrics} at build time.
 	 */
-	private static void sitOnTheWorkingsBaseline(JLabel wordLabel, int lineHeight)
-	{
+	private static void sitOnTheWorkingsBaseline(JLabel wordLabel, int lineHeight) {
 		wordLabel.setVerticalAlignment(SwingConstants.TOP);
-		final FontMetrics working = wordLabel.getFontMetrics(SMALL_FONT);
-		final FontMetrics word = wordLabel.getFontMetrics(wordLabel.getFont());
-		final int top = lineHeight / 2 - working.getHeight() / 2 + working.getAscent() - word.getAscent();
-		if (top > 0)
-		{
+		FontMetrics working = wordLabel.getFontMetrics(SMALL_FONT);
+		FontMetrics word = wordLabel.getFontMetrics(wordLabel.getFont());
+		int top = lineHeight / 2 - working.getHeight() / 2 + working.getAscent() - word.getAscent();
+		if (top > 0) {
 			wordLabel.setBorder(new EmptyBorder(top, 0, 0, 0));
 		}
 	}
@@ -1425,22 +1323,16 @@ public class MovementRowPanel extends JPanel
 	 * {@link FontMetrics} at build time rather than from the addendum's table, because {@code Font.DIALOG} maps
 	 * to a different face on every platform and a constant measured here would drift on the user's machine.
 	 */
-	private static void alignBaselines(JLabel... labels)
-	{
+	private static void alignBaselines(JLabel... labels) {
 		int deepest = 0;
-		for (JLabel label : labels)
-		{
+		for (JLabel label : labels) {
 			deepest = Math.max(deepest, label.getFontMetrics(label.getFont()).getDescent());
 		}
-		for (JLabel label : labels)
-		{
+		for (JLabel label : labels) {
 			label.setVerticalAlignment(SwingConstants.BOTTOM);
-			final int lift = deepest - label.getFontMetrics(label.getFont()).getDescent();
-			if (lift <= 0)
-			{
-				continue;
-			}
-			final Insets was = label.getBorder() == null
+			int lift = deepest - label.getFontMetrics(label.getFont()).getDescent();
+			if (lift <= 0) { continue; }
+			Insets was = label.getBorder() == null
 				? new Insets(0, 0, 0, 0) : label.getBorder().getBorderInsets(label);
 			label.setBorder(new EmptyBorder(was.top, was.left, was.bottom + lift, was.right));
 		}
@@ -1455,8 +1347,7 @@ public class MovementRowPanel extends JPanel
 	 * <p>The dash is asked of the UNIT price and not of the holding, because {@link MovementRow#holdingValue()}
 	 * is 0 on an unpriced row and a "0" there would claim the stack is worthless rather than unpriced.
 	 */
-	private static String stackText(MovementRow row)
-	{
+	private static String stackText(MovementRow row) {
 		return row.unitPrice() == null ? MovementMath.DASH : MovementMath.formatGp(row.holdingValue());
 	}
 
@@ -1465,8 +1356,7 @@ public class MovementRowPanel extends JPanel
 	 * above it ("32.3k") so the two figures on the row are read on the same scale. Same dash rule as
 	 * {@link #stackText}.
 	 */
-	private static String unitText(MovementRow row)
-	{
+	private static String unitText(MovementRow row) {
 		return row.unitPrice() == null ? MovementMath.DASH : MovementMath.formatGp(row.unitPrice());
 	}
 
@@ -1484,12 +1374,10 @@ public class MovementRowPanel extends JPanel
 	 * <p>Nothing else rounds: under 1,000 and at 10,000 and up, {@link MovementMath#formatGp} already fits.
 	 * Tenths are rounded half-up on the absolute value, so the sign never decides which way a figure goes.
 	 */
-	static String signedGp(long d)
-	{
-		final long a = Math.abs(d);
+	static String signedGp(long d) {
+		long a = Math.abs(d);
 		final String sign = d > 0 ? "+" : d < 0 ? "-" : "";
-		if (a >= 1000L && a < 10_000L)
-		{
+		if (a >= 1000L && a < 10_000L) {
 			final long tenths = (a + 50L) / 100L;
 			return sign + (tenths / 10L) + "." + (tenths % 10L) + "k";
 		}
@@ -1507,9 +1395,8 @@ public class MovementRowPanel extends JPanel
 	 * ({@code holdingDeltaGp} is {@code deltaGp} times a quantity of at least one), so both lines blank together
 	 * and the item's figure is never left standing alone under a gap.
 	 */
-	private static String stackGp(MovementRow row)
-	{
-		final long stack = row.hasMovement() ? row.holdingDeltaGp() : 0L;
+	private static String stackGp(MovementRow row) {
+		long stack = row.hasMovement() ? row.holdingDeltaGp() : 0L;
 		return stack == 0L ? "" : signedGp(stack);
 	}
 
@@ -1521,9 +1408,8 @@ public class MovementRowPanel extends JPanel
 	 * this method's: the figure itself is perfectly well defined at a quantity of one, it is just the same
 	 * number as the line above.
 	 */
-	private static String itemGp(MovementRow row)
-	{
-		final Long gp = row.hasMovement() ? row.deltaGp() : null;
+	private static String itemGp(MovementRow row) {
+		Long gp = row.hasMovement() ? row.deltaGp() : null;
 		return gp == null || gp == 0L ? "" : signedGp(gp);
 	}
 
@@ -1555,24 +1441,15 @@ public class MovementRowPanel extends JPanel
 	 * widened - and since addendum AL they no longer share a colour either
 	 * ({@link #quietChangeColor(MovementRow, int)}).
 	 */
-	public static String changeText(MovementRow row)
-	{
-		if (!row.hasMovement())
-		{
-			return MovementMath.DASH;
-		}
+	public static String changeText(MovementRow row) {
+		if (!row.hasMovement()) { return MovementMath.DASH; }
 		return MovementMath.formatPctCompact(row.deltaPct(), signSource(row));
 	}
 
 	/** The largest of {@link #WORD_FONTS} that holds {@code word} whole in the slot, the smallest when none does. */
-	private static Font wordFont(JLabel label, String word, int slot)
-	{
-		for (Font face : WORD_FONTS)
-		{
-			if (label.getFontMetrics(face).stringWidth(word) <= slot)
-			{
-				return face;
-			}
+	private static Font wordFont(JLabel label, String word, int slot) {
+		for (Font face : WORD_FONTS) {
+			if (label.getFontMetrics(face).stringWidth(word) <= slot) { return face; }
 		}
 		return WORD_FONTS[WORD_FONTS.length - 1];
 	}
@@ -1583,9 +1460,8 @@ public class MovementRowPanel extends JPanel
 	 * figure, "" for everything else - a SOLID figure, a row nothing graded (live prices off, no usable snapshot) and an
 	 * alch row - which is the slot left empty, exactly as before 1.2.0. Never null.
 	 */
-	static String slotWord(MovementRow row)
-	{
-		final GradedMove graded = row.graded();
+	static String slotWord(MovementRow row) {
+		GradedMove graded = row.graded();
 		return graded == null || graded.grade() == Grade.SOLID || isAlch(row) ? "" : graded.word();
 	}
 
@@ -1597,12 +1473,10 @@ public class MovementRowPanel extends JPanel
 	 * not zero, and a sign taken from the gp read "0.4%" in grey on a row that had risen. Null without a move.
 	 */
 	@Nullable
-	private static Long signSource(MovementRow row)
-	{
-		final GradedMove graded = row.graded();
-		if (graded != null && graded.hasFigure() && graded.move() != null)
-		{
-			final double move = graded.move();
+	private static Long signSource(MovementRow row) {
+		GradedMove graded = row.graded();
+		if (graded != null && graded.hasFigure() && graded.move() != null) {
+			double move = graded.move();
 			return move > 0.0d ? 1L : move < 0.0d ? -1L : 0L;
 		}
 		return row.deltaGp();
@@ -1614,10 +1488,7 @@ public class MovementRowPanel extends JPanel
 	 * move, but so does a brand-new tradeable item the guide table has never priced, and the two must not draw
 	 * the same.
 	 */
-	public static boolean isAlch(MovementRow row)
-	{
-		return row.source() == MovementRow.PriceSource.ALCH;
-	}
+	public static boolean isAlch(MovementRow row) { return row.source() == MovementRow.PriceSource.ALCH; }
 
 	/**
 	 * The one line a CARRIED row's open block adds (addendum Y, line Y3): "3 in bank, 1 in inventory, 1 worn, 2 in the Grand
@@ -1625,13 +1496,9 @@ public class MovementRowPanel extends JPanel
 	 * left out. While the amounts are HIDDEN (1.1.0 part E) each part's quantity reads its mask ({@link AmountMask#SHORT})
 	 * and which parts there are, being words, stays.
 	 */
-	public static String splitLine(MovementRow row, boolean hide)
-	{
-		if (row.allInBank())
-		{
-			return "";
-		}
-		final List<String> parts = new ArrayList<>(5);
+	public static String splitLine(MovementRow row, boolean hide) {
+		if (row.allInBank()) { return ""; }
+		List<String> parts = new ArrayList<>(5);
 		addWhere(parts, row.bankQuantity(), IN_BANK, hide);
 		addWhere(parts, row.inventoryQuantity(), IN_INVENTORY, hide);
 		addWhere(parts, row.wornQuantity(), WORN, hide);
@@ -1641,10 +1508,8 @@ public class MovementRowPanel extends JPanel
 	}
 
 	/** One non-zero part of {@link #splitLine}: "3 in bank". Nothing is added at zero (Y3). */
-	private static void addWhere(List<String> parts, int quantity, String where, boolean hide)
-	{
-		if (quantity > 0)
-		{
+	private static void addWhere(List<String> parts, int quantity, String where, boolean hide) {
+		if (quantity > 0) {
 			parts.add(AmountMask.quantity(hide, MovementMath.formatExact(quantity)) + where);
 		}
 	}
@@ -1663,32 +1528,19 @@ public class MovementRowPanel extends JPanel
 	 * <p>"" when the row carries no parts, which is every row that is not a PARTS row, so a caller can ask blind.
 	 * Plain text, not HTML: the names come from the game, so the caller escapes what it appends.
 	 */
-	public static String partsLine(MovementRow row)
-	{
-		final List<BankItem.Part> parts = row.parts();
-		if (parts == null || parts.isEmpty())
-		{
-			return "";
-		}
-		if (parts.size() == 1 && parts.get(0) != null && parts.get(0).per > 1L)
-		{
-			return BOND_NOTE;
-		}
-		final StringBuilder sb = new StringBuilder(64).append(PARTS_PREFIX);
+	public static String partsLine(MovementRow row) {
+		List<BankItem.Part> parts = row.parts();
+		if (parts == null || parts.isEmpty()) { return ""; }
+		if (parts.size() == 1 && parts.get(0) != null && parts.get(0).per > 1L) { return BOND_NOTE; }
+		StringBuilder sb = new StringBuilder(64).append(PARTS_PREFIX);
 		boolean first = true;
-		for (BankItem.Part part : parts)
-		{
-			if (part == null)
-			{
-				continue;
-			}
-			if (!first)
-			{
+		for (BankItem.Part part : parts) {
+			if (part == null) { continue; }
+			if (!first) {
 				sb.append(", ");
 			}
 			first = false;
-			if (part.quantity > 1L)
-			{
+			if (part.quantity > 1L) {
 				sb.append(MovementMath.formatExact(part.quantity)).append(" x ");
 			}
 			sb.append(part.name == null ? "" : part.name);
@@ -1697,10 +1549,7 @@ public class MovementRowPanel extends JPanel
 	}
 
 	/** Green for a rise, red for a fall, the dim grey for a dash or a zero move (contract C31, L2). */
-	public static Color changeColor(MovementRow row)
-	{
-		return Widgets.move(signum(row), Widgets.Kind.MARK);
-	}
+	public static Color changeColor(MovementRow row) { return Widgets.move(signum(row), Widgets.Kind.MARK); }
 
 	/**
 	 * {@link #changeColor(MovementRow)} as the two FIGURES on line 2 are painted: the same green and the same
@@ -1711,10 +1560,7 @@ public class MovementRowPanel extends JPanel
 	 * is a second method rather than a new value in {@link #changeColor}: the rail ({@link #railColor}) and the
 	 * hero card's edge keep the constant, so the mark and the number still agree about the direction.
 	 */
-	public static Color textChangeColor(MovementRow row)
-	{
-		return Widgets.move(signum(row), Widgets.Kind.FIGURE);
-	}
+	public static Color textChangeColor(MovementRow row) { return Widgets.move(signum(row), Widgets.Kind.FIGURE); }
 
 	/**
 	 * The gp figure's colour since addendum AL: {@link #textChangeColor} pushed toward the row's background, so
@@ -1723,8 +1569,7 @@ public class MovementRowPanel extends JPanel
 	 * {@code brightness} is the percentage of the way from the card's own grey to the percentage's colour
 	 * ({@link ChangeText#brightness()}, {@link Widgets#quietAt}), so 100 is the colour of the percentage beside the figure.
 	 */
-	public static Color quietChangeColor(MovementRow row, int brightness)
-	{
+	public static Color quietChangeColor(MovementRow row, int brightness) {
 		return Widgets.quietAt(signum(row), brightness);
 	}
 
@@ -1736,18 +1581,14 @@ public class MovementRowPanel extends JPanel
 	 * <p>The same sign rule as {@link #changeColor(MovementRow)}, from the gp figure (L2), so the rail and the
 	 * number can never disagree about the direction.
 	 */
-	public static Color railColor(MovementRow row)
-	{
-		return Widgets.move(signum(row), Widgets.Kind.EDGE);
-	}
+	public static Color railColor(MovementRow row) { return Widgets.move(signum(row), Widgets.Kind.EDGE); }
 
 	/**
 	 * Which way this row went, for {@link Widgets#move}: its gp change, with "no change" and "no baseline at
 	 * all" both reading as flat - a row with nothing to compare is not a mover (contract C31).
 	 */
-	private static int signum(MovementRow row)
-	{
-		final Long sign = signSource(row);
+	private static int signum(MovementRow row) {
+		Long sign = signSource(row);
 		return sign == null ? 0 : Long.signum(sign);
 	}
 
@@ -1762,8 +1603,7 @@ public class MovementRowPanel extends JPanel
 	 *
 	 * <p>The panel owns the one instance; a test can hand over its own and read what a click recorded.
 	 */
-	public interface Expansion
-	{
+	public interface Expansion {
 		/** True while this item's row should carry the long hover. */
 		boolean isExpanded(int itemId);
 
@@ -1796,13 +1636,9 @@ public class MovementRowPanel extends JPanel
 	 */
 	@Nullable
 	static LocalDate stampedDay(MovementRow row, @Nullable MovementWindow window, @Nullable LocalDate thenDay,
-		boolean live)
-	{
-		if (!live)
-		{
-			return thenDay;
-		}
-		final LocalDate day = row.windowDay(window);
+		boolean live) {
+		if (!live) { return thenDay; }
+		LocalDate day = row.windowDay(window);
 		return day == null ? thenDay : day;
 	}
 
@@ -1814,12 +1650,10 @@ public class MovementRowPanel extends JPanel
 	 * wide it moves to the next line whole rather than splitting "07 Sep" from "21:32 UTC" ({@link #cell}).
 	 */
 	private static String stampedText(MovementRow row, MovementWindow window, @Nullable LocalDate thenDay,
-		long thenSeconds, boolean live)
-	{
-		final LocalDate day = stampedDay(row, window, thenDay, live);
-		final boolean guideTable = day != null && day.equals(thenDay) && (!live || row.windowDay(window) == null);
-		if (guideTable && thenSeconds > 0L && day.equals(RevisionRef.dayOf(thenSeconds)))
-		{
+		long thenSeconds, boolean live) {
+		LocalDate day = stampedDay(row, window, thenDay, live);
+		boolean guideTable = day != null && day.equals(thenDay) && (!live || row.windowDay(window) == null);
+		if (guideTable && thenSeconds > 0L && day.equals(RevisionRef.dayOf(thenSeconds))) {
 			return MovementMath.formatTableTime(thenSeconds).replace(" ", "&nbsp;");
 		}
 		return MovementMath.formatDay(day);
@@ -1829,109 +1663,59 @@ public class MovementRowPanel extends JPanel
 	 * The exact change with its sign - "+20,000", "-4,100", "0" - for the open block, where every figure is exact;
 	 * the row itself shows the stack-style {@link MovementMath#formatDelta} ("+20k").
 	 */
-	private static String signedExact(@Nullable Long gp)
-	{
-		if (gp == null)
-		{
-			return MovementMath.DASH;
-		}
+	private static String signedExact(@Nullable Long gp) {
+		if (gp == null) { return MovementMath.DASH; }
 		return (gp > 0L ? "+" : "") + MovementMath.formatExact(gp);
 	}
 
 	/** The price wiki's history page for an item: {@link #WIKI_ITEM_URL} + id. */
-	public static String wikiUrl(int id)
-	{
-		return WIKI_ITEM_URL + id;
-	}
+	public static String wikiUrl(int id) { return WIKI_ITEM_URL + id; }
 
 	/** The Grand Exchange site's page for an item: {@link #GE_ITEM_URL} + id (K8). */
-	public static String geUrl(int id)
-	{
-		return GE_ITEM_URL + id;
-	}
+	public static String geUrl(int id) { return GE_ITEM_URL + id; }
 
 	// ---------------------------------------------------------------- state
 
-	public MovementRow row()
-	{
-		return row;
-	}
+	public MovementRow row() { return row; }
 
-	public boolean hovered()
-	{
-		return hovered;
-	}
+	public boolean hovered() { return hovered; }
 
-	private void setHovered(boolean on)
-	{
+	private void setHovered(boolean on) {
 		hovered = on;
 		setBackground(on ? ColorScheme.DARKER_GRAY_HOVER_COLOR : ColorScheme.DARKER_GRAY_COLOR);
 	}
 
 	/** What the second right-click entry does: the wiki's history page for this item, through the row's browser. */
-	void openWiki()
-	{
-		browser.accept(wikiUrl(row.id()));
-	}
+	void openWiki() { browser.accept(wikiUrl(row.id())); }
 
 	/** What the first right-click entry does: the item's Grand Exchange page, through the row's browser. */
-	void openGrandExchange()
-	{
-		browser.accept(geUrl(row.id()));
-	}
+	void openGrandExchange() { browser.accept(geUrl(row.id())); }
 
 	@Nullable
-	AsyncBufferedImage icon()
-	{
-		return icon;
-	}
+	AsyncBufferedImage icon() { return icon; }
 
 	/** {@link #DETAIL_BUILDS}: how many open blocks {@link #detail} has written in this JVM, for the tests. */
-	static long detailBuilds()
-	{
-		return DETAIL_BUILDS.get();
-	}
+	static long detailBuilds() { return DETAIL_BUILDS.get(); }
 
-	String nameText()
-	{
-		return nameLabel.getText();
-	}
+	String nameText() { return nameLabel.getText(); }
 
 	/** Line 2's opening figure as this row DREW it: the stack's value, fitted ({@link #stackText}). */
-	String priceText()
-	{
-		return priceLabel.getText();
-	}
+	String priceText() { return priceLabel.getText(); }
 
 	/** The percentage, one dash, or the {@value #ALCH_TAG} tag on an untradeable row (Q5). */
-	String changeText()
-	{
-		return changeLabel.getText();
-	}
+	String changeText() { return changeLabel.getText(); }
 
 	/**
 	 * Line 2's gp figure as this row DREW it: what the whole STACK moved ({@link #stackGp}), compact in the
 	 * thousands, or "" on a row with no movement - the dash beside it is already saying so. Line 3's figure is
 	 * not reachable from here; nothing keeps it (see {@link #itemLine}).
 	 */
-	String gpText()
-	{
-		return gpLabel.getText();
-	}
+	String gpText() { return gpLabel.getText(); }
 
-	Color changeColor()
-	{
-		return changeLabel.getForeground();
-	}
+	Color changeColor() { return changeLabel.getForeground(); }
 
 	/** The colour of the 3 px left rail as this row was built; {@code DARKER_GRAY} means "no rail". */
-	Color railColor()
-	{
-		return rail;
-	}
+	Color railColor() { return rail; }
 
-	Component iconLabel()
-	{
-		return iconLabel;
-	}
+	Component iconLabel() { return iconLabel; }
 }

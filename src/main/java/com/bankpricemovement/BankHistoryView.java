@@ -85,8 +85,7 @@ import net.runelite.client.ui.ColorScheme;
  * is right at any width from 213 px to 230 px; its preferred height is its true content height, and it revalidates
  * itself after every rebuild. The constructor builds components only: no timer, no clock read (amendment 9.1).
  */
-public final class BankHistoryView extends JPanel
-{
+public final class BankHistoryView extends JPanel {
 	/** Shown in place of the chart block when the plugin has never seen a reading (plan 7.5 item 3). */
 	static final String NO_READINGS = "No readings yet - open your bank to load your first reading.";
 
@@ -111,8 +110,7 @@ public final class BankHistoryView extends JPanel
 
 	BankHistoryRange range = BankHistoryRange.forWindow(MovementWindow.DEFAULT);
 	/** Told every new range, after it is drawn; the panel stores it. */
-	private Consumer<BankHistoryRange> rangeListener = r ->
-	{
+	private Consumer<BankHistoryRange> rangeListener = r -> {
 	};
 	/** The History tab's own sizes and opacity: what a day row is built from, and the colour of the change line's gp figure. */
 	private ChangeText text = ChangeText.DEFAULT;
@@ -161,8 +159,7 @@ public final class BankHistoryView extends JPanel
 	 * @param clockMillis the panel's clock, read on every {@link #show} for "today" (never here)
 	 * @param zone        the player's time zone, what turns that clock into a LOCAL day
 	 */
-	public BankHistoryView(final LongSupplier clockMillis, final ZoneId zone)
-	{
+	public BankHistoryView(LongSupplier clockMillis, ZoneId zone) {
 		this.clockMillis = Objects.requireNonNull(clockMillis, "clockMillis");
 		this.zone = Objects.requireNonNull(zone, "zone");
 		setOpaque(false);
@@ -200,20 +197,15 @@ public final class BankHistoryView extends JPanel
 	 * total ({@code countCash}, {@code countUntradeables}, {@code countInventory}, {@code countGrandExchange},
 	 * {@code livePrices}) and today all equal what is drawn (amendment 9.10).
 	 */
-	public void show(@Nullable final BankHistorySeries series, @Nullable final ViewOptions options)
-	{
-		final BankHistorySeries all = series == null ? BankHistorySeries.EMPTY : series;
-		final ViewOptions o = options == null ? ViewOptions.DEFAULT : options;
-		final LocalDate today = BankHistoryMath.dayOf(clockMillis.getAsLong(), zone);
-		final BankHistorySeries cut = all.upTo(today);
-		if (today.equals(drawnToday) && cut.equals(shown) && sameTotals(o, drawnOptions))
-		{
-			return;
-		}
-		final BankHistoryPoint wasFirst = shown.first();
-		final BankHistoryPoint nowFirst = cut.first();
-		if (drawnToday == null || wasFirst == null || nowFirst == null || !wasFirst.day().equals(nowFirst.day()))
-		{
+	public void show(@Nullable BankHistorySeries series, @Nullable ViewOptions options) {
+		BankHistorySeries all = series == null ? BankHistorySeries.EMPTY : series;
+		ViewOptions o = options == null ? ViewOptions.DEFAULT : options;
+		LocalDate today = BankHistoryMath.dayOf(clockMillis.getAsLong(), zone);
+		BankHistorySeries cut = all.upTo(today);
+		if (today.equals(drawnToday) && cut.equals(shown) && sameTotals(o, drawnOptions)) { return; }
+		BankHistoryPoint wasFirst = shown.first();
+		BankHistoryPoint nowFirst = cut.first();
+		if (drawnToday == null || wasFirst == null || nowFirst == null || !wasFirst.day().equals(nowFirst.day())) {
 			// Another bank's history, or the first one: back to one page.
 			pageLimit = BankPriceMovementPanel.ROWS_PER_PAGE;
 		}
@@ -234,12 +226,8 @@ public final class BankHistoryView extends JPanel
 	 * costs the service nothing, and a view that has never been shown has nothing to redraw (its first {@link #show}
 	 * reads the colours in force then).
 	 */
-	void recolour()
-	{
-		if (drawnToday == null)
-		{
-			return;
-		}
+	void recolour() {
+		if (drawnToday == null) { return; }
 		renderChart();
 		// A row whose strings did not change is kept by renderList, and a kept row keeps its old colours: forget them.
 		rows.clear();
@@ -255,8 +243,7 @@ public final class BankHistoryView extends JPanel
 	 * is read from anywhere, so it costs the service nothing, and it is safe before any {@link #show}: the chart keeps the
 	 * colour for the data it is handed later.
 	 */
-	void setChartColour(@Nullable final Color colour)
-	{
+	void setChartColour(@Nullable Color colour) {
 		chart.setFixedColour(colour);
 		renderReadout();
 	}
@@ -267,15 +254,13 @@ public final class BankHistoryView extends JPanel
 	 * redraws the change line, the readout, the chart and every day row from what is already held. Safe before any
 	 * {@link #show}. Costs the service nothing: it is never asked.
 	 */
-	void setAmountsHidden(final boolean hide)
-	{
+	void setAmountsHidden(boolean hide) {
 		hideAmounts = hide;
 		chart.setAmountsHidden(hide);
 	}
 
 	/** Whether two option sets give every total the same figure: the six switches {@code valueFor} reads. */
-	private static boolean sameTotals(final ViewOptions a, final ViewOptions b)
-	{
+	private static boolean sameTotals(ViewOptions a, ViewOptions b) {
 		return a.countCash() == b.countCash() && a.countUntradeables() == b.countUntradeables()
 			&& a.countInventory() == b.countInventory() && a.countGrandExchange() == b.countGrandExchange()
 			&& a.countBonds() == b.countBonds() && a.livePrices() == b.livePrices();
@@ -286,43 +271,26 @@ public final class BankHistoryView extends JPanel
 	 * panel follows it with {@link #recolour} when this view is on screen and when it next arrives, as it does for
 	 * {@link #setAmountsHidden}. Safe before any {@link #show}. Costs the service nothing: it is never asked.
 	 */
-	void setChangeText(final ChangeText next)
-	{
-		text = next;
-	}
+	void setChangeText(ChangeText next) { text = next; }
 
 	/** Who builds a day's right-click menu (1.2.2): the panel, which knows the record, the switches and the questions. */
-	void setRowMenu(final Function<LocalDate, JPopupMenu> menus)
-	{
-		rowMenu = menus;
-	}
+	void setRowMenu(Function<LocalDate, JPopupMenu> menus) { rowMenu = menus; }
 
 	/** Who is told when the chart's range changes, by any road (release 1.2.1 part 2): the panel, which stores it. */
-	void setRangeListener(final Consumer<BankHistoryRange> listener)
-	{
-		rangeListener = listener;
-	}
+	void setRangeListener(Consumer<BankHistoryRange> listener) { rangeListener = listener; }
 
 	/** Where the list of days starts in this view, from its top, in px: what the panel scales the reader's scroll place about. */
-	int listTop()
-	{
-		return list.getY();
-	}
+	int listTop() { return list.getY(); }
 
 	/**
 	 * The chart's range, as the card's chip sets it ({@code BankHistoryRange.forWindow(window)}) or the view's own bar. Redraws the
 	 * chart only and tells the range listener; a no-op for the range already drawn, and safe before any {@link #show}. Null is ignored.
 	 */
-	public void setRange(@Nullable final BankHistoryRange next)
-	{
-		if (next == null || next == range)
-		{
-			return;
-		}
+	public void setRange(@Nullable BankHistoryRange next) {
+		if (next == null || next == range) { return; }
 		range = next;
 		renderChips();
-		if (drawnToday != null)
-		{
+		if (drawnToday != null) {
 			renderChart();
 			block.revalidate();
 			block.repaint();
@@ -331,21 +299,14 @@ public final class BankHistoryView extends JPanel
 	}
 
 	/** One of the view's own chips: moves the chart and is stored by the panel through the range listener, never sent to the service. */
-	private void pickRange(final BankHistoryRange r)
-	{
-		setRange(r);
-	}
+	private void pickRange(BankHistoryRange r) { setRange(r); }
 
 	/**
 	 * The day list's pager: builds the next {@link BankPriceMovementPanel#ROWS_PER_PAGE} rows. False when there was
 	 * nothing more to show.
 	 */
-	public boolean showMore()
-	{
-		if (drawnToday == null || rows.size() >= listDays.size())
-		{
-			return false;
-		}
+	public boolean showMore() {
+		if (drawnToday == null || rows.size() >= listDays.size()) { return false; }
 		pageLimit = rows.size() + BankPriceMovementPanel.ROWS_PER_PAGE;
 		renderList();
 		revalidate();
@@ -356,41 +317,31 @@ public final class BankHistoryView extends JPanel
 	// ------------------------------------------------------------------------------------------ drawing
 
 	/** The chart block and the list - or, with no reading at all, the one sentence and nothing else. */
-	private void arrange()
-	{
-		final List<Component> want = new ArrayList<>(2);
-		if (shown.isEmpty())
-		{
+	private void arrange() {
+		List<Component> want = new ArrayList<>(2);
+		if (shown.isEmpty()) {
 			want.add(empty);
-		}
-		else
-		{
+		} else {
 			want.add(block);
 			want.add(list);
 		}
 		boolean same = getComponentCount() == want.size();
-		for (int i = 0; same && i < want.size(); i++)
-		{
+		for (int i = 0; same && i < want.size(); i++) {
 			same = getComponent(i) == want.get(i);
 		}
-		if (!same)
-		{
+		if (!same) {
 			removeAll();
-			for (Component c : want)
-			{
+			for (Component c : want) {
 				add(c);
 			}
 		}
 	}
 
 	/** The range bar: the lit cell orange, a range with nothing older than its start dimmed. */
-	private void renderChips()
-	{
-		final Set<BankHistoryRange> dim = EnumSet.noneOf(BankHistoryRange.class);
-		for (BankHistoryRange r : BankHistoryRange.values())
-		{
-			if (r != range && reachesPastFirstReading(r))
-			{
+	private void renderChips() {
+		Set<BankHistoryRange> dim = EnumSet.noneOf(BankHistoryRange.class);
+		for (BankHistoryRange r : BankHistoryRange.values()) {
+			if (r != range && reachesPastFirstReading(r)) {
 				dim.add(r);
 			}
 		}
@@ -398,24 +349,21 @@ public final class BankHistoryView extends JPanel
 	}
 
 	/** Whether a range starts before the first reading: nothing on or before its start to compare with. */
-	private boolean reachesPastFirstReading(final BankHistoryRange r)
-	{
+	private boolean reachesPastFirstReading(BankHistoryRange r) {
 		return drawnToday != null && r.days() > 0 && shown.atOrBefore(drawnToday.minusDays(r.days())) == null;
 	}
 
 	/** Re-feeds the range bar, the change line, the chart and the readout from what is drawn. */
-	private void renderChart()
-	{
+	private void renderChart() {
 		renderChips();
-		if (drawnToday == null || shown.isEmpty())
-		{
+		if (drawnToday == null || shown.isEmpty()) {
 			chart.setData(Collections.emptyList(), false, 0);
 			renderReadout();
 			return;
 		}
-		final LocalDate today = drawnToday;
-		final LocalDate from = range.days() <= 0 ? null : today.minusDays(range.days());
-		final List<BankHistoryMath.Day> days = BankHistoryMath.thin(
+		LocalDate today = drawnToday;
+		LocalDate from = range.days() <= 0 ? null : today.minusDays(range.days());
+		List<BankHistoryMath.Day> days = BankHistoryMath.thin(
 			BankHistoryMath.days(shown, from, today, drawnOptions), MAX_POINTS);
 
 		// A range reaching back past the first reading has no reading at its start: the change is then the one the
@@ -423,20 +371,16 @@ public final class BankHistoryView extends JPanel
 		// its start but none inside it (its last reading is the one at its start) moved nothing that was measured,
 		// and prints the dash like a series of one reading, over a chart that is flat and carried.
 		BankHistoryMath.Change change = BankHistoryMath.overDays(shown, today, range.days(), drawnOptions);
-		if (change == null && reachesPastFirstReading(range))
-		{
+		if (change == null && reachesPastFirstReading(range)) {
 			change = BankHistoryMath.overDays(shown, today, 0, drawnOptions);
 		}
-		final int sign = change == null ? 0 : Long.signum(change.deltaGp());
-		if (change == null)
-		{
-			final BankHistoryPoint last = shown.last();
+		int sign = change == null ? 0 : Long.signum(change.deltaGp());
+		if (change == null) {
+			BankHistoryPoint last = shown.last();
 			changeDays.setText(last == null ? "" : MovementMath.formatDay(last.day()));
 			changeGp.setText("");
 			changePct.setText(MovementMath.DASH);
-		}
-		else
-		{
+		} else {
 			changeDays.setText(MovementMath.formatDay(change.fromDay()) + " - " + MovementMath.formatDay(change.toDay()));
 			changeGp.setText(change.deltaGp() == 0L ? ""
 				: AmountMask.change(hideAmounts, MovementRowPanel.signedGp(change.deltaGp())));
@@ -447,13 +391,10 @@ public final class BankHistoryView extends JPanel
 
 		// 1.2.2: shifting the days would draw one below zero - draw the real totals and mark the notes instead.
 		Set<LocalDate> marked = null;
-		if (BankHistoryMath.drawsBelowZero(shown, drawnOptions))
-		{
+		if (BankHistoryMath.drawsBelowZero(shown, drawnOptions)) {
 			marked = new TreeSet<>();
-			for (Map.Entry<LocalDate, BankHistorySeries.Transfer> note : shown.transfers().entrySet())
-			{
-				if (note.getValue().counts(drawnOptions.countCash()))
-				{
+			for (Map.Entry<LocalDate, BankHistorySeries.Transfer> note : shown.transfers().entrySet()) {
+				if (note.getValue().counts(drawnOptions.countCash())) {
 					marked.add(note.getKey());
 				}
 			}
@@ -463,19 +404,17 @@ public final class BankHistoryView extends JPanel
 	}
 
 	/** The readout line: the hovered point, or with no hover the latest reading - its ring, its day, its total. */
-	private void renderReadout()
-	{
-		final List<BankHistoryMath.Day> days = chart.days();
-		final int i = chart.readoutIndex();
-		if (i < 0 || i >= days.size())
-		{
+	private void renderReadout() {
+		List<BankHistoryMath.Day> days = chart.days();
+		int i = chart.readoutIndex();
+		if (i < 0 || i >= days.size()) {
 			readoutDay.setText("");
 			readoutTotal.setText("");
 			ring.colour = null;
 			readoutDay.repaint();
 			return;
 		}
-		final BankHistoryMath.Day day = days.get(i);
+		BankHistoryMath.Day day = days.get(i);
 		ring.colour = chart.lineColour();
 		readoutDay.setText(BankHistoryDayRow.dayText(day.day(), drawnToday));
 		readoutTotal.setText(AmountMask.amount(hideAmounts, MovementMath.formatExact(chart.value(day))) + " gp");
@@ -487,76 +426,60 @@ public final class BankHistoryView extends JPanel
 	 * The list of days, keeping every row whose strings did not change: a new total for today rebuilds today's row
 	 * alone, and a flipped switch every row it changes.
 	 */
-	private void renderList()
-	{
-		if (drawnToday == null || shown.isEmpty())
-		{
+	private void renderList() {
+		if (drawnToday == null || shown.isEmpty()) {
 			listDays = Collections.emptyList();
-		}
-		else
-		{
-			final List<BankHistoryMath.Day> ascending = BankHistoryMath.days(shown, null, drawnToday, drawnOptions);
-			final List<BankHistoryMath.Day> newest = new ArrayList<>(ascending);
+		} else {
+			List<BankHistoryMath.Day> ascending = BankHistoryMath.days(shown, null, drawnToday, drawnOptions);
+			List<BankHistoryMath.Day> newest = new ArrayList<>(ascending);
 			Collections.reverse(newest);
 			listDays = newest;
 		}
-		final int want = Math.min(listDays.size(), Math.max(pageLimit, BankPriceMovementPanel.ROWS_PER_PAGE));
-		final Map<LocalDate, BankHistoryDayRow> old = new HashMap<>();
-		for (BankHistoryDayRow row : rows)
-		{
+		int want = Math.min(listDays.size(), Math.max(pageLimit, BankPriceMovementPanel.ROWS_PER_PAGE));
+		Map<LocalDate, BankHistoryDayRow> old = new HashMap<>();
+		for (BankHistoryDayRow row : rows) {
 			old.put(row.model().day(), row);
 		}
-		final List<BankHistoryDayRow> next = new ArrayList<>(want);
-		for (int i = 0; i < want; i++)
-		{
-			final BankHistoryDayRow.Model model = BankHistoryDayRow.model(shown, listDays.get(i), drawnToday, drawnOptions,
+		List<BankHistoryDayRow> next = new ArrayList<>(want);
+		for (int i = 0; i < want; i++) {
+			BankHistoryDayRow.Model model = BankHistoryDayRow.model(shown, listDays.get(i), drawnToday, drawnOptions,
 				hideAmounts);
-			final BankHistoryDayRow kept = old.get(model.day());
+			BankHistoryDayRow kept = old.get(model.day());
 			next.add(kept != null && kept.model().equals(model) ? kept : new BankHistoryDayRow(model, text, menuOf));
 		}
 
 		// The list's children: the header, the rows, and the pager row when more are left.
-		final boolean more = want < listDays.size();
-		if (more)
-		{
+		boolean more = want < listDays.size();
+		if (more) {
 			showMoreLabel.setText(BankPriceMovementPanel.showMoreText(listDays.size() - want));
 		}
-		final int expected = 1 + next.size() + (more ? 1 : 0);
+		int expected = 1 + next.size() + (more ? 1 : 0);
 		boolean inPlace = list.getComponentCount() == expected && rows.size() == next.size()
 			&& list.getComponent(0) == listHeader && (list.getComponent(expected - 1) == showMoreRow) == more;
-		if (inPlace)
-		{
+		if (inPlace) {
 			// A swap in place is right only while no KEPT row changes its place: a kept row moved (a new day at a
 			// full page shifts every row by one, a clock set back shifts them the other way) is re-added in order.
-			final Set<BankHistoryDayRow> before = Collections.newSetFromMap(new IdentityHashMap<>());
+			Set<BankHistoryDayRow> before = Collections.newSetFromMap(new IdentityHashMap<>());
 			before.addAll(rows);
-			for (int i = 0; inPlace && i < next.size(); i++)
-			{
+			for (int i = 0; inPlace && i < next.size(); i++) {
 				inPlace = rows.get(i) == next.get(i) || !before.contains(next.get(i));
 			}
 		}
-		if (inPlace)
-		{
+		if (inPlace) {
 			// Same shape, every kept row where it was: swap only the rows that changed.
-			for (int i = 0; i < next.size(); i++)
-			{
-				if (rows.get(i) != next.get(i))
-				{
+			for (int i = 0; i < next.size(); i++) {
+				if (rows.get(i) != next.get(i)) {
 					list.remove(1 + i);
 					list.add(next.get(i), 1 + i);
 				}
 			}
-		}
-		else
-		{
+		} else {
 			list.removeAll();
 			list.add(listHeader);
-			for (BankHistoryDayRow row : next)
-			{
+			for (BankHistoryDayRow row : next) {
 				list.add(row);
 			}
-			if (more)
-			{
+			if (more) {
 				list.add(showMoreRow);
 			}
 		}
@@ -573,8 +496,7 @@ public final class BankHistoryView extends JPanel
 	 * readout's baseline at 39, the chart over 45..154 and the block's whole width, the bar over 159..176 with 6 px of
 	 * card either side, and 6 px of card under it - 183 px in all.
 	 */
-	private final class ChartBlock extends JPanel
-	{
+	private final class ChartBlock extends JPanel {
 		static final int PAD_X = 12;
 		/** Baselines of the change line and the readout line, from the block's top. */
 		static final int CHANGE_BASELINE = 17;
@@ -590,8 +512,7 @@ public final class BankHistoryView extends JPanel
 		static final int GAP = 4;
 		static final int RING_GAP = 5;
 
-		ChartBlock()
-		{
+		ChartBlock() {
 			super(null);
 			setOpaque(true);
 			setBackground(ColorScheme.DARKER_GRAY_COLOR);
@@ -606,20 +527,19 @@ public final class BankHistoryView extends JPanel
 		}
 
 		@Override
-		public void doLayout()
-		{
+		public void doLayout() {
 			final int left = PAD_X;
-			final int right = getWidth() - PAD_X;
+			int right = getWidth() - PAD_X;
 
-			final int pctW = pref(changePct);
+			int pctW = pref(changePct);
 			final int pctX = right - pctW;
 			put(changePct, pctX, pctW, CHANGE_BASELINE);
-			final int gpW = pref(changeGp);
+			int gpW = pref(changeGp);
 			final int gpX = pctX - (gpW == 0 ? 0 : FIGURE_GAP) - gpW;
 			put(changeGp, gpX, gpW, CHANGE_BASELINE);
 			put(changeDays, left, Math.min(pref(changeDays), gpX - GAP - left), CHANGE_BASELINE);
 
-			final int totalW = pref(readoutTotal);
+			int totalW = pref(readoutTotal);
 			final int totalX = right - totalW;
 			put(readoutTotal, totalX, totalW, READOUT_BASELINE);
 			put(readoutDay, left, Math.min(pref(readoutDay), totalX - GAP - left), READOUT_BASELINE);
@@ -628,24 +548,19 @@ public final class BankHistoryView extends JPanel
 			bar.setBounds(RangeBar.SIDE, BAR_TOP, getWidth() - 2 * RangeBar.SIDE, RangeBar.HEIGHT);
 		}
 
-		private int pref(final JLabel label)
-		{
-			return label.getPreferredSize().width;
-		}
+		private int pref(JLabel label) { return label.getPreferredSize().width; }
 
 		/** A label at {@code x}, {@code width} wide, its text standing on {@code baseline}. */
-		private void put(final JLabel label, final int x, final int width, final int baseline)
-		{
-			final FontMetrics fm = label.getFontMetrics(label.getFont());
-			final int h = label.getPreferredSize().height;
+		private void put(JLabel label, int x, int width, int baseline) {
+			FontMetrics fm = label.getFontMetrics(label.getFont());
+			int h = label.getPreferredSize().height;
 			// With an icon the label centres its text in its height: the baseline is where the text's box puts it.
-			final int top = baseline - fm.getAscent() - (h - fm.getHeight()) / 2;
+			int top = baseline - fm.getAscent() - (h - fm.getHeight()) / 2;
 			label.setBounds(x, top, Math.max(0, width), h);
 		}
 
 		@Override
-		protected void paintComponent(final Graphics g)
-		{
+		protected void paintComponent(Graphics g) {
 			super.paintComponent(g);
 			g.setColor(ColorScheme.DARK_GRAY_COLOR);
 			g.fillRect(PAD_X - 4, RULE_Y, getWidth() - 2 * (PAD_X - 4), 1);
@@ -668,8 +583,7 @@ public final class BankHistoryView extends JPanel
 	 * toggle. Nothing here decides which cell is lit: the view says so through {@link #light}. No hover text
 	 * (amendment 9.13).
 	 */
-	static final class RangeBar extends JPanel
-	{
+	static final class RangeBar extends JPanel {
 		/** The bar's height, its frame included. */
 		static final int HEIGHT = 18;
 		/** The card left on either side of the bar, and under it. */
@@ -687,44 +601,34 @@ public final class BankHistoryView extends JPanel
 		private final int[] groundX = new int[BankHistoryRange.values().length];
 		private final int[] groundWidth = new int[BankHistoryRange.values().length];
 
-		RangeBar(final Consumer<BankHistoryRange> onPick)
-		{
+		RangeBar(Consumer<BankHistoryRange> onPick) {
 			super(null);
 			Objects.requireNonNull(onPick, "onPick");
 			setOpaque(true);
 			// The frame and the dividers: the bar's own ground, round and between the cells' grounds.
 			setBackground(ColorScheme.MEDIUM_GRAY_COLOR);
-			for (final BankHistoryRange r : BankHistoryRange.values())
-			{
-				final JLabel cell = new JLabel(r.label());
+			for (BankHistoryRange r : BankHistoryRange.values()) {
+				JLabel cell = new JLabel(r.label());
 				cell.setHorizontalAlignment(SwingConstants.CENTER);
 				cell.setVerticalAlignment(SwingConstants.TOP);
 				cell.setOpaque(false);
-				cell.addMouseListener(new MouseAdapter()
-				{
+				cell.addMouseListener(new MouseAdapter() {
 					@Override
-					public void mousePressed(final MouseEvent e)
-					{
-						if (Widgets.isPress(e) && r != lit)
-						{
+					public void mousePressed(MouseEvent e) {
+						if (Widgets.isPress(e) && r != lit) {
 							onPick.accept(r);
 						}
 					}
 
 					@Override
-					public void mouseEntered(final MouseEvent e)
-					{
-						if (r != lit)
-						{
+					public void mouseEntered(MouseEvent e) {
+						if (r != lit) {
 							cell.setForeground(ColorScheme.BRAND_ORANGE);
 						}
 					}
 
 					@Override
-					public void mouseExited(final MouseEvent e)
-					{
-						paintCell(r);
-					}
+					public void mouseExited(MouseEvent e) { paintCell(r); }
 				});
 				cells.put(r, cell);
 				add(cell);
@@ -734,30 +638,26 @@ public final class BankHistoryView extends JPanel
 		}
 
 		/** Lights {@code range}'s cell and dims those in {@code dimmed} (the view never dims the lit one). */
-		void light(final BankHistoryRange range, final Set<BankHistoryRange> dimmed)
-		{
+		void light(BankHistoryRange range, Set<BankHistoryRange> dimmed) {
 			lit = range;
 			dim = dimmed.isEmpty() ? EnumSet.noneOf(BankHistoryRange.class) : EnumSet.copyOf(dimmed);
-			for (BankHistoryRange r : BankHistoryRange.values())
-			{
+			for (BankHistoryRange r : BankHistoryRange.values()) {
 				paintCell(r);
 			}
 		}
 
-		private void paintCell(final BankHistoryRange r)
-		{
-			final JLabel cell = cells.get(r);
+		private void paintCell(BankHistoryRange r) {
+			JLabel cell = cells.get(r);
 			final boolean on = r == lit;
 			cell.setBackground(on ? ColorScheme.BRAND_ORANGE : ColorScheme.DARKER_GRAY_COLOR);
 			cell.setForeground(on ? ColorScheme.DARKER_GRAY_COLOR
 				: dim.contains(r) ? ColorScheme.MEDIUM_GRAY_COLOR : ColorScheme.LIGHT_GRAY_COLOR);
-			final Font font = on ? LIT_FONT : UNLIT_FONT;
+			Font font = on ? LIT_FONT : UNLIT_FONT;
 			cell.setFont(font);
 			// The word stands on TEXT_BASELINE: a top inset in a cell as tall as the bar, not the label's own centring,
 			// which would set it a pixel low in a face whose ascent is the logical font's (its fallbacks' included).
-			final int inset = Math.max(0, TEXT_BASELINE - cell.getFontMetrics(font).getAscent());
-			if (!(cell.getBorder() instanceof EmptyBorder) || cell.getBorder().getBorderInsets(cell).top != inset)
-			{
+			int inset = Math.max(0, TEXT_BASELINE - cell.getFontMetrics(font).getAscent());
+			if (!(cell.getBorder() instanceof EmptyBorder) || cell.getBorder().getBorderInsets(cell).top != inset) {
 				cell.setBorder(new EmptyBorder(inset, 0, 0, 0));
 			}
 			// A hand only where a press does something.
@@ -769,17 +669,15 @@ public final class BankHistoryView extends JPanel
 		 * its cell's width and the bar's whole height; its ground is painted by {@link #paintComponent}.
 		 */
 		@Override
-		public void doLayout()
-		{
-			final BankHistoryRange[] ranges = BankHistoryRange.values();
+		public void doLayout() {
+			BankHistoryRange[] ranges = BankHistoryRange.values();
 			final int n = ranges.length;
-			final int room = getWidth() - 2 - (n - 1);
+			int room = getWidth() - 2 - (n - 1);
 			final int base = room / n;
 			final int odd = room % n;
 			int x = 1;
-			for (int k = 0; k < n; k++)
-			{
-				final int w = Math.max(0, base + (k >= n - odd ? 1 : 0));
+			for (int k = 0; k < n; k++) {
+				int w = Math.max(0, base + (k >= n - odd ? 1 : 0));
 				groundX[k] = x;
 				groundWidth[k] = w;
 				cells.get(ranges[k]).setBounds(x, 0, w, getHeight());
@@ -789,12 +687,10 @@ public final class BankHistoryView extends JPanel
 
 		/** The frame and dividers (the bar's ground), then each cell's ground inside them in its cell's colour. */
 		@Override
-		protected void paintComponent(final Graphics g)
-		{
+		protected void paintComponent(Graphics g) {
 			super.paintComponent(g);
-			final BankHistoryRange[] ranges = BankHistoryRange.values();
-			for (int k = 0; k < ranges.length; k++)
-			{
+			BankHistoryRange[] ranges = BankHistoryRange.values();
+			for (int k = 0; k < ranges.length; k++) {
 				g.setColor(cells.get(ranges[k]).getBackground());
 				g.fillRect(groundX[k], 1, groundWidth[k], Math.max(0, getHeight() - 2));
 			}
@@ -806,34 +702,26 @@ public final class BankHistoryView extends JPanel
 	 * Not {@code DynamicGridLayout}, which scales a child's preferred width by a ratio and truncates it - a 213 px
 	 * row in a 215 px column came out 214 - and scales heights too.
 	 */
-	static final class Stack implements LayoutManager
-	{
+	static final class Stack implements LayoutManager {
 		private final int gap;
 
-		Stack(final int gap)
-		{
-			this.gap = gap;
+		Stack(int gap) { this.gap = gap; }
+
+		@Override
+		public void addLayoutComponent(String name, Component comp) {
 		}
 
 		@Override
-		public void addLayoutComponent(final String name, final Component comp)
-		{
+		public void removeLayoutComponent(Component comp) {
 		}
 
 		@Override
-		public void removeLayoutComponent(final Component comp)
-		{
-		}
-
-		@Override
-		public Dimension preferredLayoutSize(final Container parent)
-		{
-			final Insets in = parent.getInsets();
+		public Dimension preferredLayoutSize(Container parent) {
+			Insets in = parent.getInsets();
 			int width = 0;
 			int height = 0;
-			for (int i = 0; i < parent.getComponentCount(); i++)
-			{
-				final Dimension d = parent.getComponent(i).getPreferredSize();
+			for (int i = 0; i < parent.getComponentCount(); i++) {
+				Dimension d = parent.getComponent(i).getPreferredSize();
 				width = Math.max(width, d.width);
 				height += (i == 0 ? 0 : gap) + d.height;
 			}
@@ -841,21 +729,16 @@ public final class BankHistoryView extends JPanel
 		}
 
 		@Override
-		public Dimension minimumLayoutSize(final Container parent)
-		{
-			return preferredLayoutSize(parent);
-		}
+		public Dimension minimumLayoutSize(Container parent) { return preferredLayoutSize(parent); }
 
 		@Override
-		public void layoutContainer(final Container parent)
-		{
-			final Insets in = parent.getInsets();
-			final int width = parent.getWidth() - in.left - in.right;
+		public void layoutContainer(Container parent) {
+			Insets in = parent.getInsets();
+			int width = parent.getWidth() - in.left - in.right;
 			int y = in.top;
-			for (int i = 0; i < parent.getComponentCount(); i++)
-			{
-				final Component c = parent.getComponent(i);
-				final int h = c.getPreferredSize().height;
+			for (int i = 0; i < parent.getComponentCount(); i++) {
+				Component c = parent.getComponent(i);
+				int h = c.getPreferredSize().height;
 				c.setBounds(in.left, y, width, h);
 				y += h + gap;
 			}
@@ -863,61 +746,45 @@ public final class BankHistoryView extends JPanel
 	}
 
 	/** The readout's small ring, in the line's colour; nothing when there is no point to name. */
-	private static final class Ring implements Icon
-	{
+	private static final class Ring implements Icon {
 		static final int SIZE = 9;
 		@Nullable
 		Color colour;
 
 		@Override
-		public void paintIcon(final Component c, final Graphics g, final int x, final int y)
-		{
-			if (colour == null)
-			{
-				return;
-			}
-			final Graphics2D g2 = (Graphics2D) g.create();
-			try
-			{
+		public void paintIcon(Component c, Graphics g, int x, int y) {
+			if (colour == null) { return; }
+			Graphics2D g2 = (Graphics2D) g.create();
+			try {
 				g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 				g2.setColor(colour);
 				g2.setStroke(new BasicStroke(1.2f));
 				g2.draw(new Ellipse2D.Double(x + 0.6, y + 0.6, SIZE - 1.2, SIZE - 1.2));
 				g2.fill(new Ellipse2D.Double(x + SIZE / 2.0 - 1.2, y + SIZE / 2.0 - 1.2, 2.4, 2.4));
-			}
-			finally
-			{
+			} finally {
 				g2.dispose();
 			}
 		}
 
 		@Override
-		public int getIconWidth()
-		{
-			return SIZE;
-		}
+		public int getIconWidth() { return SIZE; }
 
 		@Override
-		public int getIconHeight()
-		{
-			return SIZE;
-		}
+		public int getIconHeight() { return SIZE; }
 	}
 
 	/**
 	 * One grey sentence wrapped to the component's width - a plain painted component rather than an HTML label
 	 * (plan 7.2 item 9). Before it has a width it wraps at {@link Widgets#CONTENT_WIDTH}.
 	 */
-	static final class Sentence extends JComponent
-	{
+	static final class Sentence extends JComponent {
 		static final int PAD_X = 12;
 		static final int PAD_Y = 8;
 		static final Font FONT = Widgets.sans(11);
 
 		private final String text;
 
-		Sentence(final String text)
-		{
+		Sentence(String text) {
 			this.text = Objects.requireNonNull(text, "text");
 			setOpaque(true);
 			setBackground(ColorScheme.DARKER_GRAY_COLOR);
@@ -926,76 +793,59 @@ public final class BankHistoryView extends JPanel
 		}
 
 		/** The lines {@link #text} breaks into at {@code width} px, words kept whole. */
-		List<String> lines(final int width)
-		{
-			final FontMetrics fm = getFontMetrics(FONT);
-			final int room = Math.max(1, width - 2 * PAD_X);
-			final List<String> out = new ArrayList<>();
+		List<String> lines(int width) {
+			FontMetrics fm = getFontMetrics(FONT);
+			int room = Math.max(1, width - 2 * PAD_X);
+			List<String> out = new ArrayList<>();
 			String current = "";
-			for (String word : text.split(" "))
-			{
-				final String tried = current.isEmpty() ? word : current + " " + word;
-				if (current.isEmpty() || fm.stringWidth(tried) <= room)
-				{
+			for (String word : text.split(" ")) {
+				String tried = current.isEmpty() ? word : current + " " + word;
+				if (current.isEmpty() || fm.stringWidth(tried) <= room) {
 					current = tried;
-				}
-				else
-				{
+				} else {
 					out.add(current);
 					current = word;
 				}
 			}
-			if (!current.isEmpty())
-			{
+			if (!current.isEmpty()) {
 				out.add(current);
 			}
 			return out;
 		}
 
-		private int layoutWidth()
-		{
-			return getWidth() > 0 ? getWidth() : Widgets.CONTENT_WIDTH;
-		}
+		private int layoutWidth() { return getWidth() > 0 ? getWidth() : Widgets.CONTENT_WIDTH; }
 
 		@Override
-		public Dimension getPreferredSize()
-		{
-			final FontMetrics fm = getFontMetrics(FONT);
+		public Dimension getPreferredSize() {
+			FontMetrics fm = getFontMetrics(FONT);
 			return new Dimension(Widgets.CONTENT_WIDTH, 2 * PAD_Y + lines(layoutWidth()).size() * fm.getHeight());
 		}
 
 		@Override
-		public void setBounds(final int x, final int y, final int width, final int height)
-		{
-			final boolean resized = width != getWidth();
+		public void setBounds(int x, int y, int width, int height) {
+			boolean resized = width != getWidth();
 			super.setBounds(x, y, width, height);
-			if (resized && getPreferredSize().height != height)
-			{
+			if (resized && getPreferredSize().height != height) {
 				revalidate();
 			}
 		}
 
 		@Override
-		protected void paintComponent(final Graphics g)
-		{
+		protected void paintComponent(Graphics g) {
 			g.setColor(getBackground());
 			g.fillRect(0, 0, getWidth(), getHeight());
-			final Graphics2D g2 = (Graphics2D) g.create();
-			try
-			{
+			Graphics2D g2 = (Graphics2D) g.create();
+			try {
 				g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 				g2.setFont(FONT);
 				g2.setColor(getForeground());
-				final FontMetrics fm = g2.getFontMetrics();
+				FontMetrics fm = g2.getFontMetrics();
 				int y = PAD_Y + fm.getAscent();
-				for (String line : lines(getWidth()))
-				{
+				for (String line : lines(getWidth())) {
 					g2.drawString(line, PAD_X, y);
 					y += fm.getHeight();
 				}
-			}
-			finally
-			{
+			} finally {
 				g2.dispose();
 			}
 		}

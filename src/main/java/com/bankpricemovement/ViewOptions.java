@@ -27,8 +27,7 @@ import java.util.Objects;
  * six-argument calls simply stop compiling. Every hover left in the sidebar is one short line, and the user
  * (2026-10-08) decided that a switch to hide them was one setting more than the plugin needs: the hovers are always on.
  */
-public final class ViewOptions
-{
+public final class ViewOptions {
 	/**
 	 * Every switch at its default: cash counted, untradeables left out, live prices on, the inventory and worn
 	 * gear counted, and the Grand Exchange offers counted.
@@ -53,9 +52,8 @@ public final class ViewOptions
 	 * site was rewritten. Release 1.2.0 removed the last field, {@code showHoverText}, the same way: the constructor
 	 * shrank by its last argument, and a six-argument call no longer compiles.
 	 */
-	public ViewOptions(final boolean countCash, final boolean countUntradeables, final boolean livePrices,
-		final boolean countInventory, final boolean countGrandExchange, final boolean countBonds)
-	{
+	public ViewOptions(boolean countCash, boolean countUntradeables, boolean livePrices,
+		boolean countInventory, boolean countGrandExchange, boolean countBonds) {
 		this.countCash = countCash;
 		this.countUntradeables = countUntradeables;
 		this.livePrices = livePrices;
@@ -65,25 +63,16 @@ public final class ViewOptions
 	}
 
 	/** Coins and platinum tokens (1,000 gp each) count in the bank value and in the percentage's basis. */
-	public boolean countCash()
-	{
-		return countCash;
-	}
+	public boolean countCash() { return countCash; }
 
 	/** Untradeable stacks are listed and counted at their High Alchemy value, with no movement figures. */
-	public boolean countUntradeables()
-	{
-		return countUntradeables;
-	}
+	public boolean countUntradeables() { return countUntradeables; }
 
 	/**
 	 * Actively traded items use the wiki's live traded prices for every figure (addendum T); thin items keep the daily
 	 * guide price. Off means exactly the guide-only behaviour of addenda K to S.
 	 */
-	public boolean livePrices()
-	{
-		return livePrices;
-	}
+	public boolean livePrices() { return livePrices; }
 
 	/**
 	 * The stacks in the player's INVENTORY and on their WORN gear count in the bank value and are listed beside the
@@ -93,10 +82,7 @@ public final class ViewOptions
 	 * <p>Both containers are read at the two moments the bank itself is read - a bank container event and Refresh -
 	 * so what the sidebar shows is what the player was carrying then (Y2).
 	 */
-	public boolean countInventory()
-	{
-		return countInventory;
-	}
+	public boolean countInventory() { return countInventory; }
 
 	/**
 	 * The items and coins in the player's eight Grand Exchange offers count in the bank value and are listed beside
@@ -107,10 +93,7 @@ public final class ViewOptions
 	 * close, Refresh - and never when an offer changes, so an offer that fills with the bank closed shows at the
 	 * next of those, not at once.
 	 */
-	public boolean countGrandExchange()
-	{
-		return countGrandExchange;
-	}
+	public boolean countGrandExchange() { return countGrandExchange; }
 
 	/**
 	 * Bonds count (release 1.2.4): the tradeable and the untradeable Old School Bond, in the bank, the inventory, the
@@ -118,53 +101,37 @@ public final class ViewOptions
 	 * also needs {@link #countInventory()}, one in an offer {@link #countGrandExchange()}; the bank and the pouch need
 	 * only this. Off, no bond counts anywhere.
 	 */
-	public boolean countBonds()
-	{
-		return countBonds;
-	}
+	public boolean countBonds() { return countBonds; }
 
-	public ViewOptions withCountCash(final boolean value)
-	{
+	public ViewOptions withCountCash(boolean value) {
 		return new ViewOptions(value, countUntradeables, livePrices, countInventory, countGrandExchange, countBonds);
 	}
 
-	public ViewOptions withCountUntradeables(final boolean value)
-	{
+	public ViewOptions withCountUntradeables(boolean value) {
 		return new ViewOptions(countCash, value, livePrices, countInventory, countGrandExchange, countBonds);
 	}
 
-	public ViewOptions withLivePrices(final boolean value)
-	{
+	public ViewOptions withLivePrices(boolean value) {
 		return new ViewOptions(countCash, countUntradeables, value, countInventory, countGrandExchange, countBonds);
 	}
 
-	public ViewOptions withCountInventory(final boolean value)
-	{
+	public ViewOptions withCountInventory(boolean value) {
 		return new ViewOptions(countCash, countUntradeables, livePrices, value, countGrandExchange, countBonds);
 	}
 
-	public ViewOptions withCountGrandExchange(final boolean value)
-	{
+	public ViewOptions withCountGrandExchange(boolean value) {
 		return new ViewOptions(countCash, countUntradeables, livePrices, countInventory, value, countBonds);
 	}
 
-	public ViewOptions withCountBonds(final boolean value)
-	{
+	public ViewOptions withCountBonds(boolean value) {
 		return new ViewOptions(countCash, countUntradeables, livePrices, countInventory, countGrandExchange, value);
 	}
 
 	@Override
-	public boolean equals(final Object o)
-	{
-		if (this == o)
-		{
-			return true;
-		}
-		if (!(o instanceof ViewOptions))
-		{
-			return false;
-		}
-		final ViewOptions other = (ViewOptions) o;
+	public boolean equals(Object o) {
+		if (this == o) { return true; }
+		if (!(o instanceof ViewOptions)) { return false; }
+		ViewOptions other = (ViewOptions) o;
 		return countCash == other.countCash
 			&& countUntradeables == other.countUntradeables
 			&& livePrices == other.livePrices
@@ -174,8 +141,7 @@ public final class ViewOptions
 	}
 
 	@Override
-	public int hashCode()
-	{
+	public int hashCode() {
 		return Objects.hash(countCash, countUntradeables, livePrices, countInventory, countGrandExchange, countBonds);
 	}
 }

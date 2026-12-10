@@ -318,8 +318,7 @@ import org.slf4j.LoggerFactory;
  * page (C31) - it answers a cached, possibly still-blank {@link AsyncBufferedImage} that fills itself in
  * later ({@code ItemManager.java:527-529}).
  */
-public class BankPriceMovementPanel extends PluginPanel
-{
+public class BankPriceMovementPanel extends PluginPanel {
 	/**
 	 * Where the filter and the hero card's three show / hide switches are kept between sessions - the plugin's
 	 * config, or a memory in the tests (contract C28; the hero half is addendum O, line O2).
@@ -331,8 +330,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * remember - the renderer, a throwaway test seam - answers null for every load and writes nothing, which shows
 	 * every figure.
 	 */
-	public interface Prefs
-	{
+	public interface Prefs {
 		/** The saved filter; null means "fresh install" and reads as {@link RowFilter#DEFAULT}. */
 		@Nullable
 		RowFilter load();
@@ -542,8 +540,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * answered yes or no. A seam so the tests answer it without a window; the client's is {@link LegacyDialog}, a small
 	 * modal dialog owned by this panel's window.
 	 */
-	interface LegacyPrompt
-	{
+	interface LegacyPrompt {
 		/**
 		 * @param question the whole sentence to put to the reader ({@link #LEGACY_ASK})
 		 * @return true when the reader chose to go ahead; false for Cancel, Escape or a closed window
@@ -554,8 +551,7 @@ public class BankPriceMovementPanel extends PluginPanel
 		 * The player's own questions (1.2.2) - "Reset history" and "Reset history from this day" - with their own title and the word
 		 * on the yes button. A prompt that only knows {@link #ask(String)} answers them as it answers that one.
 		 */
-		default boolean ask(String title, String question, String yes)
-		{
+		default boolean ask(String title, String question, String yes) {
 			return ask(question);
 		}
 	}
@@ -564,8 +560,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * The amount box (1.2.2): what the player typed for a transfer on {@code day}, signed - or null for Cancel. A seam so the tests
 	 * answer without a window; the client's is {@link TransferDialog}, owned by this panel's window.
 	 */
-	interface TransferPrompt
-	{
+	interface TransferPrompt {
 		/**
 		 * @param initial the amount on offer, signed; 0 for none
 		 * @param whole   what the day really changed by, signed
@@ -1456,14 +1451,12 @@ public class BankPriceMovementPanel extends PluginPanel
 	private boolean updating;
 	private volatile boolean stopped;
 
-	public BankPriceMovementPanel(ItemManager itemManager, PriceService service, Prefs prefs)
-	{
+	public BankPriceMovementPanel(ItemManager itemManager, PriceService service, Prefs prefs) {
 		this(itemManager, service, prefs, LinkBrowser::browse);
 	}
 
 	/** @param browser what the brand marks hand their URL to; the tests record, the client browses */
-	BankPriceMovementPanel(ItemManager itemManager, PriceService service, Prefs prefs, Consumer<String> browser)
-	{
+	BankPriceMovementPanel(ItemManager itemManager, PriceService service, Prefs prefs, Consumer<String> browser) {
 		this(itemManager, service, prefs, browser, null);
 	}
 
@@ -1473,23 +1466,17 @@ public class BankPriceMovementPanel extends PluginPanel
 	 *                tests answer it, the client (null) shows {@link LegacyDialog} over this panel's window
 	 */
 	BankPriceMovementPanel(ItemManager itemManager, PriceService service, Prefs prefs, Consumer<String> browser,
-		@Nullable LegacyPrompt prompt)
-	{
+		@Nullable LegacyPrompt prompt) {
 		super(false);
 		this.itemManager = Objects.requireNonNull(itemManager, "itemManager");
 		this.service = Objects.requireNonNull(service, "service");
 		this.prefs = Objects.requireNonNull(prefs, "prefs");
-		this.legacyPrompt = prompt != null ? prompt : new LegacyPrompt()
-		{
+		this.legacyPrompt = prompt != null ? prompt : new LegacyPrompt() {
 			@Override
-			public boolean ask(String question)
-			{
-				return ask(legacyText(), question, LegacyDialog.INCLUDE_TEXT);
-			}
+			public boolean ask(String question) { return ask(legacyText(), question, LegacyDialog.INCLUDE_TEXT); }
 
 			@Override
-			public boolean ask(String title, String question, String yes)
-			{
+			public boolean ask(String title, String question, String yes) {
 				return LegacyDialog.ask(SwingUtilities.getWindowAncestor(BankPriceMovementPanel.this), title, question, yes);
 			}
 		};
@@ -1500,31 +1487,31 @@ public class BankPriceMovementPanel extends PluginPanel
 		setLayout(new BorderLayout());
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-		final RowFilter loaded = prefs.load();
+		RowFilter loaded = prefs.load();
 		filter = loaded == null ? RowFilter.DEFAULT : loaded;
 		// Nothing is on screen yet, so the FIRST publish is the same list restated - and a list at the top with no
 		// page open stays there whichever branch it takes.
 		list = new ListContext(MovementWindow.DEFAULT, null, 0L, filter);
-		final HeroVisibility savedHero = prefs.loadHero();
+		HeroVisibility savedHero = prefs.loadHero();
 		heroVisibility = savedHero == null ? HeroVisibility.ALL : savedHero;
-		final ViewOptions savedOptions = prefs.loadOptions();
+		ViewOptions savedOptions = prefs.loadOptions();
 		options = savedOptions == null ? ViewOptions.DEFAULT : savedOptions;
 		// Z1: before buildHeader, because the gear menu's boxes and the fold's chips are both built from them.
-		final BandPresets savedPresets = prefs.loadPresets();
+		BandPresets savedPresets = prefs.loadPresets();
 		presets = savedPresets == null ? BandPresets.DEFAULT : savedPresets;
 		// AA1: before renderAll below, which is what puts the fold into the header - so the sidebar is never
 		// painted once without it and then again with it. Null is "nothing stored", and that reads OPEN.
-		final Boolean savedFold = prefs.loadFoldOpen();
+		Boolean savedFold = prefs.loadFoldOpen();
 		foldOpen = savedFold == null || savedFold;
 		// AU: the sidebar opens on the tab the player chose in the settings menu (the user, 2026-09-29), Items unless
 		// it says otherwise; before renderAll below, so the header is never laid out in one tab and then the other.
 		// The toggle writes nothing, so this is the ONLY thing that reads the choice.
-		final SidebarView savedStartTab = prefs.loadStartTab();
+		SidebarView savedStartTab = prefs.loadStartTab();
 		startTab = savedStartTab == null ? SidebarView.ITEMS : savedStartTab;
 		view = startTab;
 		// 1.0.9 part 5: before buildHeader and renderAll, so the first publish is drawn once, in the cut the reader
 		// chose. Null is "nothing stored", which is the days before 1.0.9 hidden.
-		final Boolean savedLegacy = prefs.loadIncludeLegacy();
+		Boolean savedLegacy = prefs.loadIncludeLegacy();
 		includeLegacy = savedLegacy != null && savedLegacy;
 		// 1.1.0 part B: before buildHeader, whose menu rows paint a swatch of each. Null is "nothing stored", the built-in
 		// green and red. Only the swatches are seeded here: the palette every painter reads is Widgets' own, which the
@@ -1536,16 +1523,16 @@ public class BankPriceMovementPanel extends PluginPanel
 		slotDown = colourOrDefault(prefs.loadSlotDownColour(), Widgets.MOVE_DOWN_TEXT);
 		// 1.1.0 part C, for the same reason: the menu's "Single chart colour" row is built from them. The chart (built
 		// below, after the header) is handed the colour once it exists. Null is "nothing stored": on, and the gold (part D).
-		final Boolean savedSingle = prefs.loadSingleChartColour();
+		Boolean savedSingle = prefs.loadSingleChartColour();
 		singleChartColour = savedSingle == null || savedSingle;
 		chartColour = colourOrDefault(prefs.loadChartColour(), Widgets.CHART_COLOUR_DEFAULT);
 		// 1.1.0 part E, before buildHeader (whose card builds the eye) and renderAll (which draws the card in the mask) so
 		// the first paint is already what the reader left. Null is "nothing stored": the amounts shown.
-		final Boolean savedHide = prefs.loadHideAmounts();
+		Boolean savedHide = prefs.loadHideAmounts();
 		hideAmounts = savedHide != null && savedHide;
 		// 1.1.0 part G, before buildHeader (whose search row builds the List options menu with its tick). Null is "nothing
 		// stored": the alch rows left out of the list.
-		final Boolean savedAlch = prefs.loadShowAlchRows();
+		Boolean savedAlch = prefs.loadShowAlchRows();
 		showAlchRows = savedAlch != null && savedAlch;
 		// Release 1.2.1, for the same reason: the menus' bars and boxes are built from them, and so is the first page of rows. Null is
 		// "nothing stored": both sizes Normal and the opacity at its default. The History tab's are its own (part 2).
@@ -1563,7 +1550,7 @@ public class BankPriceMovementPanel extends PluginPanel
 		searchField = searchBox();
 		// The sidebar's whole content sits in one JLayer, which hears the presses inside it and nothing else
 		// (PressWatcher): a press anywhere but on the box that owns the focus hands the focus to the game.
-		final JPanel content = new JPanel(new BorderLayout());
+		JPanel content = new JPanel(new BorderLayout());
 		content.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		add(new JLayer<>(content, new PressWatcher()), BorderLayout.CENTER);
 
@@ -1614,36 +1601,23 @@ public class BankPriceMovementPanel extends PluginPanel
 		// The header is outside the scroll pane, so the bar appearing narrows the LIST and nothing else: without
 		// this the hero card and the control row would paint 7 px wider than the row cards under them, and the
 		// step would come and go as the list crossed the scroll threshold (see syncGutter).
-		final ComponentAdapter gutterWatch = new ComponentAdapter()
-		{
+		ComponentAdapter gutterWatch = new ComponentAdapter() {
 			@Override
-			public void componentShown(ComponentEvent e)
-			{
-				syncGutter();
-			}
+			public void componentShown(ComponentEvent e) { syncGutter(); }
 
 			@Override
-			public void componentHidden(ComponentEvent e)
-			{
-				syncGutter();
-			}
+			public void componentHidden(ComponentEvent e) { syncGutter(); }
 
 			@Override
-			public void componentResized(ComponentEvent e)
-			{
-				syncGutter();
-			}
+			public void componentResized(ComponentEvent e) { syncGutter(); }
 		};
 		scroll.getVerticalScrollBar().addComponentListener(gutterWatch);
 		// 1.1.1 part S: whether a typed search keeps the bar depends on the height of the window the list scrolls in
 		// (syncBarPolicy), so the panel growing or shrinking asks again.
-		scroll.getViewport().addComponentListener(new ComponentAdapter()
-		{
+		scroll.getViewport().addComponentListener(new ComponentAdapter() {
 			@Override
-			public void componentResized(ComponentEvent e)
-			{
-				if (!stopped)
-				{
+			public void componentResized(ComponentEvent e) {
+				if (!stopped) {
 					syncBarPolicy();
 				}
 			}
@@ -1655,12 +1629,10 @@ public class BankPriceMovementPanel extends PluginPanel
 		historyView = new BankHistoryView(() -> clock.getAsLong(), ZoneId.systemDefault());
 		// 9.10: once here, after the prefs are read, and again wherever the window changes by any road. Release 1.2.1 part 2: the range
 		// the reader last left the chart on wins over the window's, when one is stored; every change of it from here on is stored.
-		final BankHistoryRange savedRange = prefs.loadHistoryRange();
+		BankHistoryRange savedRange = prefs.loadHistoryRange();
 		historyView.setRange(savedRange == null ? BankHistoryRange.forWindow(filter.window()) : savedRange);
-		historyView.setRangeListener(range ->
-		{
-			if (!stopped)
-			{
+		historyView.setRangeListener(range -> {
+			if (!stopped) {
 				prefs.saveHistoryRange(range);
 			}
 		});
@@ -1698,16 +1670,12 @@ public class BankPriceMovementPanel extends PluginPanel
 		// propagate, the plugin's field would never be assigned and stop() would never run.
 		listener = this::onRows;
 		service.addListener(listener);
-		try
-		{
-			final Status current = service.currentStatus();
-			if (current != null)
-			{
+		try {
+			Status current = service.currentStatus();
+			if (current != null) {
 				onRows(service.currentRows(), current);
 			}
-		}
-		catch (RuntimeException | Error e)
-		{
+		} catch (RuntimeException | Error e) {
 			stopped = true;
 			service.removeListener(listener);
 			throw e;
@@ -1721,22 +1689,19 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * control row, the fold, the problem row and the search row (1.0.9 part 4). The header column itself is permanent and
 	 * {@link #syncHeader} puts the right rows into it.
 	 */
-	private void buildHeader()
-	{
+	private void buildHeader() {
 		// The window chips (N 4.4 control 1): opaque-free JLabels, never JButtons; the segment swallows a
 		// click on the lit one and a right-button press (the card's menu is the answer to that gesture).
-		final List<JLabel> cells = new ArrayList<>(MovementWindow.values().length);
-		for (MovementWindow w : MovementWindow.values())
-		{
-			final JLabel chip = Widgets.segment(w.label(), () -> selectWindow(w));
+		List<JLabel> cells = new ArrayList<>(MovementWindow.values().length);
+		for (MovementWindow w : MovementWindow.values()) {
+			JLabel chip = Widgets.segment(w.label(), () -> selectWindow(w));
 			Widgets.fixed(chip, CHIP_WIDTH, CHIP_HEIGHT);
 			windowChips.put(w, chip);
 			cells.add(chip);
 		}
 		chipRow = new JPanel(new GridLayout(1, cells.size(), 0, 0));
 		chipRow.setOpaque(false);
-		for (JLabel cell : cells)
-		{
+		for (JLabel cell : cells) {
 			chipRow.add(cell);
 		}
 		Widgets.fixed(chipRow, CARD_INNER, CHIP_HEIGHT);
@@ -1776,11 +1741,10 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * (Q1) - it rides the caption row, which is never removed - because a settings control that can be switched off by
 	 * a setting is a control a reader cannot get back to.
 	 */
-	private JPanel buildHero()
-	{
+	private JPanel buildHero() {
 		// A HeroCard and no longer a plain Widgets.column(0) since AS7: the same panel, which also paints the ring
 		// round the Refresh link while a change is owed - and nothing more while none is.
-		final JPanel card = new HeroCard();
+		JPanel card = new HeroCard();
 		card.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		card.setBorder(Widgets.card(null));
 
@@ -1888,9 +1852,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * <p><b>And one row after all of them</b> (addendum AB, line AB2): the {@link #buildOkRow() OK row}, the menu's
 	 * drawn way out. It is last because it is what a reader presses when everything above it is as they want it.
 	 */
-	private JPopupMenu buildHeroMenu()
-	{
-		final JPopupMenu menu = new JPopupMenu();
+	private JPopupMenu buildHeroMenu() {
+		JPopupMenu menu = new JPopupMenu();
 		menu.setBorder(new EmptyBorder(5, 5, 5, 5));
 		// 1.0.8: the header - which plugin and which build - behind a rule of its own, so the OK row stays the menu's
 		// last thing (the user, on the third local look, 2026-09-30: "makes sense for the reset to default and ok
@@ -1964,19 +1927,16 @@ public class BankPriceMovementPanel extends PluginPanel
 		singleChartRow = new SwatchRow(SINGLE_CHART_COLOUR_TEXT, () -> chartColour, true, this::pressChartColour);
 		singleChartRow.addActionListener(e -> pressSingleChartColour(singleChartRow.isSelected()));
 		menu.add(singleChartRow);
-		legacyItem = checkItem(LEGACY_TEXT, LEGACY_TIP, on ->
-		{
+		legacyItem = checkItem(LEGACY_TEXT, LEGACY_TIP, on -> {
 			pressLegacy();
 			renderLegacy();
 		});
 		// AB2: and under everything, the way out.
 		okRow = buildOkRow();
 		menu.add(okRow);
-		menu.addPopupMenuListener(new PopupMenuListener()
-		{
+		menu.addPopupMenuListener(new PopupMenuListener() {
 			@Override
-			public void popupMenuWillBecomeVisible(PopupMenuEvent e)
-			{
+			public void popupMenuWillBecomeVisible(PopupMenuEvent e) {
 				// The menu always opens on the presets in force: a box left red by a refused edit is a question
 				// that was answered ("not saved"), and re-asking it on the next open would be the only place in
 				// this sidebar where a control kept text the plugin does not believe.
@@ -1994,8 +1954,7 @@ public class BankPriceMovementPanel extends PluginPanel
 			}
 
 			@Override
-			public void popupMenuWillBecomeInvisible(PopupMenuEvent e)
-			{
+			public void popupMenuWillBecomeInvisible(PopupMenuEvent e) {
 				// Z2: closing the menu is the third way to commit - a reader who types and clicks the gear away
 				// has finished editing, and the two fields one control row down have taught them that leaving a
 				// box applies it.
@@ -2007,8 +1966,7 @@ public class BankPriceMovementPanel extends PluginPanel
 			}
 
 			@Override
-			public void popupMenuCanceled(PopupMenuEvent e)
-			{
+			public void popupMenuCanceled(PopupMenuEvent e) {
 			}
 		});
 		syncHeroMenu();
@@ -2019,9 +1977,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * A group caption of the menu (the start-tab group's of AU, the net worth chart's since 1.1.0 part A):
 	 * {@link #PRESETS_TEXT}'s look - grey 12 px, the same inset. No hover: the words are the whole of it.
 	 */
-	static JPanel buildMenuCaption(String text)
-	{
-		final JPanel row = Widgets.column(0);
+	static JPanel buildMenuCaption(String text) {
+		JPanel row = Widgets.column(0);
 		row.setOpaque(false);
 		row.setBorder(new EmptyBorder(4, ROW_GAP, 2, ROW_GAP));
 		row.add(Widgets.label(text, Widgets.sans(12), ColorScheme.LIGHT_GRAY_COLOR));
@@ -2037,21 +1994,19 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * one parent). The four preset rows are added to {@code rows}, in that order, and ticked by {@link #syncPresetTicks}
 	 * (here once, for the menu just built).
 	 */
-	private void addColourPresets(JPopupMenu menu, List<SetRow> rows)
-	{
+	private void addColourPresets(JPopupMenu menu, List<SetRow> rows) {
 		menu.add(buildMenuCaption(COLOUR_PRESETS_TEXT));
-		for (final ColourSet set : ColourSet.values())
-		{
-			final SetRow row = SetRow.preset(set.label(), set::up, set::down);
+		for (ColourSet set : ColourSet.values()) {
+			SetRow row = SetRow.preset(set.label(), set::up, set::down);
 			row.addActionListener(e -> pressColourPreset(set.up(), set.down()));
 			rows.add(row);
 			menu.add(row);
 		}
-		final SetRow slot = SetRow.preset(SLOT_TEXT, () -> slotUp, () -> slotDown);
+		SetRow slot = SetRow.preset(SLOT_TEXT, () -> slotUp, () -> slotDown);
 		slot.addActionListener(e -> pressColourPreset(slotUp, slotDown));
 		rows.add(slot);
 		menu.add(slot);
-		final SetRow save = SetRow.plain(SAVE_SLOT_TEXT);
+		SetRow save = SetRow.plain(SAVE_SLOT_TEXT);
 		save.addActionListener(e -> pressSaveSlot());
 		menu.add(save);
 		syncPresetTicks();
@@ -2063,17 +2018,14 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * pair is. Both menus' rows, each time. The colours decide, never a click: every road that changes them
 	 * ({@link #applyMoveColours}), and every change of Slot 1's pair, ends here.
 	 */
-	private void syncPresetTicks()
-	{
-		final int inUse = presetInUse();
+	private void syncPresetTicks() {
+		int inUse = presetInUse();
 		tickPresetRows(heroPresetRows, inUse);
 		tickPresetRows(listPresetRows, inUse);
 	}
 
-	private static void tickPresetRows(List<SetRow> rows, int inUse)
-	{
-		for (int i = 0; i < rows.size(); i++)
-		{
+	private static void tickPresetRows(List<SetRow> rows, int inUse) {
+		for (int i = 0; i < rows.size(); i++) {
 			rows.get(i).setTicked(i == inUse);
 			// The squares are read as they paint, so a row whose pair changed (Slot 1) is drawn again either way.
 			rows.get(i).repaint();
@@ -2081,24 +2033,16 @@ public class BankPriceMovementPanel extends PluginPanel
 	}
 
 	/** The index, in menu order, of the first preset whose pair is the pair in use; -1 when none is. */
-	private int presetInUse()
-	{
-		final ColourSet[] sets = ColourSet.values();
-		for (int i = 0; i < sets.length; i++)
-		{
-			if (sameColour(sets[i].up(), upColour) && sameColour(sets[i].down(), downColour))
-			{
-				return i;
-			}
+	private int presetInUse() {
+		ColourSet[] sets = ColourSet.values();
+		for (int i = 0; i < sets.length; i++) {
+			if (sameColour(sets[i].up(), upColour) && sameColour(sets[i].down(), downColour)) { return i; }
 		}
 		return sameColour(slotUp, upColour) && sameColour(slotDown, downColour) ? sets.length : -1;
 	}
 
 	/** Whether two colours are the same opaque colour: a rise and a fall are never see-through, so alpha is no part of it. */
-	private static boolean sameColour(Color a, Color b)
-	{
-		return (a.getRGB() & 0xFFFFFF) == (b.getRGB() & 0xFFFFFF);
-	}
+	private static boolean sameColour(Color a, Color b) { return (a.getRGB() & 0xFFFFFF) == (b.getRGB() & 0xFFFFFF); }
 
 	/**
 	 * Puts "Include days before v1.0.9" into the menu directly under "Single chart colour" (1.1.0 part C; under the "Net
@@ -2110,21 +2054,16 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * menu stands open: a reader looking at it keeps the menu they opened, and the next open has the new one. It also puts
 	 * the History options menu's Restore history right ({@link #renderLegacy}), a button that is never added or removed.
 	 */
-	private void syncLegacyItem()
-	{
+	private void syncLegacyItem() {
 		renderLegacy();
 		renderLegacyWords();
 		// 1.2.2 part 5: never for a player's reset - Restore history is the player's way back.
-		final boolean want = legacyDaysPresent() && playerCut() == null;
-		final boolean has = legacyItem.getParent() == heroMenu;
-		if (want != has && !heroMenu.isVisible())
-		{
-			if (want)
-			{
+		boolean want = legacyDaysPresent() && playerCut() == null;
+		boolean has = legacyItem.getParent() == heroMenu;
+		if (want != has && !heroMenu.isVisible()) {
+			if (want) {
 				heroMenu.insert(legacyItem, heroMenu.getComponentIndex(singleChartRow) + 1);
-			}
-			else
-			{
+			} else {
 				heroMenu.remove(legacyItem);
 			}
 		}
@@ -2158,20 +2097,17 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * that target). The boxes stay ordinary text fields: a click focuses one and everything after it (Enter, focus
 	 * lost, the menu closing) is unchanged.
 	 */
-	private JPanel buildPresetRow()
-	{
-		final JPanel row = Widgets.column(2);
+	private JPanel buildPresetRow() {
+		JPanel row = Widgets.column(2);
 		row.setOpaque(false);
 		row.setBorder(new EmptyBorder(4, ROW_GAP, 2, ROW_GAP));
 		row.setFocusable(true);
-		final JLabel caption = Widgets.label(PRESETS_TEXT, Widgets.sans(12), ColorScheme.LIGHT_GRAY_COLOR);
-		final JPanel boxes = new JPanel();
+		JLabel caption = Widgets.label(PRESETS_TEXT, Widgets.sans(12), ColorScheme.LIGHT_GRAY_COLOR);
+		JPanel boxes = new JPanel();
 		boxes.setLayout(new BoxLayout(boxes, BoxLayout.X_AXIS));
 		boxes.setOpaque(false);
-		for (int i = 0; i < presetFields.length; i++)
-		{
-			if (i > 0)
-			{
+		for (int i = 0; i < presetFields.length; i++) {
+			if (i > 0) {
 				boxes.add(Box.createHorizontalStrut(PRESET_GAP));
 			}
 			presetFields[i] = presetBox(i);
@@ -2194,20 +2130,16 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * belongs in it and what "Reset to default" would put back. An empty box is not a band, so committing one is
 	 * refused like any other unreadable text.
 	 */
-	private Widgets.PlaceholderField presetBox(int i)
-	{
-		final Widgets.PlaceholderField field = Widgets.gpField(MovementMath.formatGp(BandPresets.DEFAULT.mins()[i]));
+	private Widgets.PlaceholderField presetBox(int i) {
+		Widgets.PlaceholderField field = Widgets.gpField(MovementMath.formatGp(BandPresets.DEFAULT.mins()[i]));
 		Widgets.fixed(field, PRESET_FIELD_WIDTH, field.getPreferredSize().height);
 		field.addActionListener(e -> commitPresets());
-		field.getTextField().addFocusListener(new FocusAdapter()
-		{
+		field.getTextField().addFocusListener(new FocusAdapter() {
 			@Override
-			public void focusLost(FocusEvent e)
-			{
+			public void focusLost(FocusEvent e) {
 				// A temporary loss is the window going away, not the reader leaving the box - the same rule the
 				// Min / Max fields follow.
-				if (!e.isTemporary())
-				{
+				if (!e.isTemporary()) {
 					commitPresets();
 				}
 			}
@@ -2236,9 +2168,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * <p>The row is as wide as the button and no wider: the glue has no preferred width, so the menu's width is
 	 * still set by its longest sentence, and the button rides the right edge whatever that turns out to be.
 	 */
-	private JPanel buildOkRow()
-	{
-		final JPanel row = new JPanel();
+	private JPanel buildOkRow() {
+		JPanel row = new JPanel();
 		row.setLayout(new BoxLayout(row, BoxLayout.X_AXIS));
 		row.setOpaque(false);
 		row.setBorder(new EmptyBorder(2, ROW_GAP, 2, ROW_GAP));
@@ -2268,8 +2199,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * still closes: the refusal was answered where it was made, and the next open asks the question afresh
 	 * ({@code popupMenuWillBecomeVisible} re-prints the bands in force).
 	 */
-	private void pressOk()
-	{
+	private void pressOk() {
 		commitPresets();
 		closeGearMenu();
 	}
@@ -2288,10 +2218,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * should a popup ever survive the press that reached the gear, it is taken down here instead. Either way the
 	 * second click closes and opens nothing.
 	 */
-	void openGearMenu(final JComponent anchor)
-	{
-		toggleMenu(heroMenu, this::gearPressOpens, anchor, false);
-	}
+	void openGearMenu(JComponent anchor) { toggleMenu(heroMenu, this::gearPressOpens, anchor, false); }
 
 	/**
 	 * The toggle all three options menus share (AB1): a press while the menu stands takes it down and opens nothing; a
@@ -2299,28 +2226,19 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * otherwise the menu is shown under {@code anchor}, at its left edge or, for the two icons at the sidebar's right,
 	 * with its right edge on the anchor's.
 	 */
-	private void toggleMenu(final JPopupMenu menu, final BooleanSupplier pressOpens, final JComponent anchor,
-		final boolean rightEdge)
-	{
-		if (stopped)
-		{
-			return;
-		}
-		if (menu.isVisible())
-		{
+	private void toggleMenu(JPopupMenu menu, BooleanSupplier pressOpens, JComponent anchor,
+		boolean rightEdge) {
+		if (stopped) { return; }
+		if (menu.isVisible()) {
 			menu.setVisible(false);
 			return;
 		}
-		if (!pressOpens.getAsBoolean() || !anchor.isShowing())
-		{
-			return;
-		}
+		if (!pressOpens.getAsBoolean() || !anchor.isShowing()) { return; }
 		menu.show(anchor, rightEdge ? anchor.getWidth() - menu.getPreferredSize().width : 0, anchor.getHeight());
 	}
 
 	/** Whether a press after the menu closed at {@code closedAt} opens it: not when that was within the guard (AB1). */
-	private boolean pressOpens(final long closedAt)
-	{
+	private boolean pressOpens(long closedAt) {
 		return closedAt == MENU_NEVER_CLOSED || clock.getAsLong() - closedAt >= GEAR_REOPEN_GUARD_MILLIS;
 	}
 
@@ -2333,10 +2251,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * asked of a panel that is not on any screen, and whether a popup is SHOWING cannot - a test has no window to
 	 * show one in. The clock is {@link #setClock the panel's}, so a test drives this by moving it.
 	 */
-	boolean gearPressOpens()
-	{
-		return pressOpens(menuClosedAtMillis);
-	}
+	boolean gearPressOpens() { return pressOpens(menuClosedAtMillis); }
 
 	/**
 	 * One check item of the card's menu. The action fires AFTER the item's model has toggled (a click on a
@@ -2344,9 +2259,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * in the listener is the NEW state; {@code setSelected} from {@link #syncHeroMenu} fires no action, which is
 	 * what keeps the config round trip from writing the config back.
 	 */
-	private CheckItem checkItem(String text, String tooltip, Consumer<Boolean> onToggle)
-	{
-		final CheckItem item = new CheckItem(text);
+	private CheckItem checkItem(String text, String tooltip, Consumer<Boolean> onToggle) {
+		CheckItem item = new CheckItem(text);
 		// Every menu item in this sidebar sets its face: one that does not is drawn by the look and feel in the
 		// 16 px bitmap RuneScape default, and this menu would then look nothing like the sort menu one control
 		// row away. The TICK stays the look and feel's - it is what a reader expects of a settings toggle.
@@ -2362,8 +2276,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * scratch picture of the item's own painting. While the hint is on, the row's hover opens at once (the user, 2026-10-28)
 	 * in a box with the same gold border.
 	 */
-	private static final class CheckItem extends JCheckBoxMenuItem
-	{
+	private static final class CheckItem extends JCheckBoxMenuItem {
 		/** The hint's icon, or null while the hint is off. */
 		private ImageIcon hint;
 		/**
@@ -2372,74 +2285,57 @@ public class BankPriceMovementPanel extends PluginPanel
 		 */
 		private int heldDelay = -1;
 
-		CheckItem(String text)
-		{
+		CheckItem(String text) {
 			super(text);
-			addMouseListener(new MouseAdapter()
-			{
+			addMouseListener(new MouseAdapter() {
 				@Override
-				public void mouseEntered(MouseEvent e)
-				{
-					if (hint != null && heldDelay < 0)
-					{
+				public void mouseEntered(MouseEvent e) {
+					if (hint != null && heldDelay < 0) {
 						heldDelay = ToolTipManager.sharedInstance().getInitialDelay();
 						ToolTipManager.sharedInstance().setInitialDelay(0);
 					}
 				}
 
 				@Override
-				public void mouseExited(MouseEvent e)
-				{
-					restoreDelay();
-				}
+				public void mouseExited(MouseEvent e) { restoreDelay(); }
 			});
-			addHierarchyListener(e ->
-			{
-				if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && !isShowing())
-				{
+			addHierarchyListener(e -> {
+				if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && !isShowing()) {
 					restoreDelay();
 				}
 			});
 		}
 
-		private void restoreDelay()
-		{
-			if (heldDelay >= 0)
-			{
+		private void restoreDelay() {
+			if (heldDelay >= 0) {
 				ToolTipManager.sharedInstance().setInitialDelay(heldDelay);
 				heldDelay = -1;
 			}
 		}
 
 		@Override
-		public JToolTip createToolTip()
-		{
-			final JToolTip tip = super.createToolTip();
-			if (hint != null)
-			{
-				final Insets was = tip.getBorder() == null ? new Insets(1, 1, 1, 1) : tip.getBorder().getBorderInsets(tip);
+		public JToolTip createToolTip() {
+			JToolTip tip = super.createToolTip();
+			if (hint != null) {
+				Insets was = tip.getBorder() == null ? new Insets(1, 1, 1, 1) : tip.getBorder().getBorderInsets(tip);
 				tip.setBorder(new GoldLine(was));
 			}
 			return tip;
 		}
 
 		@Override
-		protected void paintComponent(Graphics g)
-		{
+		protected void paintComponent(Graphics g) {
 			super.paintComponent(g);
-			if (hint != null && getWidth() > 0)
-			{
-				final int end = wordsEnd(this, g, super::paintComponent, getWidth());
+			if (hint != null && getWidth() > 0) {
+				int end = wordsEnd(this, g, super::paintComponent, getWidth());
 				hint.paintIcon(this, g, end + 7, (getHeight() - hint.getIconHeight()) / 2);
 			}
 		}
 
 		@Override
-		protected void paintBorder(Graphics g)
-		{
+		protected void paintBorder(Graphics g) {
 			super.paintBorder(g);
-			if (hint != null)
-			{
+			if (hint != null) {
 				g.setColor(Widgets.CHART_COLOUR_DEFAULT);
 				g.drawRect(0, 0, getWidth() - 1, getHeight() - 1);
 			}
@@ -2451,19 +2347,16 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * feel shows a hover in a native rounded window whose own border covers the box's outer pixel, and it colours that border
 	 * from the box's border only when the box's border is a line border.
 	 */
-	private static final class GoldLine extends LineBorder
-	{
+	private static final class GoldLine extends LineBorder {
 		private final Insets pad;
 
-		GoldLine(Insets pad)
-		{
+		GoldLine(Insets pad) {
 			super(Widgets.CHART_COLOUR_DEFAULT, 1);
 			this.pad = pad;
 		}
 
 		@Override
-		public Insets getBorderInsets(Component c, Insets insets)
-		{
+		public Insets getBorderInsets(Component c, Insets insets) {
 			insets.set(pad.top, pad.left, pad.bottom, pad.right);
 			return insets;
 		}
@@ -2473,30 +2366,21 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * The last column a row's own painting reaches before {@code limit}, found on a scratch picture: where its words end, which
 	 * stand wherever the look and feel puts them.
 	 */
-	private static int wordsEnd(JComponent row, Graphics g, Consumer<Graphics> paint, int limit)
-	{
-		final int w = row.getWidth();
-		final int h = row.getHeight();
-		final BufferedImage scratch = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
-		final Graphics2D s = scratch.createGraphics();
-		try
-		{
+	private static int wordsEnd(JComponent row, Graphics g, Consumer<Graphics> paint, int limit) {
+		int w = row.getWidth();
+		int h = row.getHeight();
+		BufferedImage scratch = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+		Graphics2D s = scratch.createGraphics();
+		try {
 			s.setRenderingHints(((Graphics2D) g).getRenderingHints());
 			paint.accept(s);
-		}
-		finally
-		{
+		} finally {
 			s.dispose();
 		}
-		final int[] px = scratch.getRGB(0, 0, w, h, null, 0, w);
-		for (int end = limit - 1; end > 0; end--)
-		{
-			for (int y = 0; y < h; y++)
-			{
-				if (px[y * w + end] != px[w - 1])
-				{
-					return end;
-				}
+		int[] px = scratch.getRGB(0, 0, w, h, null, 0, w);
+		for (int end = limit - 1; end > 0; end--) {
+			for (int y = 0; y < h; y++) {
+				if (px[y * w + end] != px[w - 1]) { return end; }
 			}
 		}
 		return 0;
@@ -2507,38 +2391,28 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * runs from the cog's dot to the row to the bonds item. Its list opens to the LEFT, over the game, as the sidebar
 	 * stands at the client's right edge.
 	 */
-	private static final class HintMenu extends JMenu
-	{
+	private static final class HintMenu extends JMenu {
 		private boolean dot;
 
-		HintMenu(String text)
-		{
-			super(text);
-		}
+		HintMenu(String text) { super(text); }
 
 		@Override
-		protected Point getPopupMenuOrigin()
-		{
+		protected Point getPopupMenuOrigin() {
 			return new Point(-getPopupMenu().getPreferredSize().width - 3, super.getPopupMenuOrigin().y);
 		}
 
 		@Override
-		protected void paintComponent(Graphics g)
-		{
+		protected void paintComponent(Graphics g) {
 			super.paintComponent(g);
-			if (dot && getWidth() > 0)
-			{
+			if (dot && getWidth() > 0) {
 				// The arrow stands at the row's right end; the words end well before the row's middle-right.
-				final int end = wordsEnd(this, g, super::paintComponent, getWidth() - 20);
-				final Graphics2D d = (Graphics2D) g.create();
-				try
-				{
+				int end = wordsEnd(this, g, super::paintComponent, getWidth() - 20);
+				Graphics2D d = (Graphics2D) g.create();
+				try {
 					d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 					d.setColor(Widgets.CHART_COLOUR_DEFAULT);
 					d.fillOval(end + 7, (getHeight() - 6) / 2, 6, 6);
-				}
-				finally
-				{
+				} finally {
 					d.dispose();
 				}
 			}
@@ -2546,13 +2420,11 @@ public class BankPriceMovementPanel extends PluginPanel
 	}
 
 	/** A 12 px gold info icon: a circle outline with a lower-case "i", anti-aliased. */
-	private static ImageIcon infoIcon()
-	{
+	private static ImageIcon infoIcon() {
 		final int s = 12;
-		final BufferedImage img = new BufferedImage(s, s, BufferedImage.TYPE_INT_ARGB);
-		final Graphics2D g = img.createGraphics();
-		try
-		{
+		BufferedImage img = new BufferedImage(s, s, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = img.createGraphics();
+		try {
 			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
 			g.setColor(Widgets.CHART_COLOUR_DEFAULT);
@@ -2560,9 +2432,7 @@ public class BankPriceMovementPanel extends PluginPanel
 			g.draw(new Ellipse2D.Double(0.6, 0.6, s - 1.2, s - 1.2));
 			g.fill(new Ellipse2D.Double(s / 2.0 - 0.95, 2.5, 1.9, 1.9));
 			g.fill(new Rectangle2D.Double(s / 2.0 - 0.8, 5.1, 1.6, 3.7));
-		}
-		finally
-		{
+		} finally {
 			g.dispose();
 		}
 		return new ImageIcon(img);
@@ -2573,18 +2443,15 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * It gives the bonds item its gold border, the info icon after its words and the other hover, and the card's
 	 * settings icon its dot; off, all four are as they were.
 	 */
-	private void syncPouchHint()
-	{
-		final boolean on = options.countBonds() && status != null && status.pouchUnread();
+	private void syncPouchHint() {
+		boolean on = options.countBonds() && status != null && status.pouchUnread();
 		countBondsItem.hint = on ? infoIcon() : null;
 		setHover(countBondsItem, on ? POUCH_HINT_TIP : COUNT_BONDS_TIP);
-		if (countsMenu.dot != on)
-		{
+		if (countsMenu.dot != on) {
 			countsMenu.dot = on;
 			countsMenu.repaint();
 		}
-		if (on != pouchHint)
-		{
+		if (on != pouchHint) {
 			pouchHint = on;
 			hero.repaint();
 		}
@@ -2595,45 +2462,30 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * reader moves the picker the panel draws in the colour at once and writes nothing ({@link #previewColour}); the colour
 	 * it closes on is stored ({@link #storeColour}). With no picker behind the seam the row does nothing.
 	 */
-	private void pressColour(boolean up)
-	{
+	private void pressColour(boolean up) {
 		// Either menu's row comes here (1.1.0 part G: the List options menu has the same two), so both are taken down.
 		closeGearMenu();
 		closeListMenu();
-		final ColourPicker picker = colourPicker;
-		if (stopped || picker == null)
-		{
-			return;
-		}
+		ColourPicker picker = colourPicker;
+		if (stopped || picker == null) { return; }
 		picker.open(this, up ? upColour : downColour, up ? UP_COLOUR_TEXT : DOWN_COLOUR_TEXT,
 			colour -> previewColour(up, colour), colour -> storeColour(up, colour));
 	}
 
 	/** The picker moved: both tabs are drawn in the colour, and nothing is written - the reader has not chosen yet. */
-	private void previewColour(boolean up, @Nullable Color colour)
-	{
-		if (colour == null)
-		{
-			return;
-		}
-		final Color chosen = colourOrDefault(colour, up ? Widgets.MOVE_UP_DEFAULT : Widgets.MOVE_DOWN_TEXT);
+	private void previewColour(boolean up, @Nullable Color colour) {
+		if (colour == null) { return; }
+		Color chosen = colourOrDefault(colour, up ? Widgets.MOVE_UP_DEFAULT : Widgets.MOVE_DOWN_TEXT);
 		applyMoveColours(up ? chosen : upColour, up ? downColour : chosen);
 	}
 
 	/** The picker closed: its last colour is the reader's choice, drawn and stored. */
-	private void storeColour(boolean up, @Nullable Color colour)
-	{
-		if (colour == null || stopped)
-		{
-			return;
-		}
+	private void storeColour(boolean up, @Nullable Color colour) {
+		if (colour == null || stopped) { return; }
 		previewColour(up, colour);
-		if (up)
-		{
+		if (up) {
 			prefs.saveUpColour(upColour);
-		}
-		else
-		{
+		} else {
 			prefs.saveDownColour(downColour);
 		}
 	}
@@ -2647,14 +2499,10 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * nothing. Nothing remembers which preset was pressed - the tick follows the colours - and either colour can be changed
 	 * afterwards. Slot 1's row comes here with the slot's pair, like any other.
 	 */
-	private void pressColourPreset(Color up, Color down)
-	{
+	private void pressColourPreset(Color up, Color down) {
 		closeGearMenu();
 		closeListMenu();
-		if (stopped)
-		{
-			return;
-		}
+		if (stopped) { return; }
 		applyMoveColours(up, down);
 		prefs.saveUpColour(upColour);
 		prefs.saveDownColour(downColour);
@@ -2667,14 +2515,10 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * in use do not change, so no tab is redrawn; Slot 1's squares show the saved pair and the ticks are put right
 	 * ({@link #syncPresetTicks}). A stopped panel stores nothing.
 	 */
-	private void pressSaveSlot()
-	{
+	private void pressSaveSlot() {
 		closeGearMenu();
 		closeListMenu();
-		if (stopped)
-		{
-			return;
-		}
+		if (stopped) { return; }
 		slotUp = upColour;
 		slotDown = downColour;
 		syncPresetTicks();
@@ -2688,13 +2532,9 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * (since part D), its colour the logo gold - all drawn at once and stored. It does not bring any tab into view: it is
 	 * not a request to look at the chart. Slot 1's saved pair is left alone (part J); the menus' tick lands on Classic.
 	 */
-	private void pressReset()
-	{
+	private void pressReset() {
 		setPresets(BandPresets.DEFAULT);
-		if (stopped)
-		{
-			return;
-		}
+		if (stopped) { return; }
 		// Release 1.2.1: and both tabs' change figures' two sizes and their opacity, with the colours they are drawn in - taken in
 		// first, so the colours' one rebuild of each tab draws them in the default sizes too and each list is built once.
 		itemsSettings.adopt(ChangeText.DEFAULT);
@@ -2716,12 +2556,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * tab was showing (C-3b) - then the chart is drawn in one colour or in the range's own, and the choice is stored. The
 	 * tab it lands on is the one remembered, as for any press of the toggle ({@link #pressView}).
 	 */
-	private void pressSingleChartColour(boolean on)
-	{
-		if (stopped)
-		{
-			return;
-		}
+	private void pressSingleChartColour(boolean on) {
+		if (stopped) { return; }
 		pressView(SidebarView.HISTORY);
 		applyChartColour(on, chartColour);
 		prefs.saveSingleChartColour(on);
@@ -2732,44 +2568,31 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * the chart colour, under the title "Chart colour" - after bringing the Net Worth History tab into view, so the
 	 * chart is on screen to follow the picker. With no picker behind the seam it does nothing at all, the tab included.
 	 */
-	private void pressChartColour()
-	{
+	private void pressChartColour() {
 		// Either menu's row comes here (1.1.1 part G2: the History options menu has the same one), so both are taken down.
 		closeGearMenu();
 		closeHistoryMenu();
-		final ColourPicker picker = colourPicker;
-		if (stopped || picker == null)
-		{
-			return;
-		}
+		ColourPicker picker = colourPicker;
+		if (stopped || picker == null) { return; }
 		pressView(SidebarView.HISTORY);
 		picker.open(this, chartColour, CHART_COLOUR_TEXT, this::previewChartColour, this::storeChartColour);
 	}
 
 	/** The picker moved: the chart alone is drawn in the colour, and nothing is written - the reader has not chosen yet. */
-	private void previewChartColour(@Nullable Color colour)
-	{
-		if (colour == null)
-		{
-			return;
-		}
+	private void previewChartColour(@Nullable Color colour) {
+		if (colour == null) { return; }
 		applyChartColour(singleChartColour, colour);
 	}
 
 	/** The picker closed: its last colour is the reader's choice, drawn and stored. */
-	private void storeChartColour(@Nullable Color colour)
-	{
-		if (colour == null || stopped)
-		{
-			return;
-		}
+	private void storeChartColour(@Nullable Color colour) {
+		if (colour == null || stopped) { return; }
 		previewChartColour(colour);
 		prefs.saveChartColour(chartColour);
 	}
 
 	/** {@code colour} made opaque, or {@code builtIn} for none: a rise and a fall are never see-through. */
-	private static Color colourOrDefault(@Nullable Color colour, Color builtIn)
-	{
+	private static Color colourOrDefault(@Nullable Color colour, Color builtIn) {
 		return colour == null ? builtIn : new Color(colour.getRGB());
 	}
 
@@ -2785,8 +2608,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * before the panel is ever shown. A second marker beside it was considered and dropped: the sort button is the
 	 * only thing on its half of the row, and two triangles on one word are two directions to read.
 	 */
-	private JPanel buildControlRow()
-	{
+	private JPanel buildControlRow() {
 		sortButton = Widgets.linkLabel("", Widgets.sansBold(12), ColorScheme.TEXT_COLOR, ColorScheme.BRAND_ORANGE,
 			this::openSortMenu);
 		sortButton.setHorizontalTextPosition(SwingConstants.LEFT);
@@ -2798,7 +2620,7 @@ public class BankPriceMovementPanel extends PluginPanel
 		bandTarget.setHorizontalTextPosition(SwingConstants.LEFT);
 		bandTarget.setIconTextGap(ICON_GAP);
 
-		final JPanel row = new JPanel(new BorderLayout(ROW_GAP, 0));
+		JPanel row = new JPanel(new BorderLayout(ROW_GAP, 0));
 		row.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		row.setBorder(new CompoundBorder(new EmptyBorder(ROW_GAP, 0, 0, 0),
 			new CompoundBorder(new MatteBorder(1, 0, 1, 0, ColorScheme.BORDER_COLOR), new EmptyBorder(0, ROW_GAP, 0, ROW_GAP))));
@@ -2821,23 +2643,21 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * menu re-labels them ({@link #renderPresetCells}) without rebuilding the fold. With the DEFAULT presets they
 	 * are "All" / "100k+" / "1m+" / "10m+" - the four this fold has always drawn.
 	 */
-	private JPanel buildFold()
-	{
-		final JPanel panel = Widgets.column(5);
+	private JPanel buildFold() {
+		JPanel panel = Widgets.column(5);
 		panel.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		panel.setBorder(new EmptyBorder(ROW_GAP, GAP, ROW_GAP, GAP));
 
-		for (int i = 0; i < presetCells.length; i++)
-		{
+		for (int i = 0; i < presetCells.length; i++) {
 			// Z3: the INDEX is captured, never the band - a cell built once goes on pressing whatever band its
 			// place holds after the reader edits the presets, so nothing here is rebuilt when they do.
 			final int index = i;
-			final JLabel cell = Widgets.segment("", () -> applyBand(presetMin(index), 0L));
+			JLabel cell = Widgets.segment("", () -> applyBand(presetMin(index), 0L));
 			Widgets.fixed(cell, PRESET_WIDTH, PRESET_HEIGHT);
 			presetCells[i] = cell;
 		}
 		renderPresetCells();
-		final JPanel presetBar = Widgets.grid(PRESET_GAP, presetCells);
+		JPanel presetBar = Widgets.grid(PRESET_GAP, presetCells);
 		presetBar.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 
 		clearLabel = iconButton(Widgets.clearIcon(ColorScheme.LIGHT_GRAY_COLOR),
@@ -2846,7 +2666,7 @@ public class BankPriceMovementPanel extends PluginPanel
 		// A box with struts, not a FlowLayout: FlowLayout's preferred width adds its gap at BOTH ends as well as
 		// between the parts (90 + 90 + 11 with four gaps = 211, over the fold's 205), and the width rule is
 		// measured on preferred sizes. The glue keeps the "x" beside the fields when the sidebar is wider.
-		final JPanel fields = new JPanel();
+		JPanel fields = new JPanel();
 		fields.setLayout(new BoxLayout(fields, BoxLayout.X_AXIS));
 		fields.setOpaque(false);
 		fields.add(minField);
@@ -2875,8 +2695,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * player's reset, the "i" icon stands directly left of them ({@link #syncLegacyInfo}, part I2). The row is as tall as the caption was, so the
 	 * strip is exactly the strip it was whichever icons show - the Items tab is untouched, and nothing under the row ever moves.
 	 */
-	private JPanel buildViewStrip()
-	{
+	private JPanel buildViewStrip() {
 		viewToggle = Widgets.toggle(SidebarView.ITEMS.toString(), SidebarView.HISTORY.toString(),
 			index -> pressView(SidebarView.values()[index]));
 		viewCaption = Widgets.label("", Widgets.sans(11), ColorScheme.LIGHT_GRAY_COLOR);
@@ -2887,7 +2706,7 @@ public class BankPriceMovementPanel extends PluginPanel
 		historyMenu = buildHistoryMenu();
 		historyOptionsLabel = buildHistoryOptionsIcon();
 		legacyInfoLabel = buildLegacyInfoIcon();
-		final JPanel strip = Widgets.column(0);
+		JPanel strip = Widgets.column(0);
 		strip.setBorder(new EmptyBorder(ROW_GAP, 0, 0, 0));
 		strip.add(viewToggle);
 		strip.add(viewCaptionRow);
@@ -2899,9 +2718,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * (the caption's, {@code weightx} 1) or just its own (an icon's, 0). The same geometry the row's BorderLayout gave the caption
 	 * and the gears before part I2 - a grid-bag row only because it can hold two icons at its east end.
 	 */
-	private static GridBagConstraints captionRowCell(final int column, final double weightx)
-	{
-		final GridBagConstraints cell = new GridBagConstraints();
+	private static GridBagConstraints captionRowCell(int column, double weightx) {
+		GridBagConstraints cell = new GridBagConstraints();
 		cell.gridx = column;
 		cell.gridy = 0;
 		cell.weightx = weightx;
@@ -2918,36 +2736,25 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * above, the caption's: the row stretches it and the icon is centred in what is left, which is the caption's text line, as
 	 * the gears are.
 	 */
-	private JLabel buildLegacyInfoIcon()
-	{
-		final JLabel icon = new JLabel()
-		{
+	private JLabel buildLegacyInfoIcon() {
+		JLabel icon = new JLabel() {
 			@Override
-			public Point getToolTipLocation(MouseEvent e)
-			{
-				return legacyInfoTipLocation(this);
-			}
+			public Point getToolTipLocation(MouseEvent e) { return legacyInfoTipLocation(this); }
 		};
 		icon.setBorder(new EmptyBorder(VIEW_CAPTION_GAP, 0, 0, 0));
 		icon.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		icon.addMouseListener(new MouseAdapter()
-		{
+		icon.addMouseListener(new MouseAdapter() {
 			@Override
-			public void mousePressed(MouseEvent e)
-			{
-				if (Widgets.isPress(e))
-				{
+			public void mousePressed(MouseEvent e) {
+				if (Widgets.isPress(e)) {
 					// The question is modal: the hover must not stay on screen over it, nor be shown again while it is up.
 					ToolTipManager.sharedInstance().mousePressed(e);
 					icon.setToolTipText(null);
-					try
-					{
+					try {
 						// Restore history's own road (the icon stands only while days are hidden): the answer is put right in both
 						// menus whichever way the question went.
 						pressLegacy(true);
-					}
-					finally
-					{
+					} finally {
 						icon.setToolTipText(legacyInfoTip());
 					}
 					renderLegacy();
@@ -2955,15 +2762,13 @@ public class BankPriceMovementPanel extends PluginPanel
 			}
 
 			@Override
-			public void mouseEntered(MouseEvent e)
-			{
+			public void mouseEntered(MouseEvent e) {
 				legacyInfoHot = true;
 				renderLegacyInfoIcon();
 			}
 
 			@Override
-			public void mouseExited(MouseEvent e)
-			{
+			public void mouseExited(MouseEvent e) {
 				legacyInfoHot = false;
 				renderLegacyInfoIcon();
 			}
@@ -2974,8 +2779,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	}
 
 	/** The icon drawn for the state it is in: grey, or - under the mouse - white; its hover never changes. */
-	private void renderLegacyInfoIcon()
-	{
+	private void renderLegacyInfoIcon() {
 		legacyInfoLabel.setIcon(InfoIcon.icon(legacyInfoHot ? Color.WHITE : Widgets.PLACEHOLDER_COLOR));
 		legacyInfoLabel.setToolTipText(legacyInfoTip());
 	}
@@ -2987,13 +2791,11 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * label's own {@code createToolTip()} with the text set, at its preferred size. It never starts left of the panel's left
 	 * edge: a tip wider than the panel is aligned to that edge.
 	 */
-	Point legacyInfoTipLocation(final JLabel label)
-	{
-		final JToolTip tip = label.createToolTip();
+	Point legacyInfoTipLocation(JLabel label) {
+		JToolTip tip = label.createToolTip();
 		tip.setTipText(label.getToolTipText());
 		int x = label.getWidth() - tip.getPreferredSize().width;
-		if (SwingUtilities.isDescendingFrom(label, this))
-		{
+		if (SwingUtilities.isDescendingFrom(label, this)) {
 			x = Math.max(x, SwingUtilities.convertPoint(this, 0, 0, label).x);
 		}
 		return new Point(x, label.getHeight() + 2);
@@ -3007,8 +2809,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * above, the caption's own: BorderLayout stretches it to the row and the icon is centred in what is left, which is the
 	 * caption's text line.
 	 */
-	private JLabel buildHistoryOptionsIcon()
-	{
+	private JLabel buildHistoryOptionsIcon() {
 		return optionsIcon(VIEW_CAPTION_GAP, HISTORY_OPTIONS_TIP, this::openHistoryMenu);
 	}
 
@@ -3017,49 +2818,37 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * press handing the icon to {@code open}; {@code top} is the air above it, the label's own left air being
 	 * {@link #LIST_OPTIONS_GAP}. The icon is redrawn from the pointer alone, so the label keeps no state of its own.
 	 */
-	private static JLabel optionsIcon(final int top, final String tip, final Consumer<JComponent> open)
-	{
-		final JLabel icon = new JLabel();
+	private static JLabel optionsIcon(int top, String tip, Consumer<JComponent> open) {
+		JLabel icon = new JLabel();
 		icon.setBorder(new EmptyBorder(top, LIST_OPTIONS_GAP, 0, 0));
 		icon.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		icon.addMouseListener(new MouseAdapter()
-		{
+		icon.addMouseListener(new MouseAdapter() {
 			@Override
-			public void mousePressed(MouseEvent e)
-			{
-				if (Widgets.isPress(e))
-				{
+			public void mousePressed(MouseEvent e) {
+				if (Widgets.isPress(e)) {
 					open.accept(icon);
 				}
 			}
 
 			@Override
-			public void mouseEntered(MouseEvent e)
-			{
-				paintOptionsIcon(icon, true, tip);
-			}
+			public void mouseEntered(MouseEvent e) { paintOptionsIcon(icon, true, tip); }
 
 			@Override
-			public void mouseExited(MouseEvent e)
-			{
-				paintOptionsIcon(icon, false, tip);
-			}
+			public void mouseExited(MouseEvent e) { paintOptionsIcon(icon, false, tip); }
 		});
 		paintOptionsIcon(icon, false, tip);
 		return icon;
 	}
 
 	/** The icon drawn for the state it is in: grey, or - under the mouse - white; its hover never changes. */
-	private static void paintOptionsIcon(final JLabel icon, final boolean hot, final String tip)
-	{
+	private static void paintOptionsIcon(JLabel icon, boolean hot, String tip) {
 		icon.setIcon(GearsIcon.icon(hot ? Color.WHITE : Widgets.PLACEHOLDER_COLOR));
 		icon.setToolTipText(tip);
 	}
 
 	/** A vertical-only scroll pane over {@code view}, the list's and the History tab's alike: no border, steps of 16. */
-	private static JScrollPane scrollOf(final JComponent view)
-	{
-		final JScrollPane pane = new JScrollPane(view);
+	private static JScrollPane scrollOf(JComponent view) {
+		JScrollPane pane = new JScrollPane(view);
 		pane.setBorder(null);
 		pane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
 		pane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
@@ -3082,9 +2871,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * "Include days before ..." check item that stood first is the settings menu's alone now: Restore history is its press.</li>
 	 * </ol>
 	 */
-	private JPopupMenu buildHistoryMenu()
-	{
-		final JPopupMenu menu = new JPopupMenu();
+	private JPopupMenu buildHistoryMenu() {
+		JPopupMenu menu = new JPopupMenu();
 		menu.setBorder(new EmptyBorder(5, 5, 5, 5));
 		historyChartRow = new SwatchRow(SINGLE_CHART_COLOUR_TEXT, () -> chartColour, true, this::pressChartColour);
 		historyChartRow.setSelected(singleChartColour);
@@ -3096,11 +2884,9 @@ public class BankPriceMovementPanel extends PluginPanel
 		menu.addSeparator();
 		menu.add(buildResetRow());
 		historySettings.wireDrop(menu);
-		menu.addPopupMenuListener(new PopupMenuListener()
-		{
+		menu.addPopupMenuListener(new PopupMenuListener() {
 			@Override
-			public void popupMenuWillBecomeVisible(PopupMenuEvent e)
-			{
+			public void popupMenuWillBecomeVisible(PopupMenuEvent e) {
 				// The menu is laid out only after this event, so it opens on the record it holds now (the settings menu's rule)
 				// and on the tick the panel believes - and, as the List options menu does, on the settings in force with the
 				// keyboard parked on the opacity row (Z6) and not in its box.
@@ -3111,8 +2897,7 @@ public class BankPriceMovementPanel extends PluginPanel
 			}
 
 			@Override
-			public void popupMenuWillBecomeInvisible(PopupMenuEvent e)
-			{
+			public void popupMenuWillBecomeInvisible(PopupMenuEvent e) {
 				// What was typed in the opacity box is committed when the menu goes (the List options menu's rule).
 				historySettings.commit();
 				// The settings menu's rule (AB1): the grabber's cancel arrives here BEFORE the icon's own press listener
@@ -3121,8 +2906,7 @@ public class BankPriceMovementPanel extends PluginPanel
 			}
 
 			@Override
-			public void popupMenuCanceled(PopupMenuEvent e)
-			{
+			public void popupMenuCanceled(PopupMenuEvent e) {
 			}
 		});
 		return menu;
@@ -3134,19 +2918,16 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * is hidden or the hidden days are shown ({@link #renderLegacy}). Both take the menu down first: each may put a question to the
 	 * player, and a question is not asked under a menu that stays open.
 	 */
-	private JPanel buildResetRow()
-	{
-		final JPanel row = new JPanel();
+	private JPanel buildResetRow() {
+		JPanel row = new JPanel();
 		row.setLayout(new BoxLayout(row, BoxLayout.X_AXIS));
 		row.setOpaque(false);
 		row.setBorder(new EmptyBorder(2, ROW_GAP, 2, ROW_GAP));
-		final JButton reset = rowButton(RESET_TEXT, RESET_TIP, () ->
-		{
+		JButton reset = rowButton(RESET_TEXT, RESET_TIP, () -> {
 			closeHistoryMenu();
 			startFrom(today(), true);
 		});
-		restoreHistoryButton = rowButton(RESTORE_TEXT, RESTORE_TIP, () ->
-		{
+		restoreHistoryButton = rowButton(RESTORE_TEXT, RESTORE_TIP, () -> {
 			closeHistoryMenu();
 			pressLegacy(true);
 		});
@@ -3158,9 +2939,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	}
 
 	/** A small button of a menu's bottom row: the menu's 12 px face, pinned to the size of its word so the row's glue has room to push. */
-	private JButton rowButton(final String text, final String tip, final Runnable press)
-	{
-		final JButton button = Widgets.smallButton(text, e -> press.run());
+	private JButton rowButton(String text, String tip, Runnable press) {
+		JButton button = Widgets.smallButton(text, e -> press.run());
 		setHover(button, tip);
 		button.setFont(Widgets.sans(12));
 		button.setMaximumSize(button.getPreferredSize());
@@ -3168,9 +2948,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	}
 
 	/** One plain item of a menu in the sidebar's face (1.2.2): its press runs {@code press}. */
-	private static JMenuItem menuItem(final JPopupMenu menu, final String text, final Runnable press)
-	{
-		final JMenuItem item = new JMenuItem(text);
+	private static JMenuItem menuItem(JPopupMenu menu, String text, Runnable press) {
+		JMenuItem item = new JMenuItem(text);
 		item.setFont(Widgets.sans(12));
 		item.addActionListener(e -> press.run());
 		menu.add(item);
@@ -3188,29 +2967,23 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * offers "Reset history from this day", after a rule where the transfer items stand. Nothing here is a hover: a menu item's
 	 * words are all it has.
 	 */
-	JPopupMenu historyRowMenu(final LocalDate day)
-	{
-		final BankHistorySeries series = drawnHistory(today());
-		final ViewOptions o = status == null || status.options() == null ? ViewOptions.DEFAULT : status.options();
-		final BankHistoryPoint was = series.atOrBefore(day.minusDays(1));
-		final JPopupMenu menu = new JPopupMenu();
+	JPopupMenu historyRowMenu(LocalDate day) {
+		BankHistorySeries series = drawnHistory(today());
+		ViewOptions o = status == null || status.options() == null ? ViewOptions.DEFAULT : status.options();
+		BankHistoryPoint was = series.atOrBefore(day.minusDays(1));
+		JPopupMenu menu = new JPopupMenu();
 		menu.setBorder(new EmptyBorder(5, 5, 5, 5));
-		if (series.on(day) != null && was != null)
-		{
-			final BankHistorySeries.Transfer note = series.transfers().get(day);
+		if (series.on(day) != null && was != null) {
+			BankHistorySeries.Transfer note = series.transfers().get(day);
 			// A stored note is the day's own offer even while the coins switch leaves it out (the row then draws no mark): never
 			// replaced by the unmarked items, which would drop it with no word and bring the cliff back with the switch.
-			final BankHistorySeries.Transfer offer = note != null ? note : BankHistoryMath.prefill(series, day, o);
-			final long whole = series.on(day).valueFor(o) - was.valueFor(o);
-			if (note != null)
-			{
+			BankHistorySeries.Transfer offer = note != null ? note : BankHistoryMath.prefill(series, day, o);
+			long whole = series.on(day).valueFor(o) - was.valueFor(o);
+			if (note != null) {
 				menuItem(menu, BankHistoryMath.sent(note.gp()) ? NOT_SENT_TEXT : NOT_GOT_TEXT, () -> unmarkTransfer(day));
 				menuItem(menu, CHANGE_AMOUNT_TEXT, () -> askTransfer(day, offer, whole));
-			}
-			else
-			{
-				if (offer != null)
-				{
+			} else {
+				if (offer != null) {
 					menuItem(menu, transferText(offer.gp(), hideAmounts), () -> markTransfer(day, offer.gp(), offer.coins()));
 				}
 				menuItem(menu, offer != null ? TRANSFER_OTHER_TEXT : TRANSFER_EITHER_TEXT, () -> askTransfer(day, offer, whole));
@@ -3222,18 +2995,15 @@ public class BankPriceMovementPanel extends PluginPanel
 	}
 
 	/** The one-click item for an offer of {@code gp} (1.2.3): the way it went from its sign, the size unsigned, left out while hidden. */
-	static String transferText(final long gp, final boolean hide)
-	{
-		final String amount = hide ? "" : MovementMath.formatGp(Math.abs(gp)) + " ";
+	static String transferText(long gp, boolean hide) {
+		String amount = hide ? "" : MovementMath.formatGp(Math.abs(gp)) + " ";
 		return BankHistoryMath.sent(gp) ? SENT_TEXT + " " + amount + SENT_TAIL : GOT_TEXT + " " + amount + GOT_TAIL;
 	}
 
 	/** Puts the amount box to the player and marks {@code day} with what they typed, keeping the offer's coins flag. */
-	private void askTransfer(final LocalDate day, @Nullable final BankHistorySeries.Transfer offer, final long whole)
-	{
-		final Long typed = transferPrompt.ask(day, offer == null ? 0L : offer.gp(), whole);
-		if (typed != null && !stopped)
-		{
+	private void askTransfer(LocalDate day, @Nullable BankHistorySeries.Transfer offer, long whole) {
+		Long typed = transferPrompt.ask(day, offer == null ? 0L : offer.gp(), whole);
+		if (typed != null && !stopped) {
 			markTransfer(day, typed, offer != null && offer.coins());
 		}
 	}
@@ -3243,14 +3013,12 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * hold is lifted BEFORE the service is told ({@link #liftBankHold}): with the bank open the answer would be stored, and the row
 	 * and the chart would keep their old figures until the bank closed. {@code gp} 0 takes the note off.
 	 */
-	private void markTransfer(final LocalDate day, final long gp, final boolean coins)
-	{
+	private void markTransfer(LocalDate day, long gp, boolean coins) {
 		liftBankHold();
 		service.markTransfer(day, gp, coins);
 	}
 
-	private void unmarkTransfer(final LocalDate day)
-	{
+	private void unmarkTransfer(LocalDate day) {
 		liftBankHold();
 		service.removeTransfer(day);
 	}
@@ -3259,12 +3027,10 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * "Reset history" (from today) and "Reset history from this day" (1.2.2): ask first - nothing is lost, the days only hide, and
 	 * Restore history brings them back - and on a yes cut the history there, for the player's own reason.
 	 */
-	private void startFrom(final LocalDate day, final boolean fresh)
-	{
-		final boolean yes = legacyPrompt.ask(fresh ? RESET_TEXT : RESET_FROM_TEXT,
+	private void startFrom(LocalDate day, boolean fresh) {
+		boolean yes = legacyPrompt.ask(fresh ? RESET_TEXT : RESET_FROM_TEXT,
 			fresh ? RESET_ASK : RESET_ASK_HEAD + " before " + BankHistoryDayRow.weekday(day) + RESET_ASK_TAIL, RESET_YES);
-		if (yes && !stopped)
-		{
+		if (yes && !stopped) {
 			// The reader's act, answered by a publish: lifted before the service is told (see markTransfer).
 			liftBankHold();
 			service.startHistoryFrom(day);
@@ -3277,25 +3043,17 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * while the menu stands opens nothing and takes it down: the same toggle the List options icon has ({@link #openListMenu}),
 	 * by the same rule ({@link #historyPressOpens()}).
 	 */
-	void openHistoryMenu(final JComponent anchor)
-	{
-		toggleMenu(historyMenu(), this::historyPressOpens, anchor, true);
-	}
+	void openHistoryMenu(JComponent anchor) { toggleMenu(historyMenu(), this::historyPressOpens, anchor, true); }
 
 	/**
 	 * Whether a press on the History options icon right now OPENS the menu: true unless the menu went away within the last
 	 * {@link #GEAR_REOPEN_GUARD_MILLIS}, in which case this press is the one that took it away ({@link #listPressOpens()}'s rule,
 	 * over this menu's own stamp). Package-private for the reason that one is.
 	 */
-	boolean historyPressOpens()
-	{
-		return pressOpens(historyMenuClosedAtMillis);
-	}
+	boolean historyPressOpens() { return pressOpens(historyMenuClosedAtMillis); }
 
-	private void closeHistoryMenu()
-	{
-		if (historyMenu() != null && historyMenu().isVisible())
-		{
+	private void closeHistoryMenu() {
+		if (historyMenu() != null && historyMenu().isVisible()) {
 			historyMenu().setVisible(false);
 		}
 	}
@@ -3304,19 +3062,12 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * Puts the icon at the caption row's east end in History and takes it out in Items (1.1.1 part G2) - added and removed,
 	 * never hidden, like every row here - and takes its menu down with it. Touches nothing when it is already right.
 	 */
-	private void renderHistoryGears()
-	{
+	private void renderHistoryGears() {
 		final boolean want = view == SidebarView.HISTORY;
-		if (want == (historyOptionsLabel.getParent() == viewCaptionRow))
-		{
-			return;
-		}
-		if (want)
-		{
+		if (want == (historyOptionsLabel.getParent() == viewCaptionRow)) { return; }
+		if (want) {
 			viewCaptionRow.add(historyOptionsLabel, captionRowCell(2, 0.0));
-		}
-		else
-		{
+		} else {
 			closeHistoryMenu();
 			viewCaptionRow.remove(historyOptionsLabel);
 		}
@@ -3333,22 +3084,15 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * history, or the icon's own press, takes it away; unticking the box or a new reset brings it back. Added and removed, never hidden, like every row here; nothing under the row
 	 * moves with it, because the row is as tall with it as without it. Touches nothing when the row is already right.
 	 */
-	private void syncLegacyInfo()
-	{
-		final boolean want = view == SidebarView.HISTORY && (placeholderDays() || playerCut() != null) && daysHidden();
+	private void syncLegacyInfo() {
+		boolean want = view == SidebarView.HISTORY && (placeholderDays() || playerCut() != null) && daysHidden();
 		// The words follow the record's reason (and the day the player cut at), so they are put right whether or not the icon moves.
 		renderLegacyInfoIcon();
-		if (want == (legacyInfoLabel.getParent() == viewCaptionRow))
-		{
-			return;
-		}
-		if (want)
-		{
+		if (want == (legacyInfoLabel.getParent() == viewCaptionRow)) { return; }
+		if (want) {
 			// Right after the caption, so the row's children stand in the order they are drawn: the caption, this, the gears.
 			viewCaptionRow.add(legacyInfoLabel, captionRowCell(1, 0.0), 1);
-		}
-		else
-		{
+		} else {
 			// A label that leaves under the pointer is never sent the exit, so it must not come back white.
 			legacyInfoHot = false;
 			renderLegacyInfoIcon();
@@ -3362,29 +3106,24 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * The problem row (N 3.6): one 12 px line, its height taken from a probe so it never collapses while
 	 * empty, fitted to the width with the whole sentence as its tooltip.
 	 */
-	private JLabel buildProblemLabel()
-	{
-		final JLabel label = Widgets.label("", Widgets.sans(12), ColorScheme.LIGHT_GRAY_COLOR);
+	private JLabel buildProblemLabel() {
+		JLabel label = Widgets.label("", Widgets.sans(12), ColorScheme.LIGHT_GRAY_COLOR);
 		label.setBorder(new EmptyBorder(2, ROW_GAP, 0, ROW_GAP));
-		final int probe = Widgets.label("X", Widgets.sans(12), ColorScheme.LIGHT_GRAY_COLOR).getPreferredSize().height;
+		int probe = Widgets.label("X", Widgets.sans(12), ColorScheme.LIGHT_GRAY_COLOR).getPreferredSize().height;
 		Widgets.fixed(label, W, probe + 2);
 		return label;
 	}
 
-	private Widgets.PlaceholderField boundField(boolean min)
-	{
-		final Widgets.PlaceholderField field = Widgets.gpField(min ? "min gp" : "max gp");
+	private Widgets.PlaceholderField boundField(boolean min) {
+		Widgets.PlaceholderField field = Widgets.gpField(min ? "min gp" : "max gp");
 		Widgets.fixed(field, FIELD_WIDTH, field.getPreferredSize().height);
 		field.addActionListener(e -> applyBound(field, min));
-		field.getTextField().addFocusListener(new FocusAdapter()
-		{
+		field.getTextField().addFocusListener(new FocusAdapter() {
 			@Override
-			public void focusLost(FocusEvent e)
-			{
+			public void focusLost(FocusEvent e) {
 				// Not while the header itself is taking the field away (see syncHeader): that is not the user
 				// leaving the field, and what is in it is half a number.
-				if (!e.isTemporary() && !syncingHeader)
-				{
+				if (!e.isTemporary() && !syncingHeader) {
 					applyBound(field, min);
 				}
 			}
@@ -3412,34 +3151,21 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * the tab changing. A caret that appears in a box nobody clicked is a box that eats the next keystroke - a hotkey
 	 * the player meant for the game. Only the reader's own click puts it there.
 	 */
-	private Widgets.PlaceholderField searchBox()
-	{
-		final Widgets.PlaceholderField field = Widgets.searchField(SEARCH_PLACEHOLDER);
-		final DocumentListener typing = new DocumentListener()
-		{
+	private Widgets.PlaceholderField searchBox() {
+		Widgets.PlaceholderField field = Widgets.searchField(SEARCH_PLACEHOLDER);
+		DocumentListener typing = new DocumentListener() {
 			@Override
-			public void insertUpdate(DocumentEvent e)
-			{
-				typed();
-			}
+			public void insertUpdate(DocumentEvent e) { typed(); }
 
 			@Override
-			public void removeUpdate(DocumentEvent e)
-			{
-				typed();
-			}
+			public void removeUpdate(DocumentEvent e) { typed(); }
 
 			@Override
-			public void changedUpdate(DocumentEvent e)
-			{
-				typed();
-			}
+			public void changedUpdate(DocumentEvent e) { typed(); }
 
-			private void typed()
-			{
+			private void typed() {
 				// Not while applySearch is writing the box itself: it is the one asking, and it carries on by itself.
-				if (!settingSearch)
-				{
+				if (!settingSearch) {
 					applySearch(field.getText());
 				}
 			}
@@ -3448,20 +3174,15 @@ public class BankPriceMovementPanel extends PluginPanel
 		field.addActionListener(e -> applySearch(field.getText()));
 		field.getTextField().getInputMap(JComponent.WHEN_FOCUSED)
 			.put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), CLEAR_SEARCH);
-		field.getTextField().getActionMap().put(CLEAR_SEARCH, new AbstractAction()
-		{
+		field.getTextField().getActionMap().put(CLEAR_SEARCH, new AbstractAction() {
 			@Override
-			public void actionPerformed(ActionEvent e)
-			{
-				field.setText("");
-			}
+			public void actionPerformed(ActionEvent e) { field.setText(""); }
 		});
 		return field;
 	}
 
 	/** What {@link #gameFocus} is until the plugin hands over a real one, and again once the panel stops. */
-	private static final Runnable NO_HAND_OVER = () ->
-	{
+	private static final Runnable NO_HAND_OVER = () -> {
 	};
 
 	/**
@@ -3480,27 +3201,22 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * ({@link #setGameFocus}); it never asks the JVM's global focus manager or clears it, which is shared with the
 	 * game's canvas and every other plugin and which the Hub's reviewers refuse (PR #17431, 2026-10-02).
 	 */
-	private final class PressWatcher extends LayerUI<JPanel>
-	{
+	private final class PressWatcher extends LayerUI<JPanel> {
 		@Override
-		public void installUI(final JComponent c)
-		{
+		public void installUI(JComponent c) {
 			super.installUI(c);
 			((JLayer<?>) c).setLayerEventMask(AWTEvent.MOUSE_EVENT_MASK);
 		}
 
 		@Override
-		public void uninstallUI(final JComponent c)
-		{
+		public void uninstallUI(JComponent c) {
 			((JLayer<?>) c).setLayerEventMask(0);
 			super.uninstallUI(c);
 		}
 
 		@Override
-		protected void processMouseEvent(final MouseEvent e, final JLayer<? extends JPanel> layer)
-		{
-			if (e.getID() == MouseEvent.MOUSE_PRESSED)
-			{
+		protected void processMouseEvent(MouseEvent e, JLayer<? extends JPanel> layer) {
+			if (e.getID() == MouseEvent.MOUSE_PRESSED) {
 				dropFieldFocus(focusedField(), e.getComponent());
 			}
 		}
@@ -3516,10 +3232,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * the control's own request for the focus follows the hand-over, so it ends with it. Nothing runs once the panel
 	 * is stopped.
 	 */
-	void dropFieldFocus(@Nullable final Component owner, @Nullable final Object source)
-	{
-		if (!stopped && pressLeavesField(owner, source))
-		{
+	void dropFieldFocus(@Nullable Component owner, @Nullable Object source) {
+		if (!stopped && pressLeavesField(owner, source)) {
 			gameFocus.run();
 		}
 	}
@@ -3529,8 +3243,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * own "give the game the focus". Null takes it away, and a stopped panel keeps none, so a late registration cannot
 	 * pin the plugin that made it. Callable from any thread: it writes one volatile field and touches nothing Swing.
 	 */
-	public void setGameFocus(@Nullable Runnable handOver)
-	{
+	public void setGameFocus(@Nullable Runnable handOver) {
 		gameFocus = stopped || handOver == null ? NO_HAND_OVER : handOver;
 	}
 
@@ -3539,51 +3252,33 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * field of one of this panel's three boxes and the press is not inside that box's own panel. Pure, so the test
 	 * can ask it without a focus owner, which a headless JVM cannot have.
 	 */
-	boolean pressLeavesField(@Nullable final Component owner, @Nullable final Object source)
-	{
-		final Widgets.PlaceholderField field = fieldOwning(owner);
-		if (field == null)
-		{
-			return false;
-		}
+	boolean pressLeavesField(@Nullable Component owner, @Nullable Object source) {
+		Widgets.PlaceholderField field = fieldOwning(owner);
+		if (field == null) { return false; }
 		return !(source instanceof Component) || !SwingUtilities.isDescendingFrom((Component) source, field);
 	}
 
 	/** The text field of whichever of the three boxes owns the focus right now, or null when none does. */
 	@Nullable
-	private Component focusedField()
-	{
-		for (final Widgets.PlaceholderField field : textBoxes())
-		{
-			if (field.getTextField().isFocusOwner())
-			{
-				return field.getTextField();
-			}
+	private Component focusedField() {
+		for (Widgets.PlaceholderField field : textBoxes()) {
+			if (field.getTextField().isFocusOwner()) { return field.getTextField(); }
 		}
 		return null;
 	}
 
 	/** The box whose text field {@code owner} is, or null when it is none of the three. */
 	@Nullable
-	private Widgets.PlaceholderField fieldOwning(@Nullable final Component owner)
-	{
-		if (owner == null)
-		{
-			return null;
-		}
-		for (final Widgets.PlaceholderField field : textBoxes())
-		{
-			if (owner == field.getTextField())
-			{
-				return field;
-			}
+	private Widgets.PlaceholderField fieldOwning(@Nullable Component owner) {
+		if (owner == null) { return null; }
+		for (Widgets.PlaceholderField field : textBoxes()) {
+			if (owner == field.getTextField()) { return field; }
 		}
 		return null;
 	}
 
 	/** The panel's three text boxes: the search box, Min and Max. */
-	private Widgets.PlaceholderField[] textBoxes()
-	{
+	private Widgets.PlaceholderField[] textBoxes() {
 		return new Widgets.PlaceholderField[]{searchField, minField, maxField};
 	}
 
@@ -3595,9 +3290,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * the row cells' edges: the header and the list both keep {@link #MARGIN} each side, and the header gives back the
 	 * list's scrollbar gutter ({@link #syncGutter}).
 	 */
-	private JPanel buildSearchRow()
-	{
-		final JPanel row = new JPanel(new BorderLayout());
+	private JPanel buildSearchRow() {
+		JPanel row = new JPanel(new BorderLayout());
 		row.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		row.setBorder(new EmptyBorder(SEARCH_GAP, 0, 0, 0));
 		row.add(searchField, BorderLayout.CENTER);
@@ -3618,10 +3312,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * part of the icon's hit area, as the settings icon's inset is; BorderLayout stretches it to the box's height and centres
 	 * the icon in it.
 	 */
-	private JLabel buildListOptionsIcon()
-	{
-		return optionsIcon(0, LIST_OPTIONS_TIP, this::openListMenu);
-	}
+	private JLabel buildListOptionsIcon() { return optionsIcon(0, LIST_OPTIONS_TIP, this::openListMenu); }
 
 	/**
 	 * The List options menu (1.1.0 part G): "Show alch-only items" - a check item in the settings menu's look, ticking
@@ -3632,9 +3323,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * preset rows (Classic, 2h, Colour-blind, Slot 1) and the "Save current colours to Slot 1" row directly under them, with the
 	 * tick on the preset in use. The menu keeps the settings menu's border and fonts, and nothing else of it: no header, no OK row.
 	 */
-	private JPopupMenu buildListMenu()
-	{
-		final JPopupMenu menu = new JPopupMenu();
+	private JPopupMenu buildListMenu() {
+		JPopupMenu menu = new JPopupMenu();
 		menu.setBorder(new EmptyBorder(5, 5, 5, 5));
 		showAlchItem = checkItem(SHOW_ALCH_TEXT, COUNT_UNTRADEABLES_TIP, this::pressShowAlchRows);
 		showAlchItem.setSelected(showAlchRows);
@@ -3652,11 +3342,9 @@ public class BankPriceMovementPanel extends PluginPanel
 		listPresetRows.clear();
 		addColourPresets(menu, listPresetRows);
 		itemsSettings.wireDrop(menu);
-		menu.addPopupMenuListener(new PopupMenuListener()
-		{
+		menu.addPopupMenuListener(new PopupMenuListener() {
 			@Override
-			public void popupMenuWillBecomeVisible(PopupMenuEvent e)
-			{
+			public void popupMenuWillBecomeVisible(PopupMenuEvent e) {
 				// The menu always opens on the settings in force: a box left red by a refused edit is a question that was
 				// answered ("not saved"), exactly as the settings menu's preset boxes are re-printed (Z2).
 				itemsSettings.render();
@@ -3667,8 +3355,7 @@ public class BankPriceMovementPanel extends PluginPanel
 			}
 
 			@Override
-			public void popupMenuWillBecomeInvisible(PopupMenuEvent e)
-			{
+			public void popupMenuWillBecomeInvisible(PopupMenuEvent e) {
 				// The settings menu's third way to commit (Z2): a reader who types an opacity and clicks away has finished
 				// editing - and a press OUTSIDE this menu ends it, the popup's own grabber cancelling it before the press
 				// goes anywhere else, so this is also where that click lands.
@@ -3679,8 +3366,7 @@ public class BankPriceMovementPanel extends PluginPanel
 			}
 
 			@Override
-			public void popupMenuCanceled(PopupMenuEvent e)
-			{
+			public void popupMenuCanceled(PopupMenuEvent e) {
 			}
 		});
 		return menu;
@@ -3692,16 +3378,10 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * promise to the reader - no caret blinks until the box is clicked - and what can be seen from outside is WHICH component the
 	 * open event asks for, since focus itself belongs to a shown window.
 	 */
-	Component listMenuFocusTarget()
-	{
-		return itemsSettings.focusTarget();
-	}
+	Component listMenuFocusTarget() { return itemsSettings.focusTarget(); }
 
 	/** {@link #listMenuFocusTarget()}'s twin for the History options menu (release 1.2.1 part 2). */
-	Component historyMenuFocusTarget()
-	{
-		return historySettings.focusTarget();
-	}
+	Component historyMenuFocusTarget() { return historySettings.focusTarget(); }
 
 	/**
 	 * A bar's cell or the opacity box's commit in the List options menu (release 1.2.1): the rows are drawn in the new sizes and
@@ -3709,55 +3389,34 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * {@code ConfigChanged} it posts is not echoed back at the panel). Nothing is written when nothing changed, and a stopped
 	 * panel writes nothing (contract C33). The service is never asked for anything: what is drawn changes and no figure does.
 	 */
-	public void pressChangeText(@Nullable ChangeText next)
-	{
-		press(itemsSettings, next);
-	}
+	public void pressChangeText(@Nullable ChangeText next) { press(itemsSettings, next); }
 
 	/** {@link #pressChangeText}'s twin for the History options menu (release 1.2.1 part 2): the day rows, stored through {@link Prefs#saveHistoryText}. */
-	public void pressHistoryText(@Nullable ChangeText next)
-	{
-		press(historySettings, next);
-	}
+	public void pressHistoryText(@Nullable ChangeText next) { press(historySettings, next); }
 
-	private void press(ChangeSettings tab, @Nullable ChangeText next)
-	{
-		if (stopped)
-		{
-			return;
-		}
-		final ChangeText want = orDefault(next);
-		if (want.equals(tab.text()))
-		{
+	private void press(ChangeSettings tab, @Nullable ChangeText next) {
+		if (stopped) { return; }
+		ChangeText want = orDefault(next);
+		if (want.equals(tab.text())) {
 			tab.render();
 			return;
 		}
 		final boolean forItems = tab == itemsSettings;
-		if (forItems)
-		{
+		if (forItems) {
 			applyChangeText(want);
-		}
-		else
-		{
+		} else {
 			applyHistoryText(want);
 		}
-		if (!updating)
-		{
-			if (forItems)
-			{
+		if (!updating) {
+			if (forItems) {
 				prefs.saveChangeText(want);
-			}
-			else
-			{
+			} else {
 				prefs.saveHistoryText(want);
 			}
 		}
 	}
 
-	private static ChangeText orDefault(@Nullable ChangeText text)
-	{
-		return text == null ? ChangeText.DEFAULT : text;
-	}
+	private static ChangeText orDefault(@Nullable ChangeText text) { return text == null ? ChangeText.DEFAULT : text; }
 
 	/**
 	 * The Items change settings are what {@code next} says - the menu's press, the plugin's {@code ConfigChanged} for any of the
@@ -3768,18 +3427,11 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * anything. The same settings again redraw nothing. A change of size also owes the list's scroll place a scale, so the reader
 	 * stays on about the same row.
 	 */
-	public void applyChangeText(@Nullable ChangeText next)
-	{
-		if (stopped || !itemsSettings.adopt(orDefault(next)))
-		{
-			return;
-		}
-		if (view == SidebarView.ITEMS)
-		{
+	public void applyChangeText(@Nullable ChangeText next) {
+		if (stopped || !itemsSettings.adopt(orDefault(next))) { return; }
+		if (view == SidebarView.ITEMS) {
 			rebuildRows(false);
-		}
-		else
-		{
+		} else {
 			itemsStale = true;
 		}
 	}
@@ -3790,12 +3442,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * the plugin's {@code ConfigChanged}, "Reset to default" or the bridge's {@code hchange=}. The tab on screen is drawn again at
 	 * once from what it holds ({@link #redrawHistory}), the other flagged {@link #historyStale}; the Items rows keep their own.
 	 */
-	public void applyHistoryText(@Nullable ChangeText next)
-	{
-		if (stopped || !historySettings.adopt(orDefault(next)))
-		{
-			return;
-		}
+	public void applyHistoryText(@Nullable ChangeText next) {
+		if (stopped || !historySettings.adopt(orDefault(next))) { return; }
 		historyView.setChangeText(historySettings.text());
 		redrawHistory();
 	}
@@ -3807,28 +3455,23 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * ({@link #historyStale}) for when the reader switches to it ({@link #setView}). Every road that changes what a day row or the
 	 * chart is built from ends here.
 	 */
-	private void redrawHistory()
-	{
-		if (view != SidebarView.HISTORY)
-		{
+	private void redrawHistory() {
+		if (view != SidebarView.HISTORY) {
 			historyStale = true;
 			return;
 		}
-		final JScrollBar bar = historyScroll.getVerticalScrollBar();
-		final int was = bar.getValue();
-		final int top = historyView.getY() + historyView.listTop();
+		JScrollBar bar = historyScroll.getVerticalScrollBar();
+		int was = bar.getValue();
+		int top = historyView.getY() + historyView.listTop();
 		// Taken every time, not only when the place is below the list's top: a scale left owed would be spent by a later redraw
 		// (the eye, a colour) on a place it was never meant for.
-		final double scale = historySettings.takeScale();
-		final int keep = was <= top ? was : top + (int) Math.round((was - top) * scale);
+		double scale = historySettings.takeScale();
+		int keep = was <= top ? was : top + (int) Math.round((was - top) * scale);
 		historyView.recolour();
 		historyStale = false;
-		if (keep != was)
-		{
-			SwingUtilities.invokeLater(() ->
-			{
-				if (!stopped)
-				{
+		if (keep != was) {
+			SwingUtilities.invokeLater(() -> {
+				if (!stopped) {
 					bar.setValue(keep);
 				}
 			});
@@ -3841,25 +3484,17 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * while the menu stands opens nothing and takes it down: the same toggle the settings icon has ({@link #openGearMenu}), by
 	 * the same rule ({@link #listPressOpens()}).
 	 */
-	void openListMenu(final JComponent anchor)
-	{
-		toggleMenu(listMenu(), this::listPressOpens, anchor, true);
-	}
+	void openListMenu(JComponent anchor) { toggleMenu(listMenu(), this::listPressOpens, anchor, true); }
 
 	/**
 	 * Whether a press on the List options icon right now OPENS the menu: true unless the menu went away within the last
 	 * {@link #GEAR_REOPEN_GUARD_MILLIS}, in which case this press is the one that took it away ({@link #gearPressOpens}'s
 	 * rule, over this menu's own stamp). Package-private for the reason that one is.
 	 */
-	boolean listPressOpens()
-	{
-		return pressOpens(listMenuClosedAtMillis);
-	}
+	boolean listPressOpens() { return pressOpens(listMenuClosedAtMillis); }
 
-	private void closeListMenu()
-	{
-		if (listMenu() != null && listMenu().isVisible())
-		{
+	private void closeListMenu() {
+		if (listMenu() != null && listMenu().isVisible()) {
 			listMenu().setVisible(false);
 		}
 	}
@@ -3871,9 +3506,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * through {@link #setHover}. The icons that name themselves in one word go through
 	 * {@link SupportLinks#namedIconButton} instead.
 	 */
-	private JLabel iconButton(ImageIcon rest, ImageIcon hot, String tooltip, Runnable onClick)
-	{
-		final JLabel label = SupportLinks.pressable(rest, hot, onClick);
+	private JLabel iconButton(ImageIcon rest, ImageIcon hot, String tooltip, Runnable onClick) {
+		JLabel label = SupportLinks.pressable(rest, hot, onClick);
 		setHover(label, tooltip);
 		return label;
 	}
@@ -3887,10 +3521,9 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * pointer arrives from: a 12 px glyph is a 12 px target otherwise, and this one is a settings button and not a
 	 * decoration.
 	 */
-	private JLabel settingsGear()
-	{
+	private JLabel settingsGear() {
 		// The press needs the label it belongs to, which does not exist until SupportLinks.namedIconButton has returned it.
-		final JLabel[] self = new JLabel[1];
+		JLabel[] self = new JLabel[1];
 		self[0] = SupportLinks.namedIconButton(GearGlyph.icon(Widgets.GEAR_SIZE, ColorScheme.LIGHT_GRAY_COLOR),
 			GearGlyph.icon(Widgets.GEAR_SIZE, ColorScheme.BRAND_ORANGE), SupportLinks.SETTINGS_TIP,
 			() -> openGearMenu(self[0]));
@@ -3905,9 +3538,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * holder is exactly as wide as the link, so the link still ends at the card's right padding and its texts
 	 * ("Refreshing...", "Up to date") grow leftward, into the open ground beside the number.
 	 */
-	private JPanel refreshHolder()
-	{
-		final JPanel holder = new JPanel(new GridBagLayout());
+	private JPanel refreshHolder() {
+		JPanel holder = new JPanel(new GridBagLayout());
 		holder.setOpaque(false);
 		holder.add(refreshLabel);
 		return holder;
@@ -3926,17 +3558,16 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * <p>The trio is exactly as wide as the eye, the strip and the pair, so the bar that holds it at its east end gives it no
 	 * more room than that, and the card's top row is as tall as it was.
 	 */
-	private JPanel iconTrio(JPanel pair)
-	{
-		final JPanel trio = new JPanel();
+	private JPanel iconTrio(JPanel pair) {
+		JPanel trio = new JPanel();
 		trio.setLayout(new BoxLayout(trio, BoxLayout.X_AXIS));
 		trio.setOpaque(false);
 		trio.add(eyeLabel);
-		final int strip = SupportLinks.PAIR_GAP - eyeLabel.getInsets().left;
+		int strip = SupportLinks.PAIR_GAP - eyeLabel.getInsets().left;
 		trio.add(Box.createHorizontalStrut(strip));
 		trio.add(pair);
-		final int width = eyeLabel.getPreferredSize().width + strip + pair.getPreferredSize().width;
-		final int height = Math.max(eyeLabel.getPreferredSize().height, pair.getPreferredSize().height);
+		int width = eyeLabel.getPreferredSize().width + strip + pair.getPreferredSize().width;
+		int height = Math.max(eyeLabel.getPreferredSize().height, pair.getPreferredSize().height);
 		trio.setPreferredSize(new Dimension(width, height));
 		return trio;
 	}
@@ -3948,32 +3579,26 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * that toggles the sidebar's amounts and stores the choice ({@link #pressHideAmounts}). It carries the settings icon's
 	 * insets ({@link SupportLinks#iconBorder}), so it has the same hit area. Its look is {@link #renderEye}'s business.
 	 */
-	private JLabel buildEye()
-	{
-		final JLabel eye = new JLabel();
+	private JLabel buildEye() {
+		JLabel eye = new JLabel();
 		eye.setBorder(SupportLinks.iconBorder());
 		eye.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		eye.addMouseListener(new MouseAdapter()
-		{
+		eye.addMouseListener(new MouseAdapter() {
 			@Override
-			public void mousePressed(MouseEvent e)
-			{
-				if (Widgets.isPress(e))
-				{
+			public void mousePressed(MouseEvent e) {
+				if (Widgets.isPress(e)) {
 					pressHideAmounts();
 				}
 			}
 
 			@Override
-			public void mouseEntered(MouseEvent e)
-			{
+			public void mouseEntered(MouseEvent e) {
 				eyeHot = true;
 				renderEye();
 			}
 
 			@Override
-			public void mouseExited(MouseEvent e)
-			{
+			public void mouseExited(MouseEvent e) {
 				eyeHot = false;
 				renderEye();
 			}
@@ -3987,8 +3612,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * The eye drawn for the state it is in: open in grey 52 while the amounts show, slashed in grey 165 while they are hidden,
 	 * white in both under the mouse ({@link EyeIcon#ink}, part I) - and the hover that says what a press does.
 	 */
-	private void renderEye()
-	{
+	private void renderEye() {
 		eyeLabel.setIcon(EyeIcon.icon(hideAmounts, EyeIcon.ink(hideAmounts, eyeHot)));
 		eyeLabel.setToolTipText(hideAmounts ? SHOW_AMOUNTS_TIP : HIDE_AMOUNTS_TIP);
 	}
@@ -3998,12 +3622,10 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * ({@link RefreshPhase}) with its insets, so the number never runs under "Refreshing..." however long the link is
 	 * talking. Measured with the link's own font, like every fit in this panel.
 	 */
-	private int refreshReserve()
-	{
-		final FontMetrics fm = refreshLabel.getFontMetrics(refreshLabel.getFont());
+	private int refreshReserve() {
+		FontMetrics fm = refreshLabel.getFontMetrics(refreshLabel.getFont());
 		int widest = 0;
-		for (RefreshPhase phase : RefreshPhase.values())
-		{
+		for (RefreshPhase phase : RefreshPhase.values()) {
 			widest = Math.max(widest, fm.stringWidth(phase.text));
 		}
 		return widest + refreshLabel.getInsets().left + refreshLabel.getInsets().right;
@@ -4011,9 +3633,8 @@ public class BankPriceMovementPanel extends PluginPanel
 
 	/** {@link Widgets#bar} on a see-through ground, for the rows inside the hero card. */
 	private static JPanel transparentBar(int gap, @Nullable JComponent west, @Nullable JComponent centre,
-		@Nullable JComponent east)
-	{
-		final JPanel bar = Widgets.bar(gap, west, centre, east);
+		@Nullable JComponent east) {
+		JPanel bar = Widgets.bar(gap, west, centre, east);
 		bar.setOpaque(false);
 		return bar;
 	}
@@ -4025,14 +3646,13 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * player who gets no further into the plugin than one of them has otherwise no way to "troubleshoot if this is as
 	 * far as they load into the plugin".
 	 */
-	private static JPanel messageCard(String title, String description, JComponent pair)
-	{
-		final PluginErrorPanel message = new PluginErrorPanel();
+	private static JPanel messageCard(String title, String description, JComponent pair) {
+		PluginErrorPanel message = new PluginErrorPanel();
 		typeMessage(message);
 		message.setContent(title, description);
-		final JPanel bar = transparentBar(ROW_GAP, null, null, pair);
+		JPanel bar = transparentBar(ROW_GAP, null, null, pair);
 		bar.setBorder(new EmptyBorder(MARGIN, 0, 0, MARGIN));
-		final JPanel card = new JPanel(new BorderLayout());
+		JPanel card = new JPanel(new BorderLayout());
 		card.setOpaque(false);
 		card.add(bar, BorderLayout.NORTH);
 		card.add(message, BorderLayout.CENTER);
@@ -4052,17 +3672,14 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * {@code setContent} only sets text and calls {@code setVisible}, so a font set once here survives every
 	 * later rewrite of the EMPTY card's description.
 	 */
-	private static void typeMessage(PluginErrorPanel message)
-	{
-		final Component title = ((BorderLayout) message.getLayout()).getLayoutComponent(BorderLayout.NORTH);
-		final Component description = ((BorderLayout) message.getLayout()).getLayoutComponent(BorderLayout.CENTER);
-		if (title instanceof JLabel)
-		{
+	private static void typeMessage(PluginErrorPanel message) {
+		Component title = ((BorderLayout) message.getLayout()).getLayoutComponent(BorderLayout.NORTH);
+		Component description = ((BorderLayout) message.getLayout()).getLayoutComponent(BorderLayout.CENTER);
+		if (title instanceof JLabel) {
 			title.setFont(Widgets.sansBold(16));
 			title.setForeground(Color.WHITE);
 		}
-		if (description instanceof JLabel)
-		{
+		if (description instanceof JLabel) {
 			description.setFont(Widgets.sans(12));
 			description.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		}
@@ -4086,32 +3703,22 @@ public class BankPriceMovementPanel extends PluginPanel
 	 *
 	 * @return whether anything moved
 	 */
-	private static boolean replaceChildren(Container parent, List<Component> want)
-	{
-		if (want.equals(Arrays.asList(parent.getComponents())))
-		{
-			return false;
-		}
-		for (int i = parent.getComponentCount() - 1; i >= 0; i--)
-		{
-			if (!want.contains(parent.getComponent(i)))
-			{
+	private static boolean replaceChildren(Container parent, List<Component> want) {
+		if (want.equals(Arrays.asList(parent.getComponents()))) { return false; }
+		for (int i = parent.getComponentCount() - 1; i >= 0; i--) {
+			if (!want.contains(parent.getComponent(i))) {
 				parent.remove(i);
 			}
 		}
-		for (int i = 0; i < want.size(); i++)
-		{
-			final Component c = want.get(i);
-			if (i >= parent.getComponentCount() || parent.getComponent(i) != c)
-			{
+		for (int i = 0; i < want.size(); i++) {
+			Component c = want.get(i);
+			if (i >= parent.getComponentCount() || parent.getComponent(i) != c) {
 				parent.add(c, i);
 			}
 		}
-		if (!want.equals(Arrays.asList(parent.getComponents())))
-		{
+		if (!want.equals(Arrays.asList(parent.getComponents()))) {
 			parent.removeAll();
-			for (Component c : want)
-			{
+			for (Component c : want) {
 				parent.add(c);
 			}
 		}
@@ -4144,29 +3751,20 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * nothing. The stand-in keeps what the Items list had ({@link #itemsGutter}), so the header does not move when the
 	 * list does, and coming back from History to an empty Items card does not inherit History's gutter either.
 	 */
-	private void syncGutter()
-	{
-		final int want;
-		if (CARD_HISTORY.equals(card))
-		{
+	private void syncGutter() {
+		int want;
+		if (CARD_HISTORY.equals(card)) {
 			// AU (amendment 9.8): the History card has a scroll pane of its own, and the header must line up with it.
-			final JScrollBar bar = historyScroll.getVerticalScrollBar();
+			JScrollBar bar = historyScroll.getVerticalScrollBar();
 			want = bar.isVisible() ? bar.getWidth() : 0;
-		}
-		else if (CARD_LIST.equals(card))
-		{
-			final JScrollBar bar = scroll.getVerticalScrollBar();
+		} else if (CARD_LIST.equals(card)) {
+			JScrollBar bar = scroll.getVerticalScrollBar();
 			itemsGutter = bar.isVisible() ? bar.getWidth() : 0;
 			want = itemsGutter;
-		}
-		else
-		{
+		} else {
 			want = itemsGutter;
 		}
-		if (want == gutter)
-		{
-			return;
-		}
+		if (want == gutter) { return; }
 		gutter = want;
 		header.setBorder(new EmptyBorder(MARGIN, MARGIN, GAP, MARGIN + want));
 		header.revalidate();
@@ -4190,32 +3788,22 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * list's bottom margin, a row opened in place counted at its closed height. A window that has not been laid out
 	 * yet has no height to compare with and reads as no bar; the resize asks again.
 	 */
-	private void syncBarPolicy()
-	{
-		final int want = !search.isEmpty() && fullListNeedsBar()
+	private void syncBarPolicy() {
+		int want = !search.isEmpty() && fullListNeedsBar()
 			? ScrollPaneConstants.VERTICAL_SCROLLBAR_ALWAYS : ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED;
 		// setVerticalScrollBarPolicy revalidates even when nothing changed, so it is only called for a change.
-		if (scroll.getVerticalScrollBarPolicy() != want)
-		{
+		if (scroll.getVerticalScrollBarPolicy() != want) {
 			scroll.setVerticalScrollBarPolicy(want);
 		}
 	}
 
 	/** {@link #syncBarPolicy}'s question: is the whole list, with no search, taller than the window it scrolls in. */
-	private boolean fullListNeedsBar()
-	{
-		final int window = scroll.getViewport().getHeight();
-		if (window <= 0)
-		{
-			return false;
-		}
-		final int count = MovementMath.list(rows, "", showAlchRows).size();
-		if (count == 0)
-		{
-			return false;
-		}
-		if (count > ROWS_PER_PAGE)
-		{
+	private boolean fullListNeedsBar() {
+		int window = scroll.getViewport().getHeight();
+		if (window <= 0) { return false; }
+		int count = MovementMath.list(rows, "", showAlchRows).size();
+		if (count == 0) { return false; }
+		if (count > ROWS_PER_PAGE) {
 			// More than a page is some 16,000 px and its "Show n more" row: no window is that tall.
 			return true;
 		}
@@ -4223,10 +3811,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	}
 
 	/** The gutter the header reserves for the list's scrollbar right now, in px (0 while there is no bar). */
-	int gutter()
-	{
-		return gutter;
-	}
+	int gutter() { return gutter; }
 
 	/**
 	 * Syncs the gutter before laying out, so a header built at one width is measured against the list at the
@@ -4234,8 +3819,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * that changed.
 	 */
 	@Override
-	public void doLayout()
-	{
+	public void doLayout() {
 		syncGutter();
 		super.doLayout();
 	}
@@ -4256,12 +3840,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * "nothing redraws while you bank unless you click" (section 7.1).
 	 */
 	@Override
-	public void onActivate()
-	{
-		if (stopped)
-		{
-			return;
-		}
+	public void onActivate() {
+		if (stopped) { return; }
 		active = true;
 		// The stored publish, replayed - unless the bank is open, which holds it exactly as hiding did (AS 7.2).
 		releaseHeld();
@@ -4277,13 +3857,11 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * nobody can see is the cost addendum AS exists to take away.
 	 */
 	@Override
-	public void onDeactivate()
-	{
+	public void onDeactivate() {
 		closeMenus();
 		active = false;
 		syncGlow();
-		if (!stopped)
-		{
+		if (!stopped) {
 			service.setVisible(false);
 		}
 	}
@@ -4293,8 +3871,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * glow's (AGENTS.md: scheduled work is cancelled in shutDown). The plugin's open-bank hook is dropped as well, so
 	 * a dead panel pins no plugin. Idempotent; the panel is dead afterwards.
 	 */
-	public void stop()
-	{
+	public void stop() {
 		stopped = true;
 		closeMenus();
 		clearRefreshAck();
@@ -4326,12 +3903,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * they post ({@code BankPriceMovementPlugin.prefsWriter}), because {@link #setHeroVisibility} has already
 	 * applied the whole value here. Null reads as {@link HeroVisibility#ALL}.
 	 */
-	public void applyHeroVisibility(@Nullable HeroVisibility next)
-	{
-		if (stopped)
-		{
-			return;
-		}
+	public void applyHeroVisibility(@Nullable HeroVisibility next) {
+		if (stopped) { return; }
 		heroVisibility = next == null ? HeroVisibility.ALL : next;
 		syncHeroMenu();
 		renderValue();
@@ -4347,22 +3920,17 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * rebuilds a {@code ConfigPanel} only then (see the class javadoc). The value on disk is right either way,
 	 * and {@code bpm state | jq .result.hero} shows it at once.
 	 */
-	public void setHeroVisibility(@Nullable HeroVisibility next)
-	{
-		final HeroVisibility v = next == null ? HeroVisibility.ALL : next;
-		final boolean changed = !v.equals(heroVisibility);
+	public void setHeroVisibility(@Nullable HeroVisibility next) {
+		HeroVisibility v = next == null ? HeroVisibility.ALL : next;
+		boolean changed = !v.equals(heroVisibility);
 		applyHeroVisibility(v);
-		if (changed && !updating)
-		{
+		if (changed && !updating) {
 			prefs.saveHero(v);
 		}
 	}
 
 	/** Which of the card's three figures are drawn right now; never null. */
-	public HeroVisibility heroVisibility()
-	{
-		return heroVisibility;
-	}
+	public HeroVisibility heroVisibility() { return heroVisibility; }
 
 	/**
 	 * Pins what the card calls "today" when it stamps the bank snapshot ({@link #provenanceText}), and what the
@@ -4370,8 +3938,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * tests and the headless renderer, whose fixtures carry a fixed capture instant. The client leaves it at the
 	 * wall clock.
 	 */
-	void setClock(LongSupplier now)
-	{
+	void setClock(LongSupplier now) {
 		clock = now == null ? System::currentTimeMillis : now;
 		// AU: "today" moved, so the History card's chips, move and footnote are read again, and so is the view -
 		// whose clock is a lambda over this same field (amendment 9.1). In Items both calls repaint nothing new.
@@ -4386,15 +3953,13 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * {@code gp} or {@code pct} is - carrying the triangle, then the gp figure while {@code gp} is on, then the
 	 * percentage while {@code pct} is. Nothing prints a placeholder for a hidden figure: the card simply shrinks.
 	 */
-	private void syncHero()
-	{
+	private void syncHero() {
 		// The total's LINE is always in the card - the gear lives on it (Q1) - and the figure comes and goes
 		// inside it. So the card shrinks by the 28 px figure when the total is switched off, not by the line.
-		final List<Component> lines = new ArrayList<>(6);
+		List<Component> lines = new ArrayList<>(6);
 		lines.add(captionRow);
 		lines.add(totalRow);
-		if (heroVisibility.moveLine())
-		{
+		if (heroVisibility.moveLine()) {
 			lines.add(moveLine);
 		}
 		lines.add(stripHolder);
@@ -4406,37 +3971,30 @@ public class BankPriceMovementPanel extends PluginPanel
 		// Not through replaceChildren: that adds by INDEX, and an index-added child of a BorderLayout lands in
 		// the centre - which would put the total where the layout has no constraint for it. One child, one
 		// constraint, added and removed like the EMPTY card's button.
-		final boolean wantTotal = heroVisibility.value();
-		if (wantTotal != (totalLabel.getParent() == totalRow))
-		{
-			if (wantTotal)
-			{
+		boolean wantTotal = heroVisibility.value();
+		if (wantTotal != (totalLabel.getParent() == totalRow)) {
+			if (wantTotal) {
 				totalRow.add(totalLabel, BorderLayout.WEST);
-			}
-			else
-			{
+			} else {
 				totalRow.remove(totalLabel);
 			}
 			totalRow.revalidate();
 			totalRow.repaint();
 		}
 
-		final List<Component> parts = new ArrayList<>(3);
+		List<Component> parts = new ArrayList<>(3);
 		parts.add(triangleLabel);
-		if (heroVisibility.gp())
-		{
+		if (heroVisibility.gp()) {
 			parts.add(deltaLabel);
 		}
-		if (heroVisibility.pct())
-		{
+		if (heroVisibility.pct()) {
 			parts.add(pctLabel);
 		}
 		replaceChildren(moveLine, parts);
 	}
 
 	/** Ticks the menu items to the switches; {@code setSelected} fires no action, so nothing is written. */
-	private void syncHeroMenu()
-	{
+	private void syncHeroMenu() {
 		showValueItem.setSelected(heroVisibility.value());
 		showGpItem.setSelected(heroVisibility.gp());
 		showPctItem.setSelected(heroVisibility.pct());
@@ -4497,15 +4055,10 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * switch used to make this method re-apply every hover the panel owns; the hovers are always on now, so there
 	 * is nothing to re-apply.
 	 */
-	public void applyOptions(@Nullable ViewOptions next)
-	{
-		if (stopped)
-		{
-			return;
-		}
-		final ViewOptions want = next == null ? ViewOptions.DEFAULT : next;
-		if (!want.equals(options))
-		{
+	public void applyOptions(@Nullable ViewOptions next) {
+		if (stopped) { return; }
+		ViewOptions want = next == null ? ViewOptions.DEFAULT : next;
+		if (!want.equals(options)) {
 			// AS: a switch that changes what the figures MEAN is answered by the service's recompute, and a reader
 			// who flips one while banking is shown that answer rather than a list computed under the old switch.
 			liftBankHold();
@@ -4524,12 +4077,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * place: an empty or null text removes the tooltip rather than storing a blank, because Swing opens an empty grey
 	 * box for "" and a component with nothing to say must have nothing set.
 	 */
-	private void setHover(@Nullable JComponent c, @Nullable String text)
-	{
-		if (c == null)
-		{
-			return;
-		}
+	private void setHover(@Nullable JComponent c, @Nullable String text) {
+		if (c == null) { return; }
 		c.setToolTipText(text == null || text.isEmpty() ? null : text);
 	}
 
@@ -4538,22 +4087,17 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * so the stored config follows - the round trip {@link #setHeroVisibility} makes for the card's three.
 	 * Nothing is written when nothing changed.
 	 */
-	public void setOptions(@Nullable ViewOptions next)
-	{
-		final ViewOptions want = next == null ? ViewOptions.DEFAULT : next;
-		final boolean changed = !want.equals(options);
+	public void setOptions(@Nullable ViewOptions next) {
+		ViewOptions want = next == null ? ViewOptions.DEFAULT : next;
+		boolean changed = !want.equals(options);
 		applyOptions(want);
-		if (changed && !updating)
-		{
+		if (changed && !updating) {
 			prefs.saveOptions(want);
 		}
 	}
 
 	/** The five view switches the panel is drawing right now (Q3, T1, Y1, 1.0.9 part 3); never null. */
-	public ViewOptions options()
-	{
-		return options;
-	}
+	public ViewOptions options() { return options; }
 
 	// ---------------------------------------------------------------- the price presets (EDT, Z1-Z3)
 
@@ -4570,12 +4114,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * <p>Null reads as {@link BandPresets#DEFAULT}; the same value again is a repaint and nothing else. The
 	 * service is not told, because no figure this panel shows depends on which bands the fold offers.
 	 */
-	public void applyPresets(@Nullable BandPresets next)
-	{
-		if (stopped)
-		{
-			return;
-		}
+	public void applyPresets(@Nullable BandPresets next) {
+		if (stopped) { return; }
 		presets = next == null ? BandPresets.DEFAULT : next;
 		renderPresetFields();
 		renderPresetCells();
@@ -4589,34 +4129,23 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * the boxes still re-print, which is what puts a refused edit's red away when the reader asks for what is
 	 * already in force.
 	 */
-	public void setPresets(@Nullable BandPresets next)
-	{
-		final BandPresets want = next == null ? BandPresets.DEFAULT : next;
-		final boolean changed = !want.equals(presets);
+	public void setPresets(@Nullable BandPresets next) {
+		BandPresets want = next == null ? BandPresets.DEFAULT : next;
+		boolean changed = !want.equals(presets);
 		applyPresets(want);
-		if (changed && !updating)
-		{
+		if (changed && !updating) {
 			prefs.savePresets(want);
 		}
 	}
 
 	/** The three quick bands the fold is offering right now (Z1); never null. */
-	public BandPresets presets()
-	{
-		return presets;
-	}
+	public BandPresets presets() { return presets; }
 
 	/** The Items change settings in force (release 1.2.1): the bridge's {@code change=} starts from them, so a part it leaves out stays as it was. */
-	public ChangeText changeText()
-	{
-		return itemsSettings.text();
-	}
+	public ChangeText changeText() { return itemsSettings.text(); }
 
 	/** The History tab's own (part 2): {@link #changeText()}'s twin, for {@code hchange=}. */
-	public ChangeText historyText()
-	{
-		return historySettings.text();
-	}
+	public ChangeText historyText() { return historySettings.text(); }
 
 	// ---------------------------------------------------------------- the rise and fall colours (EDT, 1.1.0 part B)
 
@@ -4624,10 +4153,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * Hands the panel the colour picker its settings menu's colour rows open (1.1.0 part B); null - the headless
 	 * renderer's and a throwaway test seam's - leaves the rows doing nothing. The plugin's is RuneLite's own.
 	 */
-	public void setColourPicker(@Nullable ColourPicker picker)
-	{
-		colourPicker = picker;
-	}
+	public void setColourPicker(@Nullable ColourPicker picker) { colourPicker = picker; }
 
 	/**
 	 * The rise and fall colours changed - the plugin's {@code ConfigChanged} for {@code upColour} or {@code downColour},
@@ -4636,12 +4162,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * already holds ({@link #redrawMoveColours}). A colour that is null is the built-in one. Saves nothing back and never
 	 * asks the service for anything - what is drawn changes and no figure does - and the same colours again is a redraw.
 	 */
-	public void applyMoveColours(@Nullable Color up, @Nullable Color down)
-	{
-		if (stopped)
-		{
-			return;
-		}
+	public void applyMoveColours(@Nullable Color up, @Nullable Color down) {
+		if (stopped) { return; }
 		upColour = colourOrDefault(up, Widgets.MOVE_UP_DEFAULT);
 		downColour = colourOrDefault(down, Widgets.MOVE_DOWN_TEXT);
 		Widgets.setMoveColours(upColour, downColour);
@@ -4657,12 +4179,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * panel's Slot 1 row shows it and the ticks are put right. A colour that is null is Classic's. Saves nothing back and
 	 * never asks the service for anything; the colours in use do not change.
 	 */
-	public void applySlotColours(@Nullable Color up, @Nullable Color down)
-	{
-		if (stopped)
-		{
-			return;
-		}
+	public void applySlotColours(@Nullable Color up, @Nullable Color down) {
+		if (stopped) { return; }
 		slotUp = colourOrDefault(up, Widgets.MOVE_UP_DEFAULT);
 		slotDown = colourOrDefault(down, Widgets.MOVE_DOWN_TEXT);
 		syncPresetTicks();
@@ -4677,12 +4195,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * nothing is saved back, no tab is brought into view, and the service is never asked for anything. The same values
 	 * again are a repaint.
 	 */
-	public void applyChartColour(boolean single, @Nullable Color colour)
-	{
-		if (stopped)
-		{
-			return;
-		}
+	public void applyChartColour(boolean single, @Nullable Color colour) {
+		if (stopped) { return; }
 		singleChartColour = single;
 		chartColour = colourOrDefault(colour, Widgets.CHART_COLOUR_DEFAULT);
 		singleChartRow.setSelected(single);
@@ -4699,16 +4213,11 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * the choice through {@link Prefs#saveHideAmounts} (the plugin's seam guards that write, so the {@code ConfigChanged} it
 	 * posts is not echoed back at the panel). A stopped panel writes nothing (contract C33).
 	 */
-	public void pressHideAmounts()
-	{
-		if (stopped)
-		{
-			return;
-		}
+	public void pressHideAmounts() {
+		if (stopped) { return; }
 		final boolean next = !hideAmounts;
 		applyHideAmounts(next);
-		if (!updating)
-		{
+		if (!updating) {
 			prefs.saveHideAmounts(next);
 		}
 	}
@@ -4724,21 +4233,14 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * text exactly, because the masks replace what is DRAWN and the panel holds the real figures throughout. The same state
 	 * again is a redraw.
 	 */
-	public void applyHideAmounts(boolean hide)
-	{
-		if (stopped)
-		{
-			return;
-		}
+	public void applyHideAmounts(boolean hide) {
+		if (stopped) { return; }
 		hideAmounts = hide;
 		renderEye();
 		renderValue();
-		if (view == SidebarView.ITEMS)
-		{
+		if (view == SidebarView.ITEMS) {
 			rebuildRows(false);
-		}
-		else
-		{
+		} else {
 			itemsStale = true;
 		}
 		historyView.setAmountsHidden(hide);
@@ -4753,15 +4255,10 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * write, so the {@code ConfigChanged} it posts is not echoed back at the panel). A stopped panel writes nothing (contract
 	 * C33).
 	 */
-	public void pressShowAlchRows(boolean on)
-	{
-		if (stopped)
-		{
-			return;
-		}
+	public void pressShowAlchRows(boolean on) {
+		if (stopped) { return; }
 		applyShowAlchRows(on);
-		if (!updating)
-		{
+		if (!updating) {
 			prefs.saveShowAlchRows(on);
 		}
 	}
@@ -4774,28 +4271,19 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * service is never asked for anything: which rows are listed changes and no figure does - the bank value and the History
 	 * tab are "Include alch-only untradeables"'s alone. The same state again is a redraw; nothing is saved back.
 	 */
-	public void applyShowAlchRows(boolean show)
-	{
-		if (stopped)
-		{
-			return;
-		}
+	public void applyShowAlchRows(boolean show) {
+		if (stopped) { return; }
 		showAlchRows = show;
 		showAlchItem.setSelected(show);
 		// 1.1.1 part S: the tick changes the list a typed search is measured against, whether or not the rows shown change.
 		syncBarPolicy();
-		final List<MovementRow> next = MovementMath.list(rows, search, show);
+		List<MovementRow> next = MovementMath.list(rows, search, show);
 		// The same list - the seed at startUp, a tick with no alch row to show or hide - is nothing to build again.
-		final boolean changed = !next.equals(matching);
+		boolean changed = !next.equals(matching);
 		matching = next;
-		if (changed && view == SidebarView.ITEMS)
-		{
+		if (changed && view == SidebarView.ITEMS) {
 			rebuildRows(true);
-		}
-		else if (changed)
-		{
-			itemsStale = true;
-		}
+		} else if (changed) { itemsStale = true; }
 		renderControl();
 		showCard(chooseCard());
 	}
@@ -4807,24 +4295,17 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * neither n ({@link #matching}) nor m, and a listed one is in both, whatever "Include alch-only untradeables" says of the
 	 * bank value. With a status that carries no alch counts it is {@link Status#bankItems()} as it was.
 	 */
-	private int itemsTotal()
-	{
-		if (status == null)
-		{
-			return 0;
-		}
-		final int alchHere = showAlchRows ? status.alchStacks() : listedAlchRows();
+	private int itemsTotal() {
+		if (status == null) { return 0; }
+		int alchHere = showAlchRows ? status.alchStacks() : listedAlchRows();
 		return Math.max(0, status.bankItems() - status.alchCounted() + alchHere);
 	}
 
 	/** How many of the rows the list shows are alch rows. */
-	private int listedAlchRows()
-	{
+	private int listedAlchRows() {
 		int listed = 0;
-		for (final MovementRow row : matching)
-		{
-			if (MovementMath.isAlch(row))
-			{
+		for (MovementRow row : matching) {
+			if (MovementMath.isAlch(row)) {
 				listed++;
 			}
 		}
@@ -4838,19 +4319,15 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * other tab is flagged ({@link #itemsStale}, {@link #historyStale}) and drawn when the reader switches to it
 	 * ({@link #setView}), so a picker dragged over one tab never pays for the other.
 	 */
-	private void redrawMoveColours()
-	{
+	private void redrawMoveColours() {
 		upColourRow.repaint();
 		downColourRow.repaint();
 		listUpColourRow.repaint();
 		listDownColourRow.repaint();
 		renderValue();
-		if (view == SidebarView.ITEMS)
-		{
+		if (view == SidebarView.ITEMS) {
 			rebuildRows(false);
-		}
-		else
-		{
+		} else {
 			itemsStale = true;
 		}
 		redrawHistory();
@@ -4866,66 +4343,44 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * half-typed trio from ever reaching the fold. The fold's own Min / Max fields judge themselves one at a time
 	 * for the same reason in reverse: either bound is a band on its own.
 	 */
-	private void commitPresets()
-	{
-		if (stopped)
-		{
-			return;
-		}
-		final long[] values = new long[presetFields.length];
-		final boolean[] bad = new boolean[presetFields.length];
+	private void commitPresets() {
+		if (stopped) { return; }
+		long[] values = new long[presetFields.length];
+		boolean[] bad = new boolean[presetFields.length];
 		boolean ok = true;
-		for (int i = 0; i < presetFields.length; i++)
-		{
+		for (int i = 0; i < presetFields.length; i++) {
 			long value;
-			try
-			{
+			try {
 				value = MovementMath.parseGp(presetFields[i].getText().trim());
-			}
-			catch (ParseException e)
-			{
-				value = 0L;
-			}
+			} catch (ParseException e) { value = 0L; }
 			// A band of nothing is not a band: "All" is already the fold's first chip, so 0 is as unreadable
 			// here as "abc" is.
 			values[i] = value;
-			if (value <= 0L)
-			{
+			if (value <= 0L) {
 				bad[i] = true;
 				ok = false;
 			}
 		}
-		for (int i = 0; i < values.length; i++)
-		{
-			for (int j = i + 1; j < values.length; j++)
-			{
-				if (values[i] > 0L && values[i] == values[j])
-				{
+		for (int i = 0; i < values.length; i++) {
+			for (int j = i + 1; j < values.length; j++) {
+				if (values[i] > 0L && values[i] == values[j]) {
 					bad[i] = true;
 					bad[j] = true;
 					ok = false;
 				}
 			}
 		}
-		for (int i = 0; i < presetFields.length; i++)
-		{
+		for (int i = 0; i < presetFields.length; i++) {
 			Widgets.markInvalid(presetFields[i], bad[i]);
 		}
-		if (!ok)
-		{
-			return;
-		}
-		final BandPresets next;
-		try
-		{
+		if (!ok) { return; }
+		BandPresets next;
+		try {
 			next = BandPresets.of(values[0], values[1], values[2]);
-		}
-		catch (IllegalArgumentException refused)
-		{
+		} catch (IllegalArgumentException refused) {
 			// The invariant itself lives in BandPresets; the two loops above are this row's reading of it, and if
 			// the two ever part company the boxes say so rather than throwing out of an action listener.
-			for (Widgets.PlaceholderField field : presetFields)
-			{
+			for (Widgets.PlaceholderField field : presetFields) {
 				Widgets.markInvalid(field, true);
 			}
 			return;
@@ -4942,14 +4397,11 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * that went on showing "1234567" beside a config line reading "1.23m" would be showing a number the plugin no
 	 * longer holds; the rounding is the price of the shorthand and is better seen at once than found later.
 	 */
-	private void renderPresetFields()
-	{
-		final long[] mins = presets.mins();
-		for (int i = 0; i < presetFields.length; i++)
-		{
-			final String text = MovementMath.formatGp(mins[i]);
-			if (!text.equals(presetFields[i].getText()))
-			{
+	private void renderPresetFields() {
+		long[] mins = presets.mins();
+		for (int i = 0; i < presetFields.length; i++) {
+			String text = MovementMath.formatGp(mins[i]);
+			if (!text.equals(presetFields[i].getText())) {
 				presetFields[i].setText(text);
 			}
 			Widgets.markInvalid(presetFields[i], false);
@@ -4957,27 +4409,19 @@ public class BankPriceMovementPanel extends PluginPanel
 	}
 
 	/** The fold's four chips, labelled and explained from the presets (Z3); what each one DOES is its index. */
-	private void renderPresetCells()
-	{
-		for (int i = 0; i < presetCells.length; i++)
-		{
-			final long min = presetMin(i);
+	private void renderPresetCells() {
+		for (int i = 0; i < presetCells.length; i++) {
+			long min = presetMin(i);
 			presetCells[i].setText(presetLabel(i));
 			setHover(presetCells[i], min == 0L ? null : "Items worth " + presetLabel(i) + " each");
 		}
 	}
 
 	/** Chip {@code i}'s lower bound: none for "All", then the three presets, smallest first (Z3). */
-	long presetMin(int i)
-	{
-		return i == 0 ? 0L : presets.mins()[i - 1];
-	}
+	long presetMin(int i) { return i == 0 ? 0L : presets.mins()[i - 1]; }
 
 	/** Chip {@code i}'s text: {@link #ALL_LABEL}, then {@link BandPresets#labels()} (Z3). */
-	String presetLabel(int i)
-	{
-		return i == 0 ? ALL_LABEL : presets.labels()[i - 1];
-	}
+	String presetLabel(int i) { return i == 0 ? ALL_LABEL : presets.labels()[i - 1]; }
 
 	// ---------------------------------------------------------------- the filter (EDT)
 
@@ -4985,22 +4429,16 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * The config changed under us (the plugin's {@code ConfigChanged}, on the EDT): repaint the widgets from
 	 * {@code next} WITHOUT saving it back - the plugin hands the same filter to the service itself.
 	 */
-	public void applyFilter(@Nullable RowFilter next)
-	{
+	public void applyFilter(@Nullable RowFilter next) {
 		// Both config paths post their repaint with invokeLater (the plugin's onConfigChanged), so one can be
 		// drained after shutDown has already removed this panel from the toolbar and dropped its listener; the
 		// same guard onRows, refreshNow and showMore carry (contract C33).
-		if (stopped)
-		{
-			return;
-		}
+		if (stopped) { return; }
 		updating = true;
-		try
-		{
-			final RowFilter old = filter;
+		try {
+			RowFilter old = filter;
 			filter = next == null ? RowFilter.DEFAULT : next;
-			if (!filter.equals(old))
-			{
+			if (!filter.equals(old)) {
 				// AS: the settings page changed the list - the plugin hands the same filter to the service - so its
 				// publish is drawn even while the bank is open, or the list would sit under controls that say
 				// otherwise until the bank closed. The panel's own write echoing back is equal and lifts nothing.
@@ -5011,23 +4449,16 @@ public class BankPriceMovementPanel extends PluginPanel
 			renderBounds();
 			renderValue();
 			renderControl();
-		}
-		finally
-		{
+		} finally {
 			updating = false;
 		}
 	}
 
-	public RowFilter filter()
-	{
-		return filter;
-	}
+	public RowFilter filter() { return filter; }
 
 	/** A window chip: the same code path as the click, for the bridge's {@code window=} verb. */
-	public void selectWindow(@Nullable MovementWindow window)
-	{
-		if (window != null)
-		{
+	public void selectWindow(@Nullable MovementWindow window) {
+		if (window != null) {
 			changeFilter(filter.withWindow(window));
 		}
 	}
@@ -5045,21 +4476,14 @@ public class BankPriceMovementPanel extends PluginPanel
 	 *
 	 * @param sort the column to press; null does nothing (the bridge passes an unparsed word straight through)
 	 */
-	public void clickSort(@Nullable SortMode sort)
-	{
-		if (sort == null)
-		{
-			return;
-		}
+	public void clickSort(@Nullable SortMode sort) {
+		if (sort == null) { return; }
 		changeFilter(sort == filter.sort() ? filter.withDescending(!filter.descending())
 			: filter.withSort(sort).withDescending(true));
 	}
 
 	/** The bridge's {@code dir=asc|desc}: the direction alone. */
-	public void setDescending(boolean descending)
-	{
-		changeFilter(filter.withDescending(descending));
-	}
+	public void setDescending(boolean descending) { changeFilter(filter.withDescending(descending)); }
 
 	/**
 	 * The column and the direction in ONE filter change, for a caller that knows both - the config road and the
@@ -5070,8 +4494,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 *                   null handling
 	 * @param descending true for biggest first
 	 */
-	public void setSort(@Nullable SortMode sort, boolean descending)
-	{
+	public void setSort(@Nullable SortMode sort, boolean descending) {
 		changeFilter(filter.withSort(sort == null ? SortMode.PERCENT_MOVE : sort).withDescending(descending));
 	}
 
@@ -5081,19 +4504,17 @@ public class BankPriceMovementPanel extends PluginPanel
 	 *
 	 * @return false when the text did not parse (the field is red and the filter unchanged)
 	 */
-	public boolean applyMin(@Nullable String text)
-	{
+	public boolean applyMin(@Nullable String text) {
 		minField.setText(text == null ? "" : text);
-		final boolean ok = applyBound(minField, true);
+		boolean ok = applyBound(minField, true);
 		setFoldOpen(true);
 		return ok;
 	}
 
 	/** {@link #applyMin} for the Max field. */
-	public boolean applyMax(@Nullable String text)
-	{
+	public boolean applyMax(@Nullable String text) {
 		maxField.setText(text == null ? "" : text);
-		final boolean ok = applyBound(maxField, false);
+		boolean ok = applyBound(maxField, false);
 		setFoldOpen(true);
 		return ok;
 	}
@@ -5102,8 +4523,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * A preset, the fold's "x" or the EMPTY card's "Clear price range" (N 3.5): both bounds in one filter
 	 * change, and the fields follow - the one place a click rewrites them.
 	 */
-	public void applyBand(long min, long max)
-	{
+	public void applyBand(long min, long max) {
 		changeFilter(filter.withGpMin(Math.max(0L, min)).withGpMax(Math.max(0L, max)));
 		renderBounds();
 	}
@@ -5125,30 +4545,19 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * keystroke that did the work - so the list is not built twice for one wish. Nothing is remembered: the search is
 	 * not a setting, and nothing is written. And the text is the player's: it is never logged.
 	 */
-	void applySearch(@Nullable String text)
-	{
-		if (stopped)
-		{
-			return;
-		}
+	void applySearch(@Nullable String text) {
+		if (stopped) { return; }
 		final String typed = text == null ? "" : text;
-		if (!searchField.getText().equals(typed))
-		{
+		if (!searchField.getText().equals(typed)) {
 			settingSearch = true;
-			try
-			{
+			try {
 				searchField.setText(typed);
-			}
-			finally
-			{
+			} finally {
 				settingSearch = false;
 			}
 		}
-		final String wanted = typed.trim();
-		if (wanted.equals(search))
-		{
-			return;
-		}
+		String wanted = typed.trim();
+		if (wanted.equals(search)) { return; }
 		search = wanted;
 		liftBankHold();
 		matching = MovementMath.list(rows, search, showAlchRows);
@@ -5185,17 +4594,12 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * player carries (the service's carried reader, addendum Y) covers the rest of the items; inside the cooldown
 	 * NOTHING refreshed, so there the wait line is the true answer, and it stays.
 	 */
-	public void refreshNow()
-	{
-		if (stopped)
-		{
-			return;
-		}
+	public void refreshNow() {
+		if (stopped) { return; }
 		glowDismissed = true;
 		stopGlow();
-		final Runnable hook = openBankRefresh();
-		if (hook != null)
-		{
+		Runnable hook = openBankRefresh();
+		if (hook != null) {
 			// Lifted before the hook runs, so an answer that came back at once would still be drawn.
 			liftBankHold();
 			hook.run();
@@ -5239,16 +4643,11 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * that is glowing because the list is not up to date would be the one sentence on the card that is false. A
 	 * refusal still answers in the problem row.
 	 */
-	public void refreshPricesNow()
-	{
-		if (stopped)
-		{
-			return;
-		}
+	public void refreshPricesNow() {
+		if (stopped) { return; }
 		// Before the service is told, so an answer that came back at once would still be drawn.
 		liftBankHold();
-		if (!glowRunning())
-		{
+		if (!glowRunning()) {
 			startRefreshAck();
 		}
 		// Out loud (AS8's false): nothing else refreshed here, so a cooldown refusal is the answer, and says so.
@@ -5262,8 +4661,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * ({@link BankPriceMovementPanel#renderRefreshLink}) instead of being read back out of the label, and one
 	 * timer carries all of it at the delay the phase names.
 	 */
-	private enum RefreshPhase
-	{
+	private enum RefreshPhase {
 		/** Nothing in flight: the control's resting word. */
 		IDLE(0, REFRESH_TEXT),
 		/** Beat one: the tap has been taken. */
@@ -5275,8 +4673,7 @@ public class BankPriceMovementPanel extends PluginPanel
 		private final int millis;
 		private final String text;
 
-		RefreshPhase(int millis, String text)
-		{
+		RefreshPhase(int millis, String text) {
 			this.millis = millis;
 			this.text = text;
 		}
@@ -5286,56 +4683,38 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * Puts "Refreshing..." on the caption row's link and starts the sequence again from the top - so a second tap
 	 * during either beat restarts it rather than shortening it.
 	 */
-	private void startRefreshAck()
-	{
-		setRefreshPhase(RefreshPhase.ACKNOWLEDGING);
-	}
+	private void startRefreshAck() { setRefreshPhase(RefreshPhase.ACKNOWLEDGING); }
 
 	/**
 	 * The acknowledgement timer's action: "Refreshing..." becomes "Up to date" and the fade timer starts (P2).
 	 * Package-private so a test can drive the sequence without waiting {@link #REFRESH_ACK_MILLIS} of real time.
 	 */
-	void fireRefreshAck()
-	{
-		setRefreshPhase(stopped ? RefreshPhase.IDLE : RefreshPhase.UP_TO_DATE);
-	}
+	void fireRefreshAck() { setRefreshPhase(stopped ? RefreshPhase.IDLE : RefreshPhase.UP_TO_DATE); }
 
 	/**
 	 * The fade timer's action: "Up to date" goes back to "Refresh" (P2). Package-private for the same reason as
 	 * {@link #fireRefreshAck()} - a minute is not a thing to wait for in a test.
 	 */
-	void fireUpToDate()
-	{
-		clearRefreshAck();
-	}
+	void fireUpToDate() { clearRefreshAck(); }
 
 	/**
 	 * Puts "Refresh" back and stops the timer; safe at any time, and called from {@link #stop()} so a panel the
 	 * client has removed leaves nothing ticking (P2).
 	 */
-	void clearRefreshAck()
-	{
-		setRefreshPhase(RefreshPhase.IDLE);
-	}
+	void clearRefreshAck() { setRefreshPhase(RefreshPhase.IDLE); }
 
 	/**
 	 * Enters a beat: the word goes on the link, the one timer is restarted at that beat's delay - or stopped, at
 	 * {@link RefreshPhase#IDLE}, which is where a dead panel and a faded link both end.
 	 */
-	private void setRefreshPhase(RefreshPhase phase)
-	{
+	private void setRefreshPhase(RefreshPhase phase) {
 		refreshPhase = phase;
 		renderRefreshLink();
-		if (refreshTimer != null)
-		{
+		if (refreshTimer != null) {
 			refreshTimer.stop();
 		}
-		if (phase.millis <= 0)
-		{
-			return;
-		}
-		if (refreshTimer == null)
-		{
+		if (phase.millis <= 0) { return; }
+		if (refreshTimer == null) {
 			refreshTimer = new Timer(phase.millis, e -> fireRefreshTimer());
 			refreshTimer.setRepeats(false);
 		}
@@ -5345,44 +4724,26 @@ public class BankPriceMovementPanel extends PluginPanel
 	}
 
 	/** The timer's action, dispatched on the beat that armed it: one beat ends where the next begins. */
-	private void fireRefreshTimer()
-	{
-		if (refreshPhase == RefreshPhase.ACKNOWLEDGING)
-		{
+	private void fireRefreshTimer() {
+		if (refreshPhase == RefreshPhase.ACKNOWLEDGING) {
 			fireRefreshAck();
-		}
-		else if (refreshPhase == RefreshPhase.UP_TO_DATE)
-		{
-			fireUpToDate();
-		}
+		} else if (refreshPhase == RefreshPhase.UP_TO_DATE) { fireUpToDate(); }
 	}
 
 	/** The link's word, from the phase alone. */
-	private void renderRefreshLink()
-	{
-		refreshLabel.setText(refreshPhase.text);
-	}
+	private void renderRefreshLink() { refreshLabel.setText(refreshPhase.text); }
 
 	/** Whether the caption row's link is acknowledging a tap right now ("Refreshing...", the first beat). */
-	boolean refreshAcknowledging()
-	{
-		return refreshPhase == RefreshPhase.ACKNOWLEDGING;
-	}
+	boolean refreshAcknowledging() { return refreshPhase == RefreshPhase.ACKNOWLEDGING; }
 
 	/** Whether the link is standing on "Up to date" - the second beat, waiting for its minute (P2). */
-	boolean upToDateShowing()
-	{
-		return refreshPhase == RefreshPhase.UP_TO_DATE;
-	}
+	boolean upToDateShowing() { return refreshPhase == RefreshPhase.UP_TO_DATE; }
 
 	/**
 	 * Whether any of the link's timers is still running - a beat's, or the glow's since addendum AS - the tests' proof
 	 * that {@link #stop()} left nothing ticking.
 	 */
-	boolean refreshTimersRunning()
-	{
-		return (refreshTimer != null && refreshTimer.isRunning()) || glowRunning();
-	}
+	boolean refreshTimersRunning() { return (refreshTimer != null && refreshTimer.isRunning()) || glowRunning(); }
 
 	// ---------------------------------------------------------------- the bank hold and the glow (EDT, addendum AS)
 
@@ -5414,14 +4775,9 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * link and the stored publish are all the EDT's. A stopped panel ignores it: the plugin posts with
 	 * {@code invokeLater}, so the last word can land after {@code shutDown}, and a dead panel must not start a timer.
 	 */
-	public void setBankHold(boolean open, boolean pending, int heldEvents, int reads)
-	{
-		if (stopped)
-		{
-			return;
-		}
-		if (!SwingUtilities.isEventDispatchThread())
-		{
+	public void setBankHold(boolean open, boolean pending, int heldEvents, int reads) {
+		if (stopped) { return; }
+		if (!SwingUtilities.isEventDispatchThread()) {
 			SwingUtilities.invokeLater(() -> setBankHold(open, pending, heldEvents, reads));
 			return;
 		}
@@ -5432,13 +4788,11 @@ public class BankPriceMovementPanel extends PluginPanel
 		bankHeldEvents = heldEvents;
 		bankReads = reads;
 		glowDismissed = false;
-		if (!open || newVisit || newChange)
-		{
+		if (!open || newVisit || newChange) {
 			bankHoldLifted = false;
 		}
 		syncGlow();
-		if (!open)
-		{
+		if (!open) {
 			// The replay section 7.2 asks for: "when open goes false". Only then - with the bank still open, a hold the
 			// reader lifted is answered by the publish their act causes, which supersedes whatever is stored; replaying
 			// the stored one here as well would draw a stale picture a frame before the right one.
@@ -5458,10 +4812,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * things a click would be; since AS8 the click refreshes everything with or without it, and the hover is one
 	 * sentence in every state.
 	 */
-	public void setBankRefresh(@Nullable Runnable refresh)
-	{
-		bankRefresh = stopped ? null : refresh;
-	}
+	public void setBankRefresh(@Nullable Runnable refresh) { bankRefresh = stopped ? null : refresh; }
 
 	/**
 	 * What a click on the Refresh link runs BEFORE its price re-check: the plugin's hook while the bank is open, and
@@ -5471,9 +4822,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * would be. The volatile field is read once, so the answer is one hook and not two reads of it.
 	 */
 	@Nullable
-	private Runnable openBankRefresh()
-	{
-		final Runnable hook = bankRefresh;
+	private Runnable openBankRefresh() {
+		Runnable hook = bankRefresh;
 		return bankOpen ? hook : null;
 	}
 
@@ -5482,10 +4832,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * the bank is open unless the hold has been lifted - by the reader ({@link #liftBankHold}) or by a bank the
 	 * sidebar has not drawn ({@link #carriesNewBank}).
 	 */
-	private boolean holding()
-	{
-		return !active || (bankOpen && !bankHoldLifted);
-	}
+	private boolean holding() { return !active || (bankOpen && !bankHoldLifted); }
 
 	/**
 	 * Whether {@code candidate} carries a bank this sidebar has not drawn: another capture than the one on screen
@@ -5503,8 +4850,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * let through once, for {@link #liftBankHold}'s reason: a status-only publish can land between a read and its
 	 * recompute, carrying the new stamp over the old rows, and the recompute must not then be stored.
 	 */
-	private boolean carriesNewBank(@Nullable Status candidate)
-	{
+	private boolean carriesNewBank(@Nullable Status candidate) {
 		return candidate != null && (status == null || candidate.bankAtMillis() != status.bankAtMillis());
 	}
 
@@ -5514,14 +4860,10 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * publish stored for either reason is built exactly once, by whichever of them ends the hold, and never while
 	 * the other still holds it.
 	 */
-	private void releaseHeld()
-	{
-		if (stopped || !pendingPublish || holding())
-		{
-			return;
-		}
-		final List<MovementRow> newRows = pendingRows;
-		final Status newStatus = pendingStatus;
+	private void releaseHeld() {
+		if (stopped || !pendingPublish || holding()) { return; }
+		List<MovementRow> newRows = pendingRows;
+		Status newStatus = pendingStatus;
 		pendingPublish = false;
 		pendingRows = null;
 		pendingStatus = null;
@@ -5549,10 +4891,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * the stored one ({@link #onRows} drops it on building), and the stored one is still replayed when the bank closes
 	 * should no answer ever come.
 	 */
-	private void liftBankHold()
-	{
-		if (bankOpen)
-		{
+	private void liftBankHold() {
+		if (bankOpen) {
 			bankHoldLifted = true;
 		}
 	}
@@ -5561,20 +4901,13 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * Whether the ring should be lit right now (section 7.3): the sidebar showing the link, the bank open and a change
 	 * owed - and no click on the link since the plugin last spoke.
 	 */
-	private boolean glowWanted()
-	{
-		return !stopped && active && bankOpen && bankPending && !glowDismissed;
-	}
+	private boolean glowWanted() { return !stopped && active && bankOpen && bankPending && !glowDismissed; }
 
 	/** Starts or stops the ring to match {@link #glowWanted()} - the one road every trigger takes. */
-	private void syncGlow()
-	{
-		if (glowWanted())
-		{
+	private void syncGlow() {
+		if (glowWanted()) {
 			startGlow();
-		}
-		else
-		{
+		} else {
 			stopGlow();
 		}
 	}
@@ -5588,18 +4921,12 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * because "the link's text stays 'Refresh' while glowing" (section 7.3), and a new change makes "Up to date" the
 	 * one thing on the card that is no longer true.
 	 */
-	private void startGlow()
-	{
-		if (glowRunning())
-		{
-			return;
-		}
-		if (refreshPhase != RefreshPhase.IDLE)
-		{
+	private void startGlow() {
+		if (glowRunning()) { return; }
+		if (refreshPhase != RefreshPhase.IDLE) {
 			clearRefreshAck();
 		}
-		if (glowTimer == null)
-		{
+		if (glowTimer == null) {
 			glowTimer = new Timer(GLOW_TICK_MILLIS, e -> fireGlow());
 			glowTimer.setRepeats(true);
 		}
@@ -5608,12 +4935,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	}
 
 	/** Puts the ring out: the timer stops, and one last repaint of its region takes its last frame off the card. */
-	private void stopGlow()
-	{
-		if (!glowRunning())
-		{
-			return;
-		}
+	private void stopGlow() {
+		if (!glowRunning()) { return; }
 		glowTimer.stop();
 		repaintGlow();
 	}
@@ -5632,36 +4955,23 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * frame arriving when the ring is out - queued before {@link #stopGlow()}, or after {@link #stop()} - does nothing,
 	 * so nothing is ever repainted for a ring that is not lit.
 	 */
-	void fireGlow()
-	{
-		if (stopped || !glowRunning())
-		{
-			return;
-		}
+	void fireGlow() {
+		if (stopped || !glowRunning()) { return; }
 		repaintGlow();
 	}
 
 	/** Asks Swing to repaint the ring's region of the hero card ({@link #glowRegion}), and nothing else. */
-	private void repaintGlow()
-	{
-		hero.repaint(glowRegion());
-	}
+	private void repaintGlow() { hero.repaint(glowRegion()); }
 
 	/** Whether the ring round the link is lit right now: its timer is running (section 7.3). */
-	boolean glowRunning()
-	{
-		return glowTimer != null && glowTimer.isRunning();
-	}
+	boolean glowRunning() { return glowTimer != null && glowTimer.isRunning(); }
 
 	/**
 	 * How bright the ring is right now, from 0 to 1 - its alpha: the {@link #breath} at the time since it lit, by
 	 * {@link #glowClock}; and 0 whenever it is out. Read by the card each time it paints, which is what makes the
 	 * breath the clock's and not the frames' ({@link #fireGlow}).
 	 */
-	double glowLevel()
-	{
-		return glowRunning() ? breath(glowClock.getAsLong() - glowStartedAtMillis) : 0d;
-	}
+	double glowLevel() { return glowRunning() ? breath(glowClock.getAsLong() - glowStartedAtMillis) : 0d; }
 
 	/**
 	 * The breath at {@code elapsedMillis} into it: {@code GLOW_FLOOR + (1 - GLOW_FLOOR) * (1 - cos(2 pi t /
@@ -5671,9 +4981,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * <p>The time is taken round one breath before the cosine, so its argument stays inside one turn however long the
 	 * ring stays lit, and a time before the start - a clock put back - reads as a phase like any other.
 	 */
-	static double breath(long elapsedMillis)
-	{
-		final long t = Math.floorMod(elapsedMillis, (long) GLOW_BREATH_MILLIS);
+	static double breath(long elapsedMillis) {
+		long t = Math.floorMod(elapsedMillis, (long) GLOW_BREATH_MILLIS);
 		return GLOW_FLOOR + (1d - GLOW_FLOOR) * (1d - Math.cos(2d * Math.PI * t / GLOW_BREATH_MILLIS)) / 2d;
 	}
 
@@ -5682,32 +4991,24 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * puts the monotonic clock back. Set it BEFORE the ring lights: the breath's start is stamped by the clock in force
 	 * at that moment ({@link #startGlow}).
 	 */
-	void setGlowClock(@Nullable LongSupplier now)
-	{
+	void setGlowClock(@Nullable LongSupplier now) {
 		glowClock = now == null ? BankPriceMovementPanel::monotonicMillis : now;
 	}
 
 	/** Milliseconds off {@link System#nanoTime}: a clock that only moves forward, for {@link #glowClock}. */
-	private static long monotonicMillis()
-	{
-		return System.nanoTime() / 1_000_000L;
-	}
+	private static long monotonicMillis() { return System.nanoTime() / 1_000_000L; }
 
 	/** The ring's timer, or null before it first ran - for the tests that check its period and that it repeats. */
 	@Nullable
-	Timer glowTimer()
-	{
-		return glowTimer;
-	}
+	Timer glowTimer() { return glowTimer; }
 
 	/**
 	 * The box the ring runs round, in the hero card's coordinates: the Refresh link's bounds,
 	 * {@link #GLOW_RING_EXTRA_RIGHT} px wider on the right. Read from where the link is NOW, so the ring follows it
 	 * wherever the card's layout puts it.
 	 */
-	private Rectangle glowBox()
-	{
-		final Rectangle box = SwingUtilities.convertRectangle(refreshLabel.getParent(), refreshLabel.getBounds(), hero);
+	private Rectangle glowBox() {
+		Rectangle box = SwingUtilities.convertRectangle(refreshLabel.getParent(), refreshLabel.getBounds(), hero);
 		box.width += GLOW_RING_EXTRA_RIGHT;
 		return box;
 	}
@@ -5716,9 +5017,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * What one frame repaints: the ring's box grown by the halo's reach on every side ({@link #GLOW_HALO_REACH}), in
 	 * the hero card's coordinates - the whole of what {@link #paintRing} can draw there, and nothing more.
 	 */
-	private Rectangle glowRegion()
-	{
-		final Rectangle region = glowBox();
+	private Rectangle glowRegion() {
+		Rectangle region = glowBox();
 		region.grow(GLOW_HALO_REACH, GLOW_HALO_REACH);
 		return region;
 	}
@@ -5735,39 +5035,28 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * {@link #paintComponent} is {@code JPanel}'s own and nothing else, so every picture of a sidebar with no change
 	 * owed - the four pinned renders among them - is byte for byte the picture a plain card makes.
 	 */
-	private final class HeroCard extends JPanel
-	{
-		HeroCard()
-		{
-			super(new DynamicGridLayout(0, 1, 0, 0));
-		}
+	private final class HeroCard extends JPanel {
+		HeroCard() { super(new DynamicGridLayout(0, 1, 0, 0)); }
 
 		@Override
-		protected void paintComponent(Graphics g)
-		{
+		protected void paintComponent(Graphics g) {
 			super.paintComponent(g);
-			if (glowRunning())
-			{
+			if (glowRunning()) {
 				paintRing(g, glowBox(), glowLevel());
 			}
 		}
 
 		@Override
-		protected void paintChildren(Graphics g)
-		{
+		protected void paintChildren(Graphics g) {
 			super.paintChildren(g);
-			if (pouchHint)
-			{
-				final Graphics2D g2 = (Graphics2D) g.create();
-				try
-				{
+			if (pouchHint) {
+				Graphics2D g2 = (Graphics2D) g.create();
+				try {
 					g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 					g2.setColor(Widgets.CHART_COLOUR_DEFAULT);
-					final Rectangle b = SwingUtilities.convertRectangle(gearLabel.getParent(), gearLabel.getBounds(), hero);
+					Rectangle b = SwingUtilities.convertRectangle(gearLabel.getParent(), gearLabel.getBounds(), hero);
 					g2.fillOval(b.x + b.width - 4, b.y, 6, 6);
-				}
-				finally
-				{
+				} finally {
 					g2.dispose();
 				}
 			}
@@ -5787,15 +5076,10 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * the card's own painting state is untouched. Static and package-private: it depends on nothing but its arguments,
 	 * and a test can ask it for any level.
 	 */
-	static void paintRing(Graphics g, Rectangle box, double level)
-	{
-		if (level <= 0d)
-		{
-			return;
-		}
-		final Graphics2D g2 = (Graphics2D) g.create();
-		try
-		{
+	static void paintRing(Graphics g, Rectangle box, double level) {
+		if (level <= 0d) { return; }
+		Graphics2D g2 = (Graphics2D) g.create();
+		try {
 			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
 			// Outermost first, as rendered: the halo's two 1 px rings stacked outward from the box's edge (centre lines
@@ -5803,9 +5087,7 @@ public class BankPriceMovementPanel extends PluginPanel
 			ring(g2, box, 1.5d, 1f, level * GLOW_HALO_FAR_ALPHA);
 			ring(g2, box, 0.5d, 1f, level * GLOW_HALO_NEAR_ALPHA);
 			ring(g2, box, -GLOW_STROKE / 2d, GLOW_STROKE, level);
-		}
-		finally
-		{
+		} finally {
 			g2.dispose();
 		}
 	}
@@ -5816,13 +5098,9 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * offset - {@link #GLOW_CORNER} on the main ring's centre line and 2 px more for every px further out - so the
 	 * three rings are concentric. An alpha that rounds to nothing draws nothing.
 	 */
-	private static void ring(Graphics2D g, Rectangle box, double offset, float width, double alpha)
-	{
-		final int a = (int) Math.round(255d * Math.max(0d, Math.min(1d, alpha)));
-		if (a <= 0)
-		{
-			return;
-		}
+	private static void ring(Graphics2D g, Rectangle box, double offset, float width, double alpha) {
+		int a = (int) Math.round(255d * Math.max(0d, Math.min(1d, alpha)));
+		if (a <= 0) { return; }
 		final double arc = GLOW_CORNER + GLOW_STROKE + 2d * offset;
 		g.setColor(new Color(GLOW_COLOUR.getRed(), GLOW_COLOUR.getGreen(), GLOW_COLOUR.getBlue(), a));
 		g.setStroke(new BasicStroke(width));
@@ -5842,22 +5120,15 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * band of "items priced 0 and up", which is not a band at all. Every road in - Enter, focus lost, a preset,
 	 * the dev bridge - therefore ends with the field spelling the filter it produced.
 	 */
-	private boolean applyBound(Widgets.PlaceholderField field, boolean min)
-	{
-		final String text = field.getText().trim();
-		final long value;
-		if (text.isEmpty())
-		{
+	private boolean applyBound(Widgets.PlaceholderField field, boolean min) {
+		String text = field.getText().trim();
+		long value;
+		if (text.isEmpty()) {
 			value = 0L;
-		}
-		else
-		{
-			try
-			{
+		} else {
+			try {
 				value = MovementMath.parseGp(text);
-			}
-			catch (ParseException e)
-			{
+			} catch (ParseException e) {
 				Widgets.markInvalid(field, true);
 				return false;
 			}
@@ -5868,17 +5139,15 @@ public class BankPriceMovementPanel extends PluginPanel
 	}
 
 	/** Every user change lands here: repaint, then save and tell the service - unless nothing changed. */
-	private void changeFilter(RowFilter next)
-	{
-		final RowFilter old = filter;
+	private void changeFilter(RowFilter next) {
+		RowFilter old = filter;
 		filter = next == null ? RowFilter.DEFAULT : next;
 		followWindow(old);
 		renderChips();
 		// The hero follows the lit chip at once (M6 step 3): the summary already holds every window.
 		renderValue();
 		renderControl();
-		if (!updating && !filter.equals(old))
-		{
+		if (!updating && !filter.equals(old)) {
 			prefs.save(filter);
 			// AS: the reader asked for another list, so the list they asked for is built even while the bank is
 			// open. Lifted BEFORE the service is told, so an answer that came back at once would still be let through.
@@ -5895,17 +5164,14 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * {@code window=}) and the settings page's ({@link #applyFilter}) - and a no-op when the window stayed, so a band
 	 * or a column never moves the chart off a range its own chips chose.
 	 */
-	private void followWindow(RowFilter old)
-	{
-		if (old == null || old.window() != filter.window())
-		{
+	private void followWindow(RowFilter old) {
+		if (old == null || old.window() != filter.window()) {
 			historyView.setRange(BankHistoryRange.forWindow(filter.window()));
 		}
 	}
 
 	/** Every header repaint at once - after a build or a publish. */
-	private void renderAll()
-	{
+	private void renderAll() {
 		renderView();
 		renderChips();
 		renderValue();
@@ -5917,21 +5183,18 @@ public class BankPriceMovementPanel extends PluginPanel
 	/**
 	 * Lights the window chip of the filter's window and the preset whose exact band the filter is.
 	 */
-	private void renderChips()
-	{
-		final PortfolioSummary summary = portfolio();
+	private void renderChips() {
+		PortfolioSummary summary = portfolio();
 		// AU (amendment 9.6): in History a chip is DIMMED exactly when its window has no reading old enough behind it,
 		// which is when the card's move for it is null. Read once for the five chips; never in Items.
 		final boolean history = view == SidebarView.HISTORY;
-		final LocalDate today = history ? today() : null;
-		final BankHistorySeries series = history ? drawnHistory(today) : null;
-		for (Map.Entry<MovementWindow, JLabel> e : windowChips.entrySet())
-		{
-			final MovementWindow w = e.getKey();
+		LocalDate today = history ? today() : null;
+		BankHistorySeries series = history ? drawnHistory(today) : null;
+		for (Map.Entry<MovementWindow, JLabel> e : windowChips.entrySet()) {
+			MovementWindow w = e.getKey();
 			Widgets.chip(e.getValue(), w == filter.window(), history && historyMove(series, today, w, summary) == null);
 		}
-		for (int i = 0; i < presetCells.length; i++)
-		{
+		for (int i = 0; i < presetCells.length; i++) {
 			Widgets.chip(presetCells[i], presetLit(filter, presetMin(i)));
 		}
 	}
@@ -5943,10 +5206,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * <p>The band and not the chip's PLACE since addendum Z (Z3): the four bounds are the reader's now, so the
 	 * only thing that can be asked of a filter is whether it is a given one.
 	 */
-	static boolean presetLit(RowFilter filter, long min)
-	{
-		return filter.gpMax() == 0L && filter.gpMin() == min;
-	}
+	static boolean presetLit(RowFilter filter, long min) { return filter.gpMax() == 0L && filter.gpMin() == min; }
 
 	/**
 	 * Paints the two fields from the filter - on construction, {@link #applyFilter}, {@link #applyBand} and
@@ -5954,8 +5214,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * the filter's value keeps its text ("100k" stays "100k" when the config says 100000); otherwise the exact
 	 * figure goes in, "" for no bound.
 	 */
-	private void renderBounds()
-	{
+	private void renderBounds() {
 		renderBound(minField, filter.gpMin());
 		renderBound(maxField, filter.gpMax());
 	}
@@ -5965,27 +5224,17 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * which is what shows the placeholder - so a "0" the user or the bridge typed is rewritten even though it
 	 * parses to the value the filter holds (P3); every other value keeps whatever text already means it.
 	 */
-	private static void renderBound(Widgets.PlaceholderField field, long value)
-	{
-		final String text = field.getText().trim();
+	private static void renderBound(Widgets.PlaceholderField field, long value) {
+		String text = field.getText().trim();
 		boolean same;
-		if (value == 0L)
-		{
+		if (value == 0L) {
 			same = text.isEmpty();
-		}
-		else
-		{
-			try
-			{
+		} else {
+			try {
 				same = MovementMath.parseGp(text) == value;
-			}
-			catch (ParseException e)
-			{
-				same = false;
-			}
+			} catch (ParseException e) { same = false; }
 		}
-		if (!same)
-		{
+		if (!same) {
 			field.setText(value == 0L ? "" : MovementMath.formatExact(value));
 		}
 		Widgets.markInvalid(field, false);
@@ -6000,25 +5249,24 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * whatever the gp band says (M1): a Min / Max change repaints nothing here (M6 step 4). Whether the card is
 	 * IN the header is {@link #syncHeader}'s business.
 	 */
-	private void renderValue()
-	{
-		final PortfolioSummary summary = portfolio();
-		final MovementWindow window = filter.window();
-		final WindowMove move = summary.move(window);
+	private void renderValue() {
+		PortfolioSummary summary = portfolio();
+		MovementWindow window = filter.window();
+		WindowMove move = summary.move(window);
 		// AU: in History the card compares the total NOW with the reader's own RECORDED total of the window's day
 		// (amendment 9.6) - the headline stays the portfolio's value in both views, so only the move line, the
 		// footnote and the line under it read the series. Everything below is the Items card to the pixel otherwise.
 		final boolean history = view == SidebarView.HISTORY;
-		final LocalDate today = history ? today() : null;
-		final BankHistorySeries series = history ? drawnHistory(today) : null;
-		final BankHistoryMath.Change change = history ? historyMove(series, today, window, summary) : null;
-		final int sign = history ? (change == null ? 0 : Long.signum(change.deltaGp())) : signum(move);
+		LocalDate today = history ? today() : null;
+		BankHistorySeries series = history ? drawnHistory(today) : null;
+		BankHistoryMath.Change change = history ? historyMove(series, today, window, summary) : null;
+		int sign = history ? (change == null ? 0 : Long.signum(change.deltaGp())) : signum(move);
 		// The TRIANGLE keeps the constant and the two figures take the lifted red (see Widgets.MOVE_DOWN_TEXT):
 		// a 23 px solid glyph is not small text and needs no lift, while the figures beside it are 18 px.
 		// Items keeps the card's own colour rules (moveColor / moveTextColor / edgeColor, on the window's move); History
 		// colours by the sign of the recorded change through the same Widgets.move they wrap.
-		final Color moveColour = history ? Widgets.move(sign, Widgets.Kind.MARK) : moveColor(move);
-		final Color textColour = history ? Widgets.move(sign, Widgets.Kind.FIGURE) : moveTextColor(move);
+		Color moveColour = history ? Widgets.move(sign, Widgets.Kind.MARK) : moveColor(move);
+		Color textColour = history ? Widgets.move(sign, Widgets.Kind.FIGURE) : moveTextColor(move);
 		hero.setBorder(Widgets.card(history ? Widgets.move(sign, Widgets.Kind.EDGE) : edgeColor(move)));
 
 		// The total shares its line with the Refresh link (1.0.9; it was the settings gear from Q1 until then), so what
@@ -6027,8 +5275,7 @@ public class BankPriceMovementPanel extends PluginPanel
 		// 1.1.0 part E: the total reads its fixed mask while the amounts are hidden - the card is the one place both tabs share.
 		Widgets.setFitted(totalLabel, AmountMask.amount(hideAmounts, MovementMath.formatGp(summary.valueNow())),
 			CARD_INNER - refreshReserve() - ROW_GAP);
-		if (history ? change == null : move == null)
-		{
+		if (history ? change == null : move == null) {
 			triangleLabel.setIcon(null);
 			triangleLabel.setBorder(null);
 			deltaLabel.setText(MovementMath.DASH);
@@ -6037,11 +5284,9 @@ public class BankPriceMovementPanel extends PluginPanel
 			// figure is hidden, so the two never print "-  -".
 			pctLabel.setText(heroVisibility.gp() ? "" : MovementMath.DASH);
 			pctLabel.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-		}
-		else
-		{
-			final long deltaGp = history ? change.deltaGp() : move.deltaGp();
-			final Double deltaPct = history ? change.pct() : move.deltaPct();
+		} else {
+			long deltaGp = history ? change.deltaGp() : move.deltaGp();
+			Double deltaPct = history ? change.pct() : move.deltaPct();
 			triangleLabel.setIcon(sign > 0 ? Widgets.triangleUp(moveColour) : sign < 0 ? Widgets.triangleDown(moveColour) : null);
 			triangleLabel.setBorder(sign == 0 ? null : new EmptyBorder(0, 0, 0, ICON_GAP));
 			deltaLabel.setText(AmountMask.change(hideAmounts, MovementMath.formatDelta(deltaGp)));
@@ -6060,7 +5305,7 @@ public class BankPriceMovementPanel extends PluginPanel
 		// B101). The footnote is the line that carries the provenance, so it is the line that reddens; the whole
 		// reason goes under the figure in the card's hover, which has no 191 px budget (AF). NOT the problem row: L11 pins
 		// Status.problem() null while a stored baseline stands, and that is deliberate.
-		final String warning = status == null || !status.degraded() ? null : status.degradedReason();
+		String warning = status == null || !status.degraded() ? null : status.degradedReason();
 		footnoteLabel.setForeground(warning == null ? ColorScheme.LIGHT_GRAY_COLOR : ColorScheme.PROGRESS_ERROR_COLOR);
 		syncHero();
 
@@ -6068,7 +5313,7 @@ public class BankPriceMovementPanel extends PluginPanel
 		// numbers"); the rest of the card has none. It may be EMPTY - the total hidden by its own switch has no number to
 		// write out - and an empty one is no tooltip at all (setHover). 1.1.0 part E: with the amounts hidden it is the mask.
 		// The reddened footnote says why on its own hover, and has none otherwise (setFitted had hung its text there).
-		final String tip = hideAmounts ? hiddenValueTooltip(heroVisibility, warning) : valueTooltip(summary, heroVisibility, warning);
+		String tip = hideAmounts ? hiddenValueTooltip(heroVisibility, warning) : valueTooltip(summary, heroVisibility, warning);
 		setHover(totalLabel, tip);
 		setHover(footnoteLabel, warning);
 		// The update line says how often the figures step - which the live switch changes. AU: in History the same line says
@@ -6088,22 +5333,18 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * not change height with the words - everything under it, and every picture, would move - so the Items line carries
 	 * the difference as a top margin, which also keeps its baseline where the 12 px line had it.
 	 */
-	private void faceUpdateLine(boolean history)
-	{
-		final Font face = Widgets.sans(history ? UPDATE_HISTORY_SIZE : UPDATE_SIZE);
-		if (!face.equals(updateLabel.getFont()))
-		{
+	private void faceUpdateLine(boolean history) {
+		Font face = Widgets.sans(history ? UPDATE_HISTORY_SIZE : UPDATE_SIZE);
+		if (!face.equals(updateLabel.getFont())) {
 			updateLabel.setFont(face);
 		}
 		int spare = 0;
-		if (!history)
-		{
+		if (!history) {
 			spare = Math.max(0, updateLabel.getFontMetrics(Widgets.sans(UPDATE_HISTORY_SIZE)).getHeight()
 				- updateLabel.getFontMetrics(face).getHeight());
 		}
-		final Insets now = updateLabel.getInsets();
-		if (now.top != spare)
-		{
+		Insets now = updateLabel.getInsets();
+		if (now.top != spare) {
 			updateLabel.setBorder(spare == 0 ? null : new EmptyBorder(spare, 0, 0, 0));
 		}
 	}
@@ -6131,8 +5372,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 *                  change its answer for a fixed status at midnight
 	 */
 	static String provenanceText(@Nullable Status status, @Nullable MovementWindow window, @Nullable WindowMove move,
-		long nowMillis)
-	{
+		long nowMillis) {
 		return provenanceText(status, window, move, nowMillis, null);
 	}
 
@@ -6158,25 +5398,18 @@ public class BankPriceMovementPanel extends PluginPanel
 	 *                service's own recompute - the same beat the update line changes on
 	 */
 	static String provenanceText(@Nullable Status status, @Nullable MovementWindow window, @Nullable WindowMove move,
-		long nowMillis, @Nullable ViewOptions options)
-	{
-		final StringBuilder sb = new StringBuilder(48);
-		final LocalDate day = footnoteDay(status, window, move, options);
-		if (day != null)
-		{
+		long nowMillis, @Nullable ViewOptions options) {
+		StringBuilder sb = new StringBuilder(48);
+		LocalDate day = footnoteDay(status, window, move, options);
+		if (day != null) {
 			sb.append((window == null ? MovementWindow.DEFAULT : window).label()).append(" vs ")
 				.append(MovementMath.formatDay(day));
-		}
-		else
-		{
+		} else {
 			sb.append("Guide prices");
 		}
-		if (status != null && !status.loggedIn())
-		{
+		if (status != null && !status.loggedIn()) {
 			sb.append(" - ").append(LOGGED_OUT);
-		}
-		else
-		{
+		} else {
 			sb.append(" - bank ").append(bankStamp(status == null ? 0L : status.bankAtMillis(), nowMillis));
 		}
 		return sb.toString();
@@ -6197,19 +5430,12 @@ public class BankPriceMovementPanel extends PluginPanel
 	 */
 	@Nullable
 	static LocalDate footnoteDay(@Nullable Status status, @Nullable MovementWindow window, @Nullable WindowMove move,
-		@Nullable ViewOptions options)
-	{
-		final LocalDate guideDay = move == null ? null : move.thenDay();
-		if (guideDay == null || !(options == null ? ViewOptions.DEFAULT : options).livePrices())
-		{
-			return guideDay;
-		}
-		final Status.LiveStatus live = status == null ? null : status.live();
-		if (live == null || live.liveRows() <= 0)
-		{
-			return guideDay;
-		}
-		final LocalDate liveDay = live.windowDays().get(window == null ? MovementWindow.DEFAULT : window);
+		@Nullable ViewOptions options) {
+		LocalDate guideDay = move == null ? null : move.thenDay();
+		if (guideDay == null || !(options == null ? ViewOptions.DEFAULT : options).livePrices()) { return guideDay; }
+		Status.LiveStatus live = status == null ? null : status.live();
+		if (live == null || live.liveRows() <= 0) { return guideDay; }
+		LocalDate liveDay = live.windowDays().get(window == null ? MovementWindow.DEFAULT : window);
 		return liveDay == null ? guideDay : liveDay;
 	}
 
@@ -6220,16 +5446,11 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * capture, not the UTC guide-table marker {@link MovementMath#formatDay} was written for, and only the shape
 	 * of the day is borrowed.
 	 */
-	static String bankStamp(long capturedAtMillis, long nowMillis)
-	{
-		if (capturedAtMillis <= 0L)
-		{
-			return MovementMath.DASH;
-		}
-		final ZoneId zone = ZoneId.systemDefault();
-		final LocalDate captured = Instant.ofEpochMilli(capturedAtMillis).atZone(zone).toLocalDate();
-		if (nowMillis > 0L && !captured.equals(Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()))
-		{
+	static String bankStamp(long capturedAtMillis, long nowMillis) {
+		if (capturedAtMillis <= 0L) { return MovementMath.DASH; }
+		ZoneId zone = ZoneId.systemDefault();
+		LocalDate captured = Instant.ofEpochMilli(capturedAtMillis).atZone(zone).toLocalDate();
+		if (nowMillis > 0L && !captured.equals(Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate())) {
 			return MovementMath.formatDay(captured);
 		}
 		return MovementMath.formatTime(capturedAtMillis);
@@ -6245,11 +5466,10 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * button's preferred width - which is what the band button is fitted against on the next line - is the label
 	 * plus that one glyph either way.
 	 */
-	private void renderControl()
-	{
+	private void renderControl() {
 		sortButton.setText(filter.sort().label());
 		sortButton.setIcon(Widgets.triangle(filter.descending()));
-		final int room = W - 2 * ROW_GAP - sortButton.getPreferredSize().width - ROW_GAP;
+		int room = W - 2 * ROW_GAP - sortButton.getPreferredSize().width - ROW_GAP;
 		Widgets.setFitted(bandTarget, bandLabel(filter.gpMin(), filter.gpMax()), room - TRIANGLE_ICON - ICON_GAP);
 		// setFitted leaves the whole text as the hover; the band button has none (1.2.5).
 		setHover(bandTarget, null);
@@ -6259,8 +5479,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * Paints the problem row (N 3.6): the status's problem sentence, fitted, with the whole sentence as its
 	 * tooltip; red by the UNCHANGED {@link #isErrorStatus} rule, grey for L11's "No 180d history".
 	 */
-	private void renderProblem()
-	{
+	private void renderProblem() {
 		Widgets.setFitted(problemLabel, problemText(), W - 2 * ROW_GAP);
 		problemLabel.setForeground(isErrorStatus() ? ColorScheme.PROGRESS_ERROR_COLOR : ColorScheme.LIGHT_GRAY_COLOR);
 	}
@@ -6276,33 +5495,27 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * <p>The History tab's header holds no check box since 1.1.0 part A: "Include days before v1.0.9" is the settings
 	 * menu's, and this sync keeps that item in step with the record ({@link #syncLegacyItem}).
 	 */
-	private void syncHeader()
-	{
+	private void syncHeader() {
 		syncLegacyItem();
-		final List<Component> want = new ArrayList<>(6);
-		if (bankLoaded())
-		{
+		List<Component> want = new ArrayList<>(6);
+		if (bankLoaded()) {
 			want.add(hero);
 			// AU (amendment 9.9): the toggle strip under the card in BOTH views; the control row and the price fold
 			// only in Items, where there is a list for them to order and band. foldOpen is kept, not written, so the
 			// fold comes back as the reader left it.
 			want.add(viewStrip);
-			if (view == SidebarView.ITEMS)
-			{
+			if (view == SidebarView.ITEMS) {
 				want.add(controlRow);
-				if (foldOpen)
-				{
+				if (foldOpen) {
 					want.add(fold);
 				}
 			}
-			if (!problemText().isEmpty())
-			{
+			if (!problemText().isEmpty()) {
 				want.add(problemLabel);
 			}
 			// 1.0.9 part 4: the search box, in Items only and LAST, so it stands directly over the first row of the list
 			// whatever the rows above it are. The History view has no list of items to search and so no box.
-			if (view == SidebarView.ITEMS)
-			{
+			if (view == SidebarView.ITEMS) {
 				want.add(searchRow);
 			}
 		}
@@ -6311,12 +5524,9 @@ public class BankPriceMovementPanel extends PluginPanel
 		// bound. It is inert whenever the toolkit delivers the focus event later from the queue - which is why
 		// the diff, and not this, is what makes the ordinary publish safe.
 		syncingHeader = true;
-		try
-		{
+		try {
 			replaceChildren(header, want);
-		}
-		finally
-		{
+		} finally {
 			syncingHeader = false;
 		}
 	}
@@ -6326,10 +5536,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * (addendum AA, line AA2). It presses {@link #pressFold}, so the state it leaves the fold in is REMEMBERED -
 	 * a fold the reader shut that stood open again on the next launch would be a control that argues back.
 	 */
-	public void toggleFold()
-	{
-		pressFold(!foldOpen);
-	}
+	public void toggleFold() { pressFold(!foldOpen); }
 
 	/**
 	 * The band button's press, said as the state it aims at - the bridge's {@code fold=on|off} takes this same
@@ -6340,16 +5547,11 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * <p>A stopped panel writes nothing either: {@link #setFoldOpen} would refuse the change, and a write without
 	 * one is a stored choice nobody made (contract C33).
 	 */
-	public void pressFold(boolean open)
-	{
-		if (stopped)
-		{
-			return;
-		}
+	public void pressFold(boolean open) {
+		if (stopped) { return; }
 		final boolean changed = open != foldOpen;
 		setFoldOpen(open);
-		if (changed && !updating)
-		{
+		if (changed && !updating) {
 			prefs.saveFoldOpen(open);
 		}
 	}
@@ -6366,12 +5568,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * <p>The guard is {@link #applyFilter}'s: both config roads post their repaint with {@code invokeLater}, so
 	 * one can be drained after {@code shutDown} has already dropped this panel (contract C33).
 	 */
-	public void setFoldOpen(boolean open)
-	{
-		if (stopped)
-		{
-			return;
-		}
+	public void setFoldOpen(boolean open) {
+		if (stopped) { return; }
 		foldOpen = open;
 		syncHeader();
 	}
@@ -6384,17 +5582,12 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * stored value {@link #pressView} writes. It does NOT switch the tab that is showing: the setting is about the next
 	 * start. Nothing is written when nothing changed, and a stopped panel writes nothing (contract C33).
 	 */
-	public void pressStartTab(@Nullable SidebarView next)
-	{
-		if (stopped)
-		{
-			return;
-		}
-		final SidebarView want = next == null ? SidebarView.ITEMS : next;
+	public void pressStartTab(@Nullable SidebarView next) {
+		if (stopped) { return; }
+		SidebarView want = next == null ? SidebarView.ITEMS : next;
 		final boolean changed = want != startTab;
 		setStartTab(want);
-		if (changed)
-		{
+		if (changed) {
 			prefs.saveStartTab(want);
 		}
 	}
@@ -6404,12 +5597,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * the panel takes it as the tab to remember and nothing else happens: no tab switch, no write back, no service
 	 * call. Null reads as {@link SidebarView#ITEMS}.
 	 */
-	public void setStartTab(@Nullable SidebarView next)
-	{
-		if (stopped)
-		{
-			return;
-		}
+	public void setStartTab(@Nullable SidebarView next) {
+		if (stopped) { return; }
 		startTab = next == null ? SidebarView.ITEMS : next;
 	}
 
@@ -6426,16 +5615,11 @@ public class BankPriceMovementPanel extends PluginPanel
 	 *
 	 * <p>A stopped panel writes nothing either: {@link #setView} would refuse the change (contract C33).
 	 */
-	public void pressView(@Nullable SidebarView next)
-	{
-		if (stopped)
-		{
-			return;
-		}
-		final SidebarView want = next == null ? SidebarView.ITEMS : next;
+	public void pressView(@Nullable SidebarView next) {
+		if (stopped) { return; }
+		SidebarView want = next == null ? SidebarView.ITEMS : next;
 		setView(want);
-		if (want != startTab)
-		{
+		if (want != startTab) {
 			startTab = want;
 			prefs.saveStartTab(want);
 		}
@@ -6446,12 +5630,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * stored one; amendment 9.9): the toggle and its caption, the card's chips and lines, the header's rows, the
 	 * History view, and the card under the header. Null reads as {@link SidebarView#ITEMS}.
 	 */
-	public void setView(@Nullable SidebarView next)
-	{
-		if (stopped)
-		{
-			return;
-		}
+	public void setView(@Nullable SidebarView next) {
+		if (stopped) { return; }
 		view = next == null ? SidebarView.ITEMS : next;
 		renderView();
 		renderChips();
@@ -6461,20 +5641,17 @@ public class BankPriceMovementPanel extends PluginPanel
 		// 1.1.0 part B: a colour chosen while this tab was away is drawn as it arrives (redrawMoveColours). The rows draw
 		// themselves again in the colours in force when they are rebuilt, which clears the flag; the history view is asked
 		// after showHistory, so what it re-draws is the series it was just handed.
-		if (view == SidebarView.ITEMS && itemsStale)
-		{
+		if (view == SidebarView.ITEMS && itemsStale) {
 			rebuildRows(false);
 		}
-		if (view == SidebarView.HISTORY && historyStale)
-		{
+		if (view == SidebarView.HISTORY && historyStale) {
 			redrawHistory();
 		}
 		showCard(chooseCard());
 	}
 
 	/** The toggle lit on {@link #view} and the caption under it. */
-	private void renderView()
-	{
+	private void renderView() {
 		viewToggle.setLit(view.ordinal());
 		viewCaption.setText(view == SidebarView.HISTORY ? HISTORY_CAPTION : ITEMS_CAPTION);
 		// 1.1.1 part G2: the gears, and the "i" icon of part I2, belong to the History tab alone.
@@ -6487,10 +5664,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * (contract section 6), while that view is showing. The view reads a null series as empty and null options as the
 	 * defaults (amendment 9.2) - a mocked status answers both - and decides for itself whether anything changed.
 	 */
-	private void showHistory()
-	{
-		if (view == SidebarView.HISTORY && status != null)
-		{
+	private void showHistory() {
+		if (view == SidebarView.HISTORY && status != null) {
 			historyView.show(visibleHistory(), status.options());
 		}
 	}
@@ -6502,13 +5677,9 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * which reads as empty (amendment 9.2). Since 1.2.2 part 5 the answer is the record's own for a player's reset - whole once
 	 * the player restored it, whatever the shared box says - and the shared box's for the 1.0.9 / 1.1.1 reasons.
 	 */
-	private BankHistorySeries visibleHistory()
-	{
-		final BankHistorySeries record = cutRecord();
-		if (record == null)
-		{
-			return BankHistorySeries.EMPTY;
-		}
+	private BankHistorySeries visibleHistory() {
+		BankHistorySeries record = cutRecord();
+		if (record == null) { return BankHistorySeries.EMPTY; }
 		return hiddenDaysShown(record) ? record : record.fromFresh();
 	}
 
@@ -6516,8 +5687,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * Whether {@code record}'s early days are shown now (1.2.2 part 5): a player's reset by the record's own restore mark - this
 	 * account's, in its notes file - and any other reason by the shared "Include days before ..." box.
 	 */
-	private boolean hiddenDaysShown(final BankHistorySeries record)
-	{
+	private boolean hiddenDaysShown(BankHistorySeries record) {
 		return BankHistorySeries.WHY_PLAYER.equals(record.freshWhy()) ? record.restored() : includeLegacy;
 	}
 
@@ -6526,23 +5696,20 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * the cut below goes through, so a player's reset the player has restored, over a 1.0.9 / 1.1.1 cut, reads as that cut again.
 	 */
 	@Nullable
-	private BankHistorySeries cutRecord()
-	{
-		final BankHistorySeries record = status == null ? null : status.bankHistory();
+	private BankHistorySeries cutRecord() {
+		BankHistorySeries record = status == null ? null : status.bankHistory();
 		return record == null ? null : record.standing();
 	}
 
 	/** Whether days are hidden for the last-drawn status's record and not shown - what Restore history and the "i" icon wait for. */
-	private boolean daysHidden()
-	{
-		final BankHistorySeries record = cutRecord();
+	private boolean daysHidden() {
+		BankHistorySeries record = cutRecord();
 		return record != null && record.hasLegacyDays() && !hiddenDaysShown(record);
 	}
 
 	/** Whether the last-drawn status's record holds a day recorded before 1.0.9 - what puts the check item in the menu. */
-	boolean legacyDaysPresent()
-	{
-		final BankHistorySeries record = cutRecord();
+	boolean legacyDaysPresent() {
+		BankHistorySeries record = cutRecord();
 		return record != null && record.hasLegacyDays();
 	}
 
@@ -6550,9 +5717,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * Whether the last-drawn status's record hides its early days because they counted bank placeholders (1.1.1 part B) -
 	 * which picks the item's words, its hover and its question. Any other reason, or none, is 1.0.9's.
 	 */
-	private boolean placeholderDays()
-	{
-		final BankHistorySeries record = cutRecord();
+	private boolean placeholderDays() {
+		BankHistorySeries record = cutRecord();
 		return record != null && BankHistorySeries.WHY_PLACEHOLDERS.equals(record.freshWhy());
 	}
 
@@ -6561,44 +5727,31 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * cut - if it has one - is any other one's: the third reason, whose words say the day.
 	 */
 	@Nullable
-	private LocalDate playerCut()
-	{
-		final BankHistorySeries record = cutRecord();
+	private LocalDate playerCut() {
+		BankHistorySeries record = cutRecord();
 		return record != null && BankHistorySeries.WHY_PLAYER.equals(record.freshWhy()) ? record.freshFrom() : null;
 	}
 
 	/** The item's words for the record's reason (1.1.1 part B) - also the dialog's title. The item is the 1.0.9 / 1.1.1 reasons' alone. */
-	private String legacyText()
-	{
-		return placeholderDays() ? LEGACY_PLACEHOLDERS_TEXT : LEGACY_TEXT;
-	}
+	private String legacyText() { return placeholderDays() ? LEGACY_PLACEHOLDERS_TEXT : LEGACY_TEXT; }
 
 	/** The item's hover for the record's reason, one line. */
-	private String legacyTip()
-	{
-		return placeholderDays() ? LEGACY_PLACEHOLDERS_TIP : LEGACY_TIP;
-	}
+	private String legacyTip() { return placeholderDays() ? LEGACY_PLACEHOLDERS_TIP : LEGACY_TIP; }
 
 	/** The "i" icon's hover for the record's reason: {@link #LEGACY_INFO_TIP}'s four short rows, or the player's own three. */
-	private String legacyInfoTip()
-	{
-		final LocalDate cut = playerCut();
+	private String legacyInfoTip() {
+		LocalDate cut = playerCut();
 		return cut == null || placeholderDays() ? LEGACY_INFO_TIP : "<html>Days before " + MovementMath.formatDay(cut)
 			+ " are hidden by your reset.<br>Restore history brings them back.</html>";
 	}
 
 	/** The question for the record's reason (1.1.1 part B). */
-	private String legacyAsk()
-	{
-		return placeholderDays() ? LEGACY_PLACEHOLDERS_ASK : LEGACY_ASK;
-	}
+	private String legacyAsk() { return placeholderDays() ? LEGACY_PLACEHOLDERS_ASK : LEGACY_ASK; }
 
 	/** The item's words and hover put to the record's reason (1.1.1 part B); untouched while they already are. */
-	private void renderLegacyWords()
-	{
-		final String text = legacyText();
-		if (!text.equals(legacyItem.getText()))
-		{
+	private void renderLegacyWords() {
+		String text = legacyText();
+		if (!text.equals(legacyItem.getText())) {
 			legacyItem.setText(text);
 			setHover(legacyItem, legacyTip());
 		}
@@ -6612,22 +5765,14 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * while nobody looks is answered all the same; the next drawing reads the switch as it is left. A reader who ticks it
 	 * again keeps it: the restart is made once per file, and the count only grows when another is made.
 	 */
-	private void followPlaceholderRestarts(@Nullable Status next)
-	{
-		final int restarts = next == null ? 0 : next.placeholderRestarts();
-		if (restarts <= placeholderRestartsSeen)
-		{
-			return;
-		}
+	private void followPlaceholderRestarts(@Nullable Status next) {
+		int restarts = next == null ? 0 : next.placeholderRestarts();
+		if (restarts <= placeholderRestartsSeen) { return; }
 		placeholderRestartsSeen = restarts;
-		if (!includeLegacy)
-		{
-			return;
-		}
+		if (!includeLegacy) { return; }
 		includeLegacy = false;
 		renderLegacy();
-		if (!updating)
-		{
+		if (!updating) {
 			prefs.saveIncludeLegacy(false);
 		}
 	}
@@ -6637,10 +5782,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * "Include days before v1.0.9". Turning it ON asks first ({@link #LEGACY_ASK}, or {@link #LEGACY_PLACEHOLDERS_ASK}
 	 * for a placeholder restart, 1.1.1 part B); turning it off asks nothing.
 	 */
-	public void pressLegacy()
-	{
-		pressLegacy(!includeLegacy);
-	}
+	public void pressLegacy() { pressLegacy(!includeLegacy); }
 
 	/**
 	 * The item, said as the state it aims at - the press above and the bridge's {@code legacy=on|off} both come
@@ -6650,33 +5792,24 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * and a stopped panel writes nothing (contract C33). When the record's days are hidden by the PLAYER's reset (1.2.2 part 5) there
 	 * is no question and no box: aiming at ON restores them for this account through the service, aiming at OFF does nothing.
 	 */
-	public void pressLegacy(boolean include)
-	{
-		if (stopped || askingLegacy)
-		{
-			return;
-		}
-		if (playerCut() != null)
-		{
+	public void pressLegacy(boolean include) {
+		if (stopped || askingLegacy) { return; }
+		if (playerCut() != null) {
 			// 1.2.2 part 5: the player hid these days themselves, for this account alone - Restore history brings them back at
 			// once and leaves the shared box, which is the other reasons' switch, as it is. Unless the reset stands over a 1.0.9 /
 			// 1.1.1 cut whose days the box still hides: those days read wrong, so the warning of that reason is asked first, and
 			// a yes puts the box on as well.
-			if (include)
-			{
-				final String under = underAsk();
-				if (under != null && !askLegacy(under))
-				{
+			if (include) {
+				String under = underAsk();
+				if (under != null && !askLegacy(under)) {
 					renderLegacy();
 					return;
 				}
 				// The reader's act, answered by a publish: lifted before the service is told (see markTransfer).
 				liftBankHold();
-				if (under != null)
-				{
+				if (under != null) {
 					setIncludeLegacy(true);
-					if (!updating)
-					{
+					if (!updating) {
 						prefs.saveIncludeLegacy(true);
 					}
 				}
@@ -6684,33 +5817,24 @@ public class BankPriceMovementPanel extends PluginPanel
 			}
 			return;
 		}
-		if (include == includeLegacy)
-		{
-			return;
-		}
-		if (include && !askLegacy(legacyAsk()))
-		{
+		if (include == includeLegacy) { return; }
+		if (include && !askLegacy(legacyAsk())) {
 			renderLegacy();
 			return;
 		}
 		setIncludeLegacy(include);
-		if (!updating)
-		{
+		if (!updating) {
 			prefs.saveIncludeLegacy(include);
 		}
 	}
 
 	/** Puts {@code question} to the reader; true when they chose to go ahead and the panel still runs. A second press is refused meanwhile. */
-	private boolean askLegacy(final String question)
-	{
+	private boolean askLegacy(String question) {
 		askingLegacy = true;
-		final boolean agreed;
-		try
-		{
+		boolean agreed;
+		try {
 			agreed = legacyPrompt.ask(question);
-		}
-		finally
-		{
+		} finally {
 			askingLegacy = false;
 		}
 		return agreed && !stopped;
@@ -6721,15 +5845,11 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * or null when there is none to ask: the record keeps no such cut, the shared box already shows its days, or no day lies before it.
 	 */
 	@Nullable
-	private String underAsk()
-	{
-		final BankHistorySeries record = status == null ? null : status.bankHistory();
-		final BankHistorySeries.AutoCut under = record == null ? null : record.autoCut();
-		final BankHistoryPoint first = record == null ? null : record.first();
-		if (under == null || includeLegacy || first == null || !first.day().isBefore(under.from()))
-		{
-			return null;
-		}
+	private String underAsk() {
+		BankHistorySeries record = status == null ? null : status.bankHistory();
+		BankHistorySeries.AutoCut under = record == null ? null : record.autoCut();
+		BankHistoryPoint first = record == null ? null : record.first();
+		if (under == null || includeLegacy || first == null || !first.day().isBefore(under.from())) { return null; }
 		return BankHistorySeries.WHY_PLACEHOLDERS.equals(under.why()) ? LEGACY_PLACEHOLDERS_ASK : LEGACY_ASK;
 	}
 
@@ -6739,12 +5859,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * else happens: no question (the answer was given where the change was made), no write back, no service call. The
 	 * same state again redraws what it drew.
 	 */
-	public void setIncludeLegacy(boolean include)
-	{
-		if (stopped)
-		{
-			return;
-		}
+	public void setIncludeLegacy(boolean include) {
+		if (stopped) { return; }
 		includeLegacy = include;
 		renderLegacy();
 		renderChips();
@@ -6757,8 +5873,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * options menu's Restore history greyed unless days are hidden and not shown (1.2.2), and - since 1.1.1 part I2 - the History
 	 * tab's "i" icon put right with it: every road that moves the box or the record ends here.
 	 */
-	private void renderLegacy()
-	{
+	private void renderLegacy() {
 		legacyItem.setSelected(includeLegacy);
 		restoreHistoryButton.setEnabled(daysHidden());
 		syncLegacyInfo();
@@ -6769,29 +5884,19 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * (plan 7.2 item 6), and stored like every change of the chart's range since release 1.2.1 part 2. The card's window keeps
 	 * whatever it is, and its next change overrules this.
 	 */
-	public void setHistoryRange(@Nullable BankHistoryRange range)
-	{
-		if (stopped || range == null)
-		{
-			return;
-		}
+	public void setHistoryRange(@Nullable BankHistoryRange range) {
+		if (stopped || range == null) { return; }
 		historyView.setRange(range);
 	}
 
 	/** "Today" for the History card: the panel clock's LOCAL date, as the view reads it (contract section 3). */
-	private LocalDate today()
-	{
-		return BankHistoryMath.dayOf(clock.getAsLong(), ZoneId.systemDefault());
-	}
+	private LocalDate today() { return BankHistoryMath.dayOf(clock.getAsLong(), ZoneId.systemDefault()); }
 
 	/**
 	 * The drawn status's series cut to {@code today} - the readings the card may count (amendment 9.10). A mocked
 	 * status answers null, which reads as empty (9.2).
 	 */
-	private BankHistorySeries drawnHistory(LocalDate today)
-	{
-		return visibleHistory().upTo(today);
-	}
+	private BankHistorySeries drawnHistory(LocalDate today) { return visibleHistory().upTo(today); }
 
 	/**
 	 * The History card's move for window {@code w} (amendment 9.6): the portfolio's value now against the last reading
@@ -6800,9 +5905,8 @@ public class BankPriceMovementPanel extends PluginPanel
 	 */
 	@Nullable
 	private BankHistoryMath.Change historyMove(BankHistorySeries series, LocalDate today, MovementWindow w,
-		PortfolioSummary summary)
-	{
-		final ViewOptions computed = status == null ? null : status.options();
+		PortfolioSummary summary) {
+		ViewOptions computed = status == null ? null : status.options();
 		return BankHistoryMath.sinceDay(series, today, w.days(), computed == null ? ViewOptions.DEFAULT : computed,
 			summary.valueNow());
 	}
@@ -6825,33 +5929,28 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * @param loggedOut whether the client is at the login screen
 	 */
 	static List<String> historyFootnoteForms(BankHistorySeries series, LocalDate today, MovementWindow window,
-		@Nullable BankHistoryMath.Change change, boolean loggedOut)
-	{
+		@Nullable BankHistoryMath.Change change, boolean loggedOut) {
 		final String tail = loggedOut ? " - " + LOGGED_OUT : "";
-		final List<String> forms = new ArrayList<>();
-		if (series == null || series.isEmpty())
-		{
+		List<String> forms = new ArrayList<>();
+		if (series == null || series.isEmpty()) {
 			forms.add(loggedOut ? LOGGED_OUT : MovementMath.DASH);
 			return forms;
 		}
-		final MovementWindow w = window == null ? MovementWindow.DEFAULT : window;
-		if (change == null)
-		{
+		MovementWindow w = window == null ? MovementWindow.DEFAULT : window;
+		if (change == null) {
 			forms.add(w.label() + " from " + MovementMath.formatDay(BankHistoryMath.fillsOn(series, w.days())) + tail);
 			return forms;
 		}
-		final String day = MovementMath.formatDay(change.fromDay());
-		final String span = change.fromDay().isBefore(today.minusDays(w.days()))
+		String day = MovementMath.formatDay(change.fromDay());
+		String span = change.fromDay().isBefore(today.minusDays(w.days()))
 			? " (" + change.spanDays() + " days)" : "";
 		// 1.2.2: a transfer marked after that day moves the figure the move is measured from, so it is no longer the total the
 		// list prints for that day - the card then names the day alone (the user's pick, 2026-10-26).
-		if (series.transfers().tailMap(change.fromDay().plusDays(1)).isEmpty())
-		{
+		if (series.transfers().tailMap(change.fromDay().plusDays(1)).isEmpty()) {
 			forms.add(w.label() + " vs your " + day + " total" + span + tail);
 		}
 		forms.add(w.label() + " vs " + day + span + tail);
-		if (loggedOut && !span.isEmpty())
-		{
+		if (loggedOut && !span.isEmpty()) {
 			forms.add(w.label() + " vs " + day + tail);
 		}
 		return forms;
@@ -6863,15 +5962,10 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * rather than letters: a line cut to an ellipsis loses its end, which in the History footnote is the span or
 	 * "logged out" - the part that says the most.
 	 */
-	static String firstThatFits(JLabel label, List<String> forms, int width)
-	{
-		final FontMetrics fm = label.getFontMetrics(label.getFont());
-		for (final String form : forms)
-		{
-			if (fm.stringWidth(form) <= width)
-			{
-				return form;
-			}
+	static String firstThatFits(JLabel label, List<String> forms, int width) {
+		FontMetrics fm = label.getFontMetrics(label.getFont());
+		for (String form : forms) {
+			if (fm.stringWidth(form) <= width) { return form; }
 		}
 		return forms.get(forms.size() - 1);
 	}
@@ -6883,17 +5977,10 @@ public class BankPriceMovementPanel extends PluginPanel
 	 *
 	 * @param series the readings cut to today
 	 */
-	static String historyRecorded(BankHistorySeries series)
-	{
-		final int n = series == null ? 0 : series.size();
-		if (n == 0)
-		{
-			return MovementMath.DASH;
-		}
-		if (n == 1)
-		{
-			return "1 day recorded";
-		}
+	static String historyRecorded(BankHistorySeries series) {
+		int n = series == null ? 0 : series.size();
+		if (n == 0) { return MovementMath.DASH; }
+		if (n == 1) { return "1 day recorded"; }
 		return n + " days recorded since " + MovementMath.formatDay(series.first().day());
 	}
 
@@ -6927,15 +6014,13 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * is picked again. The two texts are chosen where the lit column is read, so the rebuild on each open is
 	 * all that keeps them true, and the button's own hover is free to be the one phrase of X2.
 	 */
-	JPopupMenu buildSortMenu()
-	{
-		final JPopupMenu menu = new JPopupMenu();
+	JPopupMenu buildSortMenu() {
+		JPopupMenu menu = new JPopupMenu();
 		menu.setBorder(new EmptyBorder(5, 5, 5, 5));
-		final SortMode current = filter.sort();
-		for (SortMode mode : SortMode.values())
-		{
+		SortMode current = filter.sort();
+		for (SortMode mode : SortMode.values()) {
 			final boolean on = mode == current;
-			final JMenuItem item = new JMenuItem(mode.label(), on ? Widgets.triangle(filter.descending()) : null);
+			JMenuItem item = new JMenuItem(mode.label(), on ? Widgets.triangle(filter.descending()) : null);
 			item.setFont(Widgets.sans(12));
 			item.setForeground(on ? ColorScheme.BRAND_ORANGE : ColorScheme.TEXT_COLOR);
 			item.addActionListener(e -> clickSort(mode));
@@ -6949,21 +6034,16 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * {@code isShowing()} guard, one at a time ({@code BeamPickerPopup.java:109-160}; RuneLite disables
 	 * lightweight popups, and a menu can only be placed against something on the screen).
 	 */
-	private void openSortMenu()
-	{
+	private void openSortMenu() {
 		closeSortMenu();
-		if (stopped || !sortButton.isShowing())
-		{
-			return;
-		}
-		final JPopupMenu menu = buildSortMenu();
+		if (stopped || !sortButton.isShowing()) { return; }
+		JPopupMenu menu = buildSortMenu();
 		sortMenu = menu;
 		menu.show(sortButton, 0, sortButton.getHeight());
 	}
 
 	/** Takes down whichever of the panel's two menus is standing - the sidebar moving away closes both (Q1). */
-	private void closeMenus()
-	{
+	private void closeMenus() {
 		closeSortMenu();
 		closeGearMenu();
 		closeListMenu();
@@ -6976,20 +6056,16 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * <p>The hide is what commits the preset boxes and stamps {@link #menuClosedAtMillis}, because Swing fires
 	 * {@code popupMenuWillBecomeInvisible} for it - one road, however the close was asked for.
 	 */
-	private void closeGearMenu()
-	{
-		if (heroMenu != null && heroMenu.isVisible())
-		{
+	private void closeGearMenu() {
+		if (heroMenu != null && heroMenu.isVisible()) {
 			heroMenu.setVisible(false);
 		}
 	}
 
-	private void closeSortMenu()
-	{
-		final JPopupMenu open = sortMenu;
+	private void closeSortMenu() {
+		JPopupMenu open = sortMenu;
 		sortMenu = null;
-		if (open != null)
-		{
+		if (open != null) {
 			open.setVisible(false);
 		}
 	}
@@ -7009,8 +6085,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * included. That is the one that sends them back to the top; everything else - a deposit, a withdrawal, new
 	 * prices, a new baseline day - is the same list restated, and leaves them where they were.
 	 */
-	private static final class ListContext
-	{
+	private static final class ListContext {
 		private final MovementWindow window;
 		@Nullable
 		private final LocalDate thenDay;
@@ -7018,8 +6093,7 @@ public class BankPriceMovementPanel extends PluginPanel
 		private final long thenSeconds;
 		private final RowFilter filter;
 
-		ListContext(MovementWindow window, @Nullable LocalDate thenDay, long thenSeconds, RowFilter filter)
-		{
+		ListContext(MovementWindow window, @Nullable LocalDate thenDay, long thenSeconds, RowFilter filter) {
 			this.window = window == null ? MovementWindow.DEFAULT : window;
 			this.thenDay = thenDay;
 			this.thenSeconds = thenSeconds;
@@ -7031,17 +6105,13 @@ public class BankPriceMovementPanel extends PluginPanel
 		 * is unchanged: another window, baseline day or baseline table time (all three are printed in a row's open
 		 * block - L7, contract 1.1.2) or another sort column.
 		 */
-		boolean redrawnBy(ListContext next)
-		{
+		boolean redrawnBy(ListContext next) {
 			return window != next.window || !Objects.equals(thenDay, next.thenDay) || thenSeconds != next.thenSeconds
 				|| filter.sort() != next.filter.sort();
 		}
 
 		/** Whether {@code next} is a list the READER asked for rather than this one restated (B107). */
-		boolean asksDifferentList(ListContext next)
-		{
-			return window != next.window || !filter.equals(next.filter);
-		}
+		boolean asksDifferentList(ListContext next) { return window != next.window || !filter.equals(next.filter); }
 	}
 
 	/**
@@ -7059,26 +6129,19 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * it: the reader's own act ({@link #liftBankHold}), and a publish carrying a bank the sidebar has not drawn
 	 * ({@link #carriesNewBank}) - a read, where the hold is for re-statements.
 	 */
-	private void onRows(@Nullable List<MovementRow> newRows, @Nullable Status newStatus)
-	{
-		if (stopped)
-		{
-			return;
-		}
-		if (!SwingUtilities.isEventDispatchThread())
-		{
+	private void onRows(@Nullable List<MovementRow> newRows, @Nullable Status newStatus) {
+		if (stopped) { return; }
+		if (!SwingUtilities.isEventDispatchThread()) {
 			SwingUtilities.invokeLater(() -> onRows(newRows, newStatus));
 			return;
 		}
 		followPlaceholderRestarts(newStatus);
-		if (carriesNewBank(newStatus))
-		{
+		if (carriesNewBank(newStatus)) {
 			// A read, not a re-statement: the hold is lifted for it (AS; see carriesNewBank). A no-op with the bank
 			// closed, and still stored while the sidebar is hidden - to be built on the next show.
 			liftBankHold();
 		}
-		if (holding())
-		{
+		if (holding()) {
 			pendingPublish = true;
 			pendingRows = newRows;
 			pendingStatus = newStatus;
@@ -7089,19 +6152,18 @@ public class BankPriceMovementPanel extends PluginPanel
 		pendingPublish = false;
 		pendingRows = null;
 		pendingStatus = null;
-		final List<MovementRow> safe = newRows == null ? Collections.emptyList() : newRows;
-		final MovementWindow window = newStatus != null && newStatus.window() != null ? newStatus.window() : filter.window();
-		final ListContext next = new ListContext(window, newStatus == null ? null : newStatus.thenDay(),
+		List<MovementRow> safe = newRows == null ? Collections.emptyList() : newRows;
+		MovementWindow window = newStatus != null && newStatus.window() != null ? newStatus.window() : filter.window();
+		ListContext next = new ListContext(window, newStatus == null ? null : newStatus.thenDay(),
 			newStatus == null ? 0L : newStatus.baselineRevisionSeconds(), filter);
-		final boolean rebuild = list.redrawnBy(next) || !safe.equals(rows);
+		boolean rebuild = list.redrawnBy(next) || !safe.equals(rows);
 		// A DIFFERENT list is one the reader asked for: another window (which the status carries, and which can
 		// land a publish after the filter already changed) or any other choice of theirs. Everything else - a
 		// deposit, a withdrawal, new prices, a new baseline day - is the same list restated (B107).
-		final boolean newList = list.asksDifferentList(next);
+		boolean newList = list.asksDifferentList(next);
 		status = newStatus;
 		syncPouchHint();
-		if (rebuild)
-		{
+		if (rebuild) {
 			rows = safe;
 			// 1.0.9 part 4: a publish during a search keeps the narrowing - the new rows are narrowed by what is typed.
 			matching = MovementMath.list(rows, search, showAlchRows);
@@ -7142,47 +6204,38 @@ public class BankPriceMovementPanel extends PluginPanel
 	 *
 	 * @param newList whether these rows are a different list, not the same one restated
 	 */
-	private void rebuildRows(boolean newList)
-	{
+	private void rebuildRows(boolean newList) {
 		// Every cell below is built in the move colours in force now (1.1.0 part B), so none is waiting for a redraw.
 		itemsStale = false;
-		final JScrollBar bar = scroll.getVerticalScrollBar();
+		JScrollBar bar = scroll.getVerticalScrollBar();
 		// Pages, not rows: shown is only ever off a page boundary when it reached the end of the list, and a page
 		// count is what "Show n more" sold the reader.
-		final int keepPages = newList ? 1 : Math.max(1, (shown + ROWS_PER_PAGE - 1) / ROWS_PER_PAGE);
-		final double scale = itemsSettings.takeScale();
-		final int keepScroll = newList ? 0 : (int) Math.round(bar.getValue() * scale);
+		int keepPages = newList ? 1 : Math.max(1, (shown + ROWS_PER_PAGE - 1) / ROWS_PER_PAGE);
+		double scale = itemsSettings.takeScale();
+		int keepScroll = newList ? 0 : (int) Math.round(bar.getValue() * scale);
 		// 1.1.1 part S: before the pages are built, so the bar is decided by the rows the panel holds and never by the
 		// ones the search left.
 		syncBarPolicy();
 		rowsColumn.removeAll();
 		shown = 0;
-		for (int page = 0; page < keepPages && shown < matching.size(); page++)
-		{
+		for (int page = 0; page < keepPages && shown < matching.size(); page++) {
 			addPage();
 		}
 		pruneImages();
 		updateShowMore();
 		rowsColumn.revalidate();
 		rowsColumn.repaint();
-		if (keepScroll <= 0)
-		{
+		if (keepScroll <= 0) {
 			bar.setValue(0);
-		}
-		else
-		{
+		} else {
 			SwingUtilities.invokeLater(() -> restoreScroll(keepScroll));
 		}
 		rebuilds++;
 	}
 
 	/** Puts the reader back where they were, clamped by the model to the bottom of the new list (B107). */
-	private void restoreScroll(int value)
-	{
-		if (stopped)
-		{
-			return;
-		}
+	private void restoreScroll(int value) {
+		if (stopped) { return; }
 		scroll.getVerticalScrollBar().setValue(value);
 	}
 
@@ -7198,35 +6251,25 @@ public class BankPriceMovementPanel extends PluginPanel
 	private final Set<Integer> expandedIds = new HashSet<>();
 
 	/** The panel's one {@link MovementRowPanel.Expansion}, handed to every row it builds. */
-	private final MovementRowPanel.Expansion expandedRows = new MovementRowPanel.Expansion()
-	{
+	private final MovementRowPanel.Expansion expandedRows = new MovementRowPanel.Expansion() {
 		@Override
-		public boolean isExpanded(int itemId)
-		{
-			return expandedIds.contains(itemId);
-		}
+		public boolean isExpanded(int itemId) { return expandedIds.contains(itemId); }
 
 		@Override
-		public void setExpanded(int itemId, boolean expanded)
-		{
-			if (expanded)
-			{
+		public void setExpanded(int itemId, boolean expanded) {
+			if (expanded) {
 				expandedIds.add(itemId);
-			}
-			else
-			{
+			} else {
 				expandedIds.remove(Integer.valueOf(itemId));
 			}
 		}
 	};
 
 	/** Builds the next page of rows (contract C32: never every row at once). */
-	private void addPage()
-	{
-		final int end = Math.min(matching.size(), shown + ROWS_PER_PAGE);
-		for (int i = shown; i < end; i++)
-		{
-			final MovementRow row = matching.get(i);
+	private void addPage() {
+		int end = Math.min(matching.size(), shown + ROWS_PER_PAGE);
+		for (int i = shown; i < end; i++) {
+			MovementRow row = matching.get(i);
 			// 1.1.0 part E: every row is built in the mask the reader chose - its texts and its picture both.
 			rowsColumn.add(new MovementRowPanel(row, image(row), list.window, list.thenDay, list.thenSeconds, options,
 				LinkBrowser::browse, expandedRows, hideAmounts, itemsSettings.text()));
@@ -7251,38 +6294,28 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * never remembered, so a picture the manager could not give yet can still arrive later.
 	 */
 	@Nullable
-	private AsyncBufferedImage image(MovementRow row)
-	{
-		final long key = imageKey(row);
-		final AsyncBufferedImage cached = images.get(key);
-		if (cached != null)
-		{
-			return cached;
-		}
-		try
-		{
+	private AsyncBufferedImage image(MovementRow row) {
+		long key = imageKey(row);
+		AsyncBufferedImage cached = images.get(key);
+		if (cached != null) { return cached; }
+		try {
 			// 1.1.0 part E: with the amounts hidden the plain picture - one item, not stackable - which the game draws with no
 			// stack number on it (ItemManager.getImage(id) is exactly this call); a stack number is a quantity.
-			final AsyncBufferedImage image = hideAmounts ? itemManager.getImage(row.id(), 1, false)
+			AsyncBufferedImage image = hideAmounts ? itemManager.getImage(row.id(), 1, false)
 				: itemManager.getImage(row.id(), row.quantity(), row.stackable());
-			if (image != null)
-			{
+			if (image != null) {
 				images.put(key, image);
 			}
 			return image;
-		}
-		catch (RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			log.debug("no image for item {}", row.id(), e);
 			return null;
 		}
 	}
 
 	/** {@code ItemManager}'s own image key - id, quantity, stackable - packed into one long. */
-	private long imageKey(MovementRow row)
-	{
-		if (hideAmounts)
-		{
+	private long imageKey(MovementRow row) {
+		if (hideAmounts) {
 			// The plain picture is the same picture whatever the stack: quantity 1, not stackable (see image).
 			return ((long) row.id() << 33) | (1L << 1);
 		}
@@ -7294,18 +6327,13 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * picture it ever drew (36 x 32 ARGB is ~4.6 KB each). Called at the end of a rebuild, where the row list is
 	 * the new truth.
 	 */
-	private void pruneImages()
-	{
-		if (images.isEmpty())
-		{
-			return;
-		}
+	private void pruneImages() {
+		if (images.isEmpty()) { return; }
 		// One set, reused: a rebuild happens on every bank change and a bank is up to a few thousand rows, so
 		// this used to build and throw away a set that size per deposit. Cleared at both ends, so it holds no key
 		// between rebuilds - only its (grown) table, which is the point.
 		liveKeys.clear();
-		for (MovementRow row : rows)
-		{
+		for (MovementRow row : rows) {
 			liveKeys.add(imageKey(row));
 		}
 		images.keySet().retainAll(liveKeys);
@@ -7316,21 +6344,13 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * The next page (contract C32); the bridge's {@code more}. Nothing to add is not an error. While History shows it
 	 * pages the History view's day list instead (amendment 9.11) - the list the reader is looking at.
 	 */
-	public void showMore()
-	{
-		if (stopped)
-		{
-			return;
-		}
-		if (view == SidebarView.HISTORY)
-		{
+	public void showMore() {
+		if (stopped) { return; }
+		if (view == SidebarView.HISTORY) {
 			historyView.showMore();
 			return;
 		}
-		if (shown >= matching.size())
-		{
-			return;
-		}
+		if (shown >= matching.size()) { return; }
 		addPage();
 		updateShowMore();
 		rowsColumn.revalidate();
@@ -7344,12 +6364,10 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * <p>The tooltip is written HERE, beside the text: set once in the constructor from {@link #ROWS_PER_PAGE}
 	 * it said "Build the next 250 rows" under a label reading "Show 12 more" - which is every bank's last click.
 	 */
-	private void updateShowMore()
-	{
+	private void updateShowMore() {
 		listColumn.remove(showMoreRow);
-		if (shown < matching.size())
-		{
-			final int remainder = matching.size() - shown;
+		if (shown < matching.size()) {
+			int remainder = matching.size() - shown;
 			showMoreLabel.setText(showMoreText(remainder));
 			listColumn.add(showMoreRow);
 		}
@@ -7358,22 +6376,13 @@ public class BankPriceMovementPanel extends PluginPanel
 	}
 
 	/** "Show 279 more" (N section 3.5). */
-	public static String showMoreText(int remainder)
-	{
-		return "Show " + remainder + " more";
-	}
+	public static String showMoreText(int remainder) { return "Show " + remainder + " more"; }
 
 	/** Rows built so far (the first {@code n} of {@link #totalRows()}). */
-	public int shownRows()
-	{
-		return shown;
-	}
+	public int shownRows() { return shown; }
 
 	/** Rows the service published for the current filter. */
-	public int totalRows()
-	{
-		return rows.size();
-	}
+	public int totalRows() { return rows.size(); }
 
 	/**
 	 * Whether the problem row is painted red. Red means "something failed, and it may be yours to act on": the
@@ -7393,46 +6402,33 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * sentence was written. This used to rebuild those two sentences and compare strings, so a reworded one
 	 * silently turned red.
 	 */
-	boolean isErrorStatus()
-	{
-		return status != null && status.problemKind().severe();
-	}
+	boolean isErrorStatus() { return status != null && status.problemKind().severe(); }
 
 	/** The problem row's sentence: the status's problem, or "" when there is none. */
-	String problemText()
-	{
-		final String problem = status == null ? null : status.problem();
+	String problemText() {
+		String problem = status == null ? null : status.problem();
 		return problem == null ? "" : problem;
 	}
 
 	// ---------------------------------------------------------------- pure helpers (for the tests and the bridge)
 
 	/** The last status's summary; {@link PortfolioSummary#EMPTY} before one, or for a status that carries none. */
-	PortfolioSummary portfolio()
-	{
-		final PortfolioSummary summary = status == null ? null : status.portfolio();
+	PortfolioSummary portfolio() {
+		PortfolioSummary summary = status == null ? null : status.portfolio();
 		return summary == null ? PortfolioSummary.EMPTY : summary;
 	}
 
-	private boolean bankLoaded()
-	{
-		return status != null && status.bankLoaded();
-	}
+	private boolean bankLoaded() { return status != null && status.bankLoaded(); }
 
-	boolean bandOn()
-	{
-		return filter.gpMin() != 0L || filter.gpMax() != 0L;
-	}
+	boolean bandOn() { return filter.gpMin() != 0L || filter.gpMax() != 0L; }
 
 	/** The band button (N 4.4 control 3): "All items", "100k+", "up to 5m", "100k - 5m". */
-	static String bandLabel(long min, long max)
-	{
+	static String bandLabel(long min, long max) {
 		return bandParts(min, max, "All items", "%s+", "up to %s", "%s - %s");
 	}
 
 	/** The EMPTY card's description of the band (N section 3.6): "Your band is 1m and up" / "from 100k to 5m" / "up to 5m". */
-	static String bandDescription(long min, long max)
-	{
+	static String bandDescription(long min, long max) {
 		return "Your band is " + bandParts(min, max, "", "%s and up", "up to %s", "from %s to %s");
 	}
 
@@ -7447,30 +6443,17 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * @param maxOnly a pattern taking the upper bound
 	 * @param both    a pattern taking the lower bound then the upper one
 	 */
-	private static String bandParts(long min, long max, String none, String minOnly, String maxOnly, String both)
-	{
+	private static String bandParts(long min, long max, String none, String minOnly, String maxOnly, String both) {
 		final boolean hasMin = min > 0L;
 		final boolean hasMax = max > 0L;
-		if (!hasMin && !hasMax)
-		{
-			return none;
-		}
-		if (!hasMax)
-		{
-			return String.format(minOnly, MovementMath.formatGp(min));
-		}
-		if (!hasMin)
-		{
-			return String.format(maxOnly, MovementMath.formatGp(max));
-		}
+		if (!hasMin && !hasMax) { return none; }
+		if (!hasMax) { return String.format(minOnly, MovementMath.formatGp(min)); }
+		if (!hasMin) { return String.format(maxOnly, MovementMath.formatGp(max)); }
 		return String.format(both, MovementMath.formatGp(min), MovementMath.formatGp(max));
 	}
 
 	/** Green for a rise, red for a fall, the dim grey for zero or for no baseline (M4) - the row rule, on the sum. */
-	static Color moveColor(@Nullable WindowMove move)
-	{
-		return Widgets.move(signum(move), Widgets.Kind.MARK);
-	}
+	static Color moveColor(@Nullable WindowMove move) { return Widgets.move(signum(move), Widgets.Kind.MARK); }
 
 	/**
 	 * {@link #moveColor} as the card's two FIGURES are painted: the same green and grey, and
@@ -7478,26 +6461,17 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * triangle and the card's edge keep {@link #moveColor} / {@link #edgeColor}, so the direction marks and the
 	 * numbers still agree; this is the row's {@link MovementRowPanel#textChangeColor} rule on the sum.
 	 */
-	static Color moveTextColor(@Nullable WindowMove move)
-	{
-		return Widgets.move(signum(move), Widgets.Kind.FIGURE);
-	}
+	static Color moveTextColor(@Nullable WindowMove move) { return Widgets.move(signum(move), Widgets.Kind.FIGURE); }
 
 	/**
 	 * The hero card's edge (N 3.1, O3 - it stays whatever the switches say: a direction hint, not a figure):
 	 * the move colour's {@code darker()} for a mover, the card's own grey - an invisible edge that still keeps
 	 * the card's width - for zero or no move.
 	 */
-	static Color edgeColor(@Nullable WindowMove move)
-	{
-		return Widgets.move(signum(move), Widgets.Kind.EDGE);
-	}
+	static Color edgeColor(@Nullable WindowMove move) { return Widgets.move(signum(move), Widgets.Kind.EDGE); }
 
 	/** Which way the whole bank went over a window, for {@link Widgets#move}; no move at all reads as flat. */
-	private static int signum(@Nullable WindowMove move)
-	{
-		return move == null ? 0 : Long.signum(move.deltaGp());
-	}
+	private static int signum(@Nullable WindowMove move) { return move == null ? 0 : Long.signum(move.deltaGp()); }
 
 	/**
 	 * The hero card's hover: the bank value as an exact gp figure with thousands separators, and nothing else
@@ -7532,8 +6506,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * @param shown   which figures are drawn; null reads as {@link HeroVisibility#ALL}
 	 * @param warning the degraded sentence, or null when the service is confident
 	 */
-	static String valueTooltip(PortfolioSummary summary, @Nullable HeroVisibility shown, @Nullable String warning)
-	{
+	static String valueTooltip(PortfolioSummary summary, @Nullable HeroVisibility shown, @Nullable String warning) {
 		// The unit rides with the figure: the card's own total is drawn under the caption "Bank value", which
 		// says what it is, but a hover opens over the sidebar on its own and a bare nine-digit number there
 		// names no unit at all.
@@ -7545,21 +6518,15 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * hover with the exact figure replaced by the total's mask and its unit - {@link AmountMask#AMOUNT} then " gp" - so it
 	 * holds no digit of the total. The summary is not asked at all: nothing about it can reach the hover.
 	 */
-	static String hiddenValueTooltip(@Nullable HeroVisibility shown, @Nullable String warning)
-	{
+	static String hiddenValueTooltip(@Nullable HeroVisibility shown, @Nullable String warning) {
 		return tipOf(AmountMask.AMOUNT + GP_SUFFIX, shown, warning);
 	}
 
 	/** The hover's shape, which both of the above share: the figure as printed, and the degraded sentence under it if there is one. */
-	private static String tipOf(String exact, @Nullable HeroVisibility shown, @Nullable String warning)
-	{
-		final HeroVisibility v = shown == null ? HeroVisibility.ALL : shown;
-		if (!v.value())
-		{
-			return "";
-		}
-		if (warning == null || warning.isEmpty())
-		{
+	private static String tipOf(String exact, @Nullable HeroVisibility shown, @Nullable String warning) {
+		HeroVisibility v = shown == null ? HeroVisibility.ALL : shown;
+		if (!v.value()) { return ""; }
+		if (warning == null || warning.isEmpty()) {
 			// One line, so no HTML: a plain string is the tooltip Swing draws fastest and the one a test can
 			// compare without unescaping.
 			return exact;
@@ -7578,8 +6545,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 *
 	 * @param options the switches; null reads as {@link ViewOptions#DEFAULT}
 	 */
-	static String updateText(@Nullable ViewOptions options)
-	{
+	static String updateText(@Nullable ViewOptions options) {
 		return (options == null ? ViewOptions.DEFAULT : options).livePrices() ? UPDATE_LIVE_TEXT : UPDATE_TEXT;
 	}
 
@@ -7591,37 +6557,21 @@ public class BankPriceMovementPanel extends PluginPanel
 	// ---------------------------------------------------------------- the cards (EDT)
 
 	/** Contract C30's state rule; LOGIN until the first publish. */
-	private String chooseCard()
-	{
-		if (status == null)
-		{
-			return CARD_LOGIN;
-		}
-		if (!status.loggedIn() && !status.bankLoaded())
-		{
-			return CARD_LOGIN;
-		}
-		if (!status.bankLoaded())
-		{
-			return CARD_NO_BANK;
-		}
+	private String chooseCard() {
+		if (status == null) { return CARD_LOGIN; }
+		if (!status.loggedIn() && !status.bankLoaded()) { return CARD_LOGIN; }
+		if (!status.bankLoaded()) { return CARD_NO_BANK; }
 		// AU (amendment 9.9): History whatever the rows are - an empty or banded-away list is an Items matter.
-		if (view == SidebarView.HISTORY)
-		{
-			return CARD_HISTORY;
-		}
+		if (view == SidebarView.HISTORY) { return CARD_HISTORY; }
 		// 1.0.9 part 4: the rows SHOWN, so a search that matches nothing is an empty list like a band that does.
 		return matching.isEmpty() ? CARD_EMPTY : CARD_LIST;
 	}
 
-	private void showCard(String name)
-	{
-		if (CARD_EMPTY.equals(name))
-		{
+	private void showCard(String name) {
+		if (CARD_EMPTY.equals(name)) {
 			renderEmptyCard();
 		}
-		if (!name.equals(card))
-		{
+		if (!name.equals(card)) {
 			card = name;
 			cardLayout.show(cards, name);
 			// AU (amendment 9.8): the header reserves the gutter of the pane now under it, which is a different bar
@@ -7635,41 +6585,29 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * "Clear price range" under the message, added and removed like every other conditional row. A user is
 	 * never trapped behind a filter.
 	 */
-	private void renderEmptyCard()
-	{
+	private void renderEmptyCard() {
 		// 1.1.0 part G: alch rows the list keeps out are not items the reader could be shown (itemsTotal).
-		final boolean noTradeables = status != null && itemsTotal() == 0;
-		final boolean band = bandOn();
+		boolean noTradeables = status != null && itemsTotal() == 0;
+		boolean band = bandOn();
 		// 1.0.9 part 4: rows the service published and a search that took them all away. Said first, because it is the
 		// nearer cause - the band, if any, left rows - and with no button of its own: the box that did it is right above.
 		// 1.1.0 part G: only a search can take rows away from the list the service sent that the band did not - the alch
 		// rows the tick keeps out are not "no match", and an empty search quotes nothing.
-		final boolean searchedAway = !search.isEmpty() && !rows.isEmpty() && matching.isEmpty();
-		if (searchedAway)
-		{
+		boolean searchedAway = !search.isEmpty() && !rows.isEmpty() && matching.isEmpty();
+		if (searchedAway) {
 			emptyMessage.setContent(NO_MATCH_TEXT, "\"" + Widgets.escapeHtml(searchQuote()) + "\"");
-		}
-		else if (noTradeables)
-		{
+		} else if (noTradeables) {
 			emptyMessage.setContent(NO_TRADEABLES_TEXT, "Only Grand Exchange items have a guide price");
-		}
-		else if (!band)
-		{
+		} else if (!band) {
 			emptyMessage.setContent(NO_PRICES_TEXT, "The list fills when the guide prices arrive");
-		}
-		else
-		{
+		} else {
 			emptyMessage.setContent(EMPTY_TEXT, bandDescription(filter.gpMin(), filter.gpMax()));
 		}
 		final boolean wantButton = band && !noTradeables && !searchedAway;
-		if (wantButton != (clearBandRow.getParent() == emptyColumn))
-		{
-			if (wantButton)
-			{
+		if (wantButton != (clearBandRow.getParent() == emptyColumn)) {
+			if (wantButton) {
 				emptyColumn.add(clearBandRow);
-			}
-			else
-			{
+			} else {
 				emptyColumn.remove(clearBandRow);
 			}
 			emptyColumn.revalidate();
@@ -7681,15 +6619,10 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * The typed text as the no-match card quotes it back: the search, cut to {@link #NO_MATCH_QUOTE_MAX} characters with
 	 * "..." when it is longer (not through a surrogate pair), and not yet escaped for HTML.
 	 */
-	private String searchQuote()
-	{
-		if (search.length() <= NO_MATCH_QUOTE_MAX)
-		{
-			return search;
-		}
+	private String searchQuote() {
+		if (search.length() <= NO_MATCH_QUOTE_MAX) { return search; }
 		int end = NO_MATCH_QUOTE_MAX;
-		if (Character.isHighSurrogate(search.charAt(end - 1)))
-		{
+		if (Character.isHighSurrogate(search.charAt(end - 1))) {
 			end--;
 		}
 		return search.substring(0, end) + "...";
@@ -7699,10 +6632,7 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * Which card is showing: {@link #CARD_LOGIN}, {@link #CARD_NO_BANK}, {@link #CARD_EMPTY}, {@link #CARD_LIST} or,
 	 * since addendum AU, {@link #CARD_HISTORY}.
 	 */
-	public String card()
-	{
-		return card;
-	}
+	public String card() { return card; }
 
 	// ---------------------------------------------------------------- for the bridge and the tests
 
@@ -7712,11 +6642,9 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * where the visible slice stops (Loot and Beam's first live shot, cut through the middle). While a
 	 * message card is showing, that card stands in for the list.
 	 */
-	public List<Component> shotComponents()
-	{
-		final Component body;
-		switch (card)
-		{
+	public List<Component> shotComponents() {
+		Component body;
+		switch (card) {
 			case CARD_LOGIN:
 				body = loginCard;
 				break;
@@ -7737,13 +6665,10 @@ public class BankPriceMovementPanel extends PluginPanel
 	}
 
 	/** The rows built so far, in list order - the bridge echoes the first ten. */
-	public List<MovementRowPanel> rowPanels()
-	{
-		final List<MovementRowPanel> out = new ArrayList<>(rowsColumn.getComponentCount());
-		for (Component c : rowsColumn.getComponents())
-		{
-			if (c instanceof MovementRowPanel)
-			{
+	public List<MovementRowPanel> rowPanels() {
+		List<MovementRowPanel> out = new ArrayList<>(rowsColumn.getComponentCount());
+		for (Component c : rowsColumn.getComponents()) {
+			if (c instanceof MovementRowPanel) {
 				out.add((MovementRowPanel) c);
 			}
 		}
@@ -7751,88 +6676,46 @@ public class BankPriceMovementPanel extends PluginPanel
 	}
 
 	@Nullable
-	public Status status()
-	{
-		return status;
-	}
+	public Status status() { return status; }
 
 	/** How many times the list was rebuilt - the tests' proof that a status-only publish leaves it alone. */
-	int rebuilds()
-	{
-		return rebuilds;
-	}
+	int rebuilds() { return rebuilds; }
 
 	/** The baseline day the rows on screen carry in their tooltips (L7); null until one is known. */
 	@Nullable
-	LocalDate listThenDay()
-	{
-		return list.thenDay;
-	}
+	LocalDate listThenDay() { return list.thenDay; }
 
-	JPanel header()
-	{
-		return header;
-	}
+	JPanel header() { return header; }
 
 	/** The hero card, whether or not it is in the header right now. */
-	JPanel hero()
-	{
-		return hero;
-	}
+	JPanel hero() { return hero; }
 
 	/** The gear menu: Refresh, the three show / hide check items (O4) and the four view check items (Q2, T1, Y1). */
-	JPopupMenu heroMenu()
-	{
-		return heroMenu;
-	}
+	JPopupMenu heroMenu() { return heroMenu; }
 
 	/** The menu's "Use live prices" check item, first of the view group (T1, renamed by Y4). */
-	JCheckBoxMenuItem livePricesItem()
-	{
-		return livePricesItem;
-	}
+	JCheckBoxMenuItem livePricesItem() { return livePricesItem; }
 
 	/** The gear on the total's line, which opens {@link #heroMenu()} (Q1). */
-	JLabel gearLabel()
-	{
-		return gearLabel;
-	}
+	JLabel gearLabel() { return gearLabel; }
 
 	/** The total's line: the figure while it is shown, and the gear always (Q1). */
-	JPanel totalRow()
-	{
-		return totalRow;
-	}
+	JPanel totalRow() { return totalRow; }
 
 	/** The menu's "Include coins and platinum tokens" check item (Q2, renamed by Y4). */
-	JCheckBoxMenuItem countCashItem()
-	{
-		return countCashItem;
-	}
+	JCheckBoxMenuItem countCashItem() { return countCashItem; }
 
 	/** The menu's "Include alch-only untradeables" check item (Q2, renamed by Y4 and again by AV). */
-	JCheckBoxMenuItem countUntradeablesItem()
-	{
-		return countUntradeablesItem;
-	}
+	JCheckBoxMenuItem countUntradeablesItem() { return countUntradeablesItem; }
 
 	/** The menu's "Include inventory and worn items" check item (Y1). */
-	JCheckBoxMenuItem countInventoryItem()
-	{
-		return countInventoryItem;
-	}
+	JCheckBoxMenuItem countInventoryItem() { return countInventoryItem; }
 
 	/** The menu's "Include Grand Exchange offers" check item (1.0.9 part 3). */
-	JCheckBoxMenuItem countGrandExchangeItem()
-	{
-		return countGrandExchangeItem;
-	}
+	JCheckBoxMenuItem countGrandExchangeItem() { return countGrandExchangeItem; }
 
 	/** The menu's box row: the "Preset price ranges" caption over the three boxes (Z2, Z7, AB3). */
-	JPanel presetRow()
-	{
-		return presetRow;
-	}
+	JPanel presetRow() { return presetRow; }
 
 	/**
 	 * Where the keyboard goes when the gear menu opens (Z6): the preset {@link #presetRow() row}, and never one of
@@ -7842,262 +6725,130 @@ public class BankPriceMovementPanel extends PluginPanel
 	 * a box is clicked - and the only thing that can be seen from outside is WHICH component the open event asks
 	 * for. Focus itself belongs to a shown window, which a test has none of.
 	 */
-	Component menuFocusTarget()
-	{
-		return presetRow;
-	}
+	Component menuFocusTarget() { return presetRow; }
 
 	/** One of those boxes, {@code i} counted smallest first (Z2). */
-	Widgets.PlaceholderField presetField(int i)
-	{
-		return presetFields[i];
-	}
+	Widgets.PlaceholderField presetField(int i) { return presetFields[i]; }
 
 	/** "Reset to default" (Z2), a button at the LEFT end of the menu's last row since AH2. */
-	JButton resetPresetsButton()
-	{
-		return resetPresetsButton;
-	}
+	JButton resetPresetsButton() { return resetPresetsButton; }
 
 
 	/** The menu's last row: the glue and the "OK" button at its right end (AB2). */
-	JPanel okRow()
-	{
-		return okRow;
-	}
+	JPanel okRow() { return okRow; }
 
 	/** That button - commit and close (AB2). */
-	JButton okButton()
-	{
-		return okButton;
-	}
+	JButton okButton() { return okButton; }
 
 	/** The menu's "Show bank value" check item (O4). */
-	JCheckBoxMenuItem showValueItem()
-	{
-		return showValueItem;
-	}
+	JCheckBoxMenuItem showValueItem() { return showValueItem; }
 
 	/** The menu's "Show change in gp" check item (O4, renamed by Y4). */
-	JCheckBoxMenuItem showGpItem()
-	{
-		return showGpItem;
-	}
+	JCheckBoxMenuItem showGpItem() { return showGpItem; }
 
 	/** The menu's "Show change in %" check item (O4, renamed by Y4). */
-	JCheckBoxMenuItem showPctItem()
-	{
-		return showPctItem;
-	}
+	JCheckBoxMenuItem showPctItem() { return showPctItem; }
 
 	/** The caption row: "Bank value" and the "Refresh" link; never hides (O3). */
-	JPanel captionRow()
-	{
-		return captionRow;
-	}
+	JPanel captionRow() { return captionRow; }
 
-	JLabel captionLabel()
-	{
-		return captionLabel;
-	}
+	JLabel captionLabel() { return captionLabel; }
 
 	/** The "Refresh" text link in the caption row. */
-	JLabel refreshLabel()
-	{
-		return refreshLabel;
-	}
+	JLabel refreshLabel() { return refreshLabel; }
 
 	/** The bank total, 28 px bold white, stack form ("1.23b"); in the card while {@code value} is on. */
-	JLabel totalLabel()
-	{
-		return totalLabel;
-	}
+	JLabel totalLabel() { return totalLabel; }
 
 	/** The move line - triangle, gp, percent - in the card while {@code gp} or {@code pct} is on. */
-	JPanel moveLine()
-	{
-		return moveLine;
-	}
+	JPanel moveLine() { return moveLine; }
 
 	/** The lit window's percentage, 18 px bold in the move colour; on the move line while {@code pct} is on. */
-	JLabel pctLabel()
-	{
-		return pctLabel;
-	}
+	JLabel pctLabel() { return pctLabel; }
 
 	/** The lit window's gp move, 18 px bold in the move colour; on the move line while {@code gp} is on. */
-	JLabel deltaLabel()
-	{
-		return deltaLabel;
-	}
+	JLabel deltaLabel() { return deltaLabel; }
 
 	/** The move triangle; on the move line whenever the line is. */
-	JLabel triangleLabel()
-	{
-		return triangleLabel;
-	}
+	JLabel triangleLabel() { return triangleLabel; }
 
 	/** The holder of the window strip inside the card; never hides (O3). */
-	JPanel stripHolder()
-	{
-		return stripHolder;
-	}
+	JPanel stripHolder() { return stripHolder; }
 
 	/** The provenance footnote; never hides (O3). */
-	JLabel footnoteLabel()
-	{
-		return footnoteLabel;
-	}
+	JLabel footnoteLabel() { return footnoteLabel; }
 
 	/** The card's last line - {@link #UPDATE_TEXT} under the footnote; never hides (S1). */
-	JLabel updateLabel()
-	{
-		return updateLabel;
-	}
+	JLabel updateLabel() { return updateLabel; }
 
 	/** The window strip inside the card. */
-	JPanel chipRow()
-	{
-		return chipRow;
-	}
+	JPanel chipRow() { return chipRow; }
 
-	JLabel windowChip(MovementWindow window)
-	{
-		return windowChips.get(window);
-	}
+	JLabel windowChip(MovementWindow window) { return windowChips.get(window); }
 
-	JPanel controlRow()
-	{
-		return controlRow;
-	}
+	JPanel controlRow() { return controlRow; }
 
-	JLabel sortButton()
-	{
-		return sortButton;
-	}
+	JLabel sortButton() { return sortButton; }
 
 	/** The band word-button ("All items v"). */
-	JLabel bandTarget()
-	{
-		return bandTarget;
-	}
+	JLabel bandTarget() { return bandTarget; }
 
-	JPanel fold()
-	{
-		return fold;
-	}
+	JPanel fold() { return fold; }
 
-	boolean foldOpen()
-	{
-		return foldOpen;
-	}
+	boolean foldOpen() { return foldOpen; }
 
 	/** The fold's chip {@code i}: "All", then the three presets smallest first (Z3). */
-	JLabel presetCell(int i)
-	{
-		return presetCells[i];
-	}
+	JLabel presetCell(int i) { return presetCells[i]; }
 
 	/** The fold's "x". */
-	JLabel clearBoundsLabel()
-	{
-		return clearLabel;
-	}
+	JLabel clearBoundsLabel() { return clearLabel; }
 
-	Widgets.PlaceholderField minField()
-	{
-		return minField;
-	}
+	Widgets.PlaceholderField minField() { return minField; }
 
 	/** The search box above the item list (1.0.9 part 4); the tests type into its document and read its bounds. */
-	Widgets.PlaceholderField searchField()
-	{
-		return searchField;
-	}
+	Widgets.PlaceholderField searchField() { return searchField; }
 
 	/**
 	 * The List options menu (1.1.0 part G): the tick, a rule, the Up / Down colour rows and the colour presets. The one way the
 	 * panel itself reaches it, to show it, hide it and ask whether it is up ({@link #openListMenu}, {@link #closeListMenu}).
 	 */
-	JPopupMenu listMenu()
-	{
-		return listMenu;
-	}
+	JPopupMenu listMenu() { return listMenu; }
 
 	/**
 	 * The History options menu (1.1.1 part G2): the hidden-days item and its rule while the record holds such days, then
 	 * "Single chart colour". The one way the panel itself reaches it, to show it, hide it and ask whether it is up
 	 * ({@link #openHistoryMenu}, {@link #closeHistoryMenu}).
 	 */
-	JPopupMenu historyMenu()
-	{
-		return historyMenu;
-	}
+	JPopupMenu historyMenu() { return historyMenu; }
 
 	/** The History options icon (1.1.1 part G2): in the caption row's east end while History shows, in no row otherwise. */
-	JLabel historyOptionsLabel()
-	{
-		return historyOptionsLabel;
-	}
+	JLabel historyOptionsLabel() { return historyOptionsLabel; }
 
 	/**
 	 * The caption's row (1.1.1 part G2): {@link #viewCaption} and, in History, the History options icon and - while the
 	 * record's early days are hidden for the placeholder bug and the box is off (part I2) - the "i" icon left of it.
 	 */
-	JPanel viewCaptionRow()
-	{
-		return viewCaptionRow;
-	}
+	JPanel viewCaptionRow() { return viewCaptionRow; }
 
-	Widgets.PlaceholderField maxField()
-	{
-		return maxField;
-	}
+	Widgets.PlaceholderField maxField() { return maxField; }
 
-	JLabel problemLabel()
-	{
-		return problemLabel;
-	}
+	JLabel problemLabel() { return problemLabel; }
 
-	boolean problemShowing()
-	{
-		return problemLabel.getParent() == header;
-	}
+	boolean problemShowing() { return problemLabel.getParent() == header; }
 
 	/** The "Show n more" text control at the foot of the list. */
-	JLabel showMoreLabel()
-	{
-		return showMoreLabel;
-	}
+	JLabel showMoreLabel() { return showMoreLabel; }
 
 	/** The EMPTY card's "Clear price range" button, whether or not it is on the card right now. */
-	JButton clearBandButton()
-	{
-		return clearBandButton;
-	}
+	JButton clearBandButton() { return clearBandButton; }
 
-	boolean clearBandShowing()
-	{
-		return clearBandRow.getParent() == emptyColumn;
-	}
+	boolean clearBandShowing() { return clearBandRow.getParent() == emptyColumn; }
 
-	JPanel rowsColumn()
-	{
-		return rowsColumn;
-	}
+	JPanel rowsColumn() { return rowsColumn; }
 
-	JScrollPane scrollPane()
-	{
-		return scroll;
-	}
+	JScrollPane scrollPane() { return scroll; }
 
-	JPanel listView()
-	{
-		return listView;
-	}
+	JPanel listView() { return listView; }
 
-	boolean stopped()
-	{
-		return stopped;
-	}
+	boolean stopped() { return stopped; }
 }

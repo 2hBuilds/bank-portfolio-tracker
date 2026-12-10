@@ -36,8 +36,7 @@ import java.util.Objects;
  * (Gson leaves an absent field null); the next bank open fills it in. {@link #haPrice} is recorded either way, so a
  * stack whose parts turn out to have no price still has the alch rule to fall back on.
  */
-public class BankItem
-{
+public class BankItem {
 	/**
 	 * One TRADEABLE item an untradeable stack reverts to, as RuneLite's {@code ItemMapping} names it (addendum R,
 	 * line R1): {@code ITEM_CRYSTAL_BODY(PRIF_ARMOUR_SEED, true, 3L, CRYSTAL_CHESTPLATE)} becomes one of these,
@@ -46,8 +45,7 @@ public class BankItem
 	 * <p>Public fields, a no-arg constructor and plain types, for the same reason {@link BankItem} has them: a
 	 * snapshot is persisted with the injected Gson and read back on the next launch.
 	 */
-	public static class Part
-	{
+	public static class Part {
 		/** The tradeable item's id ({@code ItemMapping.getTradeableItem()}); positive in a recorded part. */
 		public int id;
 
@@ -72,51 +70,34 @@ public class BankItem
 		 */
 		public transient long per;
 
-		public Part()
-		{
-			name = "";
-		}
+		public Part() { name = ""; }
 
 		/** {@link #per} as a divisor: 1 for a whole part. */
-		public long divisor()
-		{
-			return per > 1L ? per : 1L;
-		}
+		public long divisor() { return per > 1L ? per : 1L; }
 
 		/**
 		 * @param id       the tradeable item's id
 		 * @param quantity how many of it ONE untradeable item is worth
 		 * @param name     the part's members name; null becomes ""
 		 */
-		public Part(final int id, final long quantity, final String name)
-		{
+		public Part(int id, long quantity, String name) {
 			this.id = id;
 			this.quantity = quantity;
 			this.name = name == null ? "" : name;
 		}
 
 		@Override
-		public boolean equals(final Object o)
-		{
-			if (this == o)
-			{
-				return true;
-			}
+		public boolean equals(Object o) {
+			if (this == o) { return true; }
 
-			if (!(o instanceof Part))
-			{
-				return false;
-			}
+			if (!(o instanceof Part)) { return false; }
 
-			final Part other = (Part) o;
+			Part other = (Part) o;
 			return id == other.id && quantity == other.quantity && per == other.per && Objects.equals(name, other.name);
 		}
 
 		@Override
-		public int hashCode()
-		{
-			return Objects.hash(id, quantity, name, per);
-		}
+		public int hashCode() { return Objects.hash(id, quantity, name, per); }
 	}
 
 	/**
@@ -169,13 +150,9 @@ public class BankItem
 	 */
 	public List<Part> parts;
 
-	public BankItem()
-	{
-		name = "";
-	}
+	public BankItem() { name = ""; }
 
-	public BankItem(final int id, final int quantity, final String name, final boolean stackable)
-	{
+	public BankItem(int id, int quantity, String name, boolean stackable) {
 		this(id, quantity, name, stackable, false, 0);
 	}
 
@@ -186,9 +163,8 @@ public class BankItem
 	 * @param untradeable the Grand Exchange does not list this item (Q5)
 	 * @param haPrice     what one alchs for, the value an untradeable stack is counted at when it has no parts
 	 */
-	public BankItem(final int id, final int quantity, final String name, final boolean stackable,
-		final boolean untradeable, final int haPrice)
-	{
+	public BankItem(int id, int quantity, String name, boolean stackable,
+		boolean untradeable, int haPrice) {
 		this(id, quantity, name, stackable, untradeable, haPrice, null);
 	}
 
@@ -197,9 +173,8 @@ public class BankItem
 	 *              empty list is stored as null, because "no mapping" and "a mapping naming nothing" are the same
 	 *              answer to every reader
 	 */
-	public BankItem(final int id, final int quantity, final String name, final boolean stackable,
-		final boolean untradeable, final int haPrice, final List<Part> parts)
-	{
+	public BankItem(int id, int quantity, String name, boolean stackable,
+		boolean untradeable, int haPrice, List<Part> parts) {
 		this.id = id;
 		this.quantity = quantity;
 		this.name = name == null ? "" : name;
@@ -221,8 +196,7 @@ public class BankItem
 	 *
 	 * @param quantity the merged quantity
 	 */
-	public BankItem withQuantity(final int quantity)
-	{
+	public BankItem withQuantity(int quantity) {
 		return new BankItem(id, quantity, name, stackable, untradeable, haPrice, parts);
 	}
 
@@ -231,19 +205,11 @@ public class BankItem
 	 * reader, the row, the bank value and the tooltip cannot drift apart. A list read off disk could be empty or
 	 * hold nothing but nulls; both read as "no parts" here.
 	 */
-	public boolean hasParts()
-	{
-		if (parts == null)
-		{
-			return false;
-		}
+	public boolean hasParts() {
+		if (parts == null) { return false; }
 
-		for (final Part part : parts)
-		{
-			if (part != null)
-			{
-				return true;
-			}
+		for (Part part : parts) {
+			if (part != null) { return true; }
 		}
 
 		return false;
@@ -260,25 +226,15 @@ public class BankItem
 	 * for; the decision between the two belongs to {@code PriceService}, which is the only thing that knows what a
 	 * part costs today.
 	 */
-	public Long alchPrice()
-	{
-		return untradeable && haPrice > 0 ? Long.valueOf(haPrice) : null;
-	}
+	public Long alchPrice() { return untradeable && haPrice > 0 ? Long.valueOf(haPrice) : null; }
 
 	@Override
-	public boolean equals(final Object o)
-	{
-		if (this == o)
-		{
-			return true;
-		}
+	public boolean equals(Object o) {
+		if (this == o) { return true; }
 
-		if (!(o instanceof BankItem))
-		{
-			return false;
-		}
+		if (!(o instanceof BankItem)) { return false; }
 
-		final BankItem other = (BankItem) o;
+		BankItem other = (BankItem) o;
 		return id == other.id
 			&& quantity == other.quantity
 			&& stackable == other.stackable
@@ -289,8 +245,7 @@ public class BankItem
 	}
 
 	@Override
-	public int hashCode()
-	{
+	public int hashCode() {
 		int result = id;
 		result = 31 * result + quantity;
 		result = 31 * result + (stackable ? 1 : 0);

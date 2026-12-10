@@ -9,8 +9,7 @@ package com.bankpricemovement;
  *
  * <p>{@link #toString()} answers the LABEL, which is what a bar cell prints.
  */
-public enum ChangeSize
-{
+public enum ChangeSize {
 	SMALL("Small", 8, 12, 11),
 	NORMAL("Normal", 10, 15, 14),
 	LARGE("Large", 12, 17, 16),
@@ -21,8 +20,7 @@ public enum ChangeSize
 	private final int pctPx;
 	private final int historyPctPx;
 
-	ChangeSize(final String label, final int gpPx, final int pctPx, final int historyPctPx)
-	{
+	ChangeSize(String label, int gpPx, int pctPx, int historyPctPx) {
 		this.label = label;
 		this.gpPx = gpPx;
 		this.pctPx = pctPx;
@@ -30,29 +28,17 @@ public enum ChangeSize
 	}
 
 	/** The size, in px, a row draws a gp figure in at this step. */
-	public int gpPx()
-	{
-		return gpPx;
-	}
+	public int gpPx() { return gpPx; }
 
 	/** The size, in px, an Items row draws the (bold) percentage in at this step. */
-	public int pctPx()
-	{
-		return pctPx;
-	}
+	public int pctPx() { return pctPx; }
 
 	/**
 	 * The size, in px, a Net Worth History day row draws its (bold) percentage in at this step (release 1.2.1 part 2): 11, 14 -
 	 * what the tab always drew - 16 and 17. Its gp figure takes {@link #gpPx()}, the same 8 / 10 / 12 / 13 as an Items row's.
 	 */
-	public int historyPctPx()
-	{
-		return historyPctPx;
-	}
+	public int historyPctPx() { return historyPctPx; }
 
 	@Override
-	public String toString()
-	{
-		return label;
-	}
+	public String toString() { return label; }
 }

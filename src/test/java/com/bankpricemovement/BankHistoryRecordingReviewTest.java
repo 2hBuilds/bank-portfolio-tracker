@@ -374,7 +374,7 @@ public class BankHistoryRecordingReviewTest
 		assertTrue("the store is handed the write's own owner", Pattern.compile(
 			"store\\.recordBankHistory\\(\\s*write\\.accountHash\\s*,\\s*write\\.profileType\\s*,").matcher(source).find());
 
-		final int fold = source.indexOf("foldBankHistoryLocked(final PricedBank bank,");
+		final int fold = source.indexOf("foldBankHistoryLocked(PricedBank bank,");
 		assertTrue("the fold takes the priced snapshot as `bank`", fold >= 0);
 		final int foldEnd = source.indexOf("\n\t}\n", fold);
 		final String foldBody = source.substring(fold, foldEnd);

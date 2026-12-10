@@ -38,8 +38,7 @@ import net.runelite.client.ui.ColorScheme;
  * so a test can press its buttons on a machine with no screen; the {@link JDialog} that hosts it is made only by
  * {@link #window}.
  */
-final class LegacyDialog
-{
+final class LegacyDialog {
 	static final String INCLUDE_TEXT = "Include";
 	static final String CANCEL_TEXT = "Cancel";
 
@@ -60,8 +59,7 @@ final class LegacyDialog
 	@Nullable
 	private JDialog dialog;
 
-	LegacyDialog(final String question, final String yes)
-	{
+	LegacyDialog(String question, String yes) {
 		content.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		content.setBorder(new EmptyBorder(PADDING, PADDING, PADDING, PADDING));
 
@@ -83,7 +81,7 @@ final class LegacyDialog
 
 		includeButton = Widgets.smallButton(yes, e -> answer(true));
 		cancelButton = Widgets.smallButton(CANCEL_TEXT, e -> answer(false));
-		final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+		JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
 		buttons.setOpaque(false);
 		buttons.setBorder(new EmptyBorder(PADDING, 0, 0, 0));
 		buttons.add(includeButton);
@@ -93,13 +91,9 @@ final class LegacyDialog
 		// Escape is Cancel wherever the focus is in the window.
 		content.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
 			.put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), CANCEL_KEY);
-		content.getActionMap().put(CANCEL_KEY, new AbstractAction()
-		{
+		content.getActionMap().put(CANCEL_KEY, new AbstractAction() {
 			@Override
-			public void actionPerformed(final ActionEvent e)
-			{
-				answer(false);
-			}
+			public void actionPerformed(ActionEvent e) { answer(false); }
 		});
 	}
 
@@ -111,13 +105,9 @@ final class LegacyDialog
 	 * @param title the check item's own words, which the panel picks by the record's reason (1.1.1 part B)
 	 * @param yes   the word on the button that answers yes: {@link #INCLUDE_TEXT}, or "Reset" (1.2.2)
 	 */
-	static boolean ask(@Nullable final Window owner, final String title, final String question, final String yes)
-	{
-		if (GraphicsEnvironment.isHeadless())
-		{
-			return false;
-		}
-		final LegacyDialog window = window(owner, title, question, yes);
+	static boolean ask(@Nullable Window owner, String title, String question, String yes) {
+		if (GraphicsEnvironment.isHeadless()) { return false; }
+		LegacyDialog window = window(owner, title, question, yes);
 		window.dialog.setVisible(true);
 		return window.included;
 	}
@@ -127,10 +117,9 @@ final class LegacyDialog
 	 * box's own words ({@code title}), modal to its owner's windows, closing by disposing, with <i>Include</i> as its
 	 * default button and the focus on it when the window first gets it. Needs a display.
 	 */
-	static LegacyDialog window(@Nullable final Window owner, final String title, final String question, final String yes)
-	{
-		final LegacyDialog window = new LegacyDialog(question, yes);
-		final JDialog dialog = new JDialog(owner, title);
+	static LegacyDialog window(@Nullable Window owner, String title, String question, String yes) {
+		LegacyDialog window = new LegacyDialog(question, yes);
+		JDialog dialog = new JDialog(owner, title);
 		dialog.setModalityType(Dialog.ModalityType.DOCUMENT_MODAL);
 		dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
 		dialog.setContentPane(window.content);
@@ -139,26 +128,20 @@ final class LegacyDialog
 		dialog.pack();
 		dialog.setLocationRelativeTo(owner);
 		// Where the focus lands when the window first gets it: Include, so Enter answers yes and no text box shows a caret.
-		dialog.setFocusTraversalPolicy(new DefaultFocusTraversalPolicy()
-		{
+		dialog.setFocusTraversalPolicy(new DefaultFocusTraversalPolicy() {
 			@Override
-			public Component getInitialComponent(final Window w)
-			{
-				return window.includeButton;
-			}
+			public Component getInitialComponent(Window w) { return window.includeButton; }
 		});
 		window.dialog = dialog;
 		return window;
 	}
 
 	/** A button's press, or Escape: remembers the answer and closes the window; harmless with no window. */
-	private void answer(final boolean yes)
-	{
+	private void answer(boolean yes) {
 		included = yes;
-		final JDialog host = dialog;
+		JDialog host = dialog;
 		dialog = null;
-		if (host != null)
-		{
+		if (host != null) {
 			host.dispose();
 		}
 	}

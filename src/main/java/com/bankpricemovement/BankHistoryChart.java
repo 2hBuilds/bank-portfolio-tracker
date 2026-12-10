@@ -58,8 +58,7 @@ import net.runelite.client.ui.ColorScheme;
  * total that is not the real one (a day before a marked transfer) carries one hover, {@link #tipAt}: "Your total that day: <exact total> gp",
  * the amount masked while amounts are hidden; every other point has none.
  */
-final class BankHistoryChart extends JComponent
-{
+final class BankHistoryChart extends JComponent {
 	/** The plot's height, the whole component: 110 px (design 2; 84 before it, 42 as first built). */
 	static final int PLOT_HEIGHT = 110;
 	/** The first point's x: on the range bar's left edge. */
@@ -105,22 +104,19 @@ final class BankHistoryChart extends JComponent
 	static final String TOTAL_THAT_DAY = "Your total that day: ";
 
 	/** Told whenever the hovered point changes: its index, or -1 when the pointer left. */
-	interface HoverListener
-	{
+	interface HoverListener {
 		void hoverChanged(int index);
 	}
 
 	/** The high's or the low's figure as placed: the day it names, its text, its left edge and its baseline. */
-	static final class Figure
-	{
+	static final class Figure {
 		/** The day's index among the drawn days. */
 		final int index;
 		final String text;
 		final int left;
 		final int baseline;
 
-		Figure(final int index, final String text, final int left, final int baseline)
-		{
+		Figure(int index, String text, int left, int baseline) {
 			this.index = index;
 			this.text = text;
 			this.left = left;
@@ -162,36 +158,22 @@ final class BankHistoryChart extends JComponent
 	private int laidWidth = -1;
 	private int laidHeight = -1;
 
-	BankHistoryChart(final HoverListener listener)
-	{
+	BankHistoryChart(HoverListener listener) {
 		this.listener = Objects.requireNonNull(listener, "listener");
 		setOpaque(false);
 		setPreferredSize(new Dimension(Widgets.CONTENT_WIDTH, PLOT_HEIGHT));
-		final MouseAdapter mouse = new MouseAdapter()
-		{
+		MouseAdapter mouse = new MouseAdapter() {
 			@Override
-			public void mouseMoved(final MouseEvent e)
-			{
-				setHover(indexAt(e.getX()));
-			}
+			public void mouseMoved(MouseEvent e) { setHover(indexAt(e.getX())); }
 
 			@Override
-			public void mouseDragged(final MouseEvent e)
-			{
-				setHover(indexAt(e.getX()));
-			}
+			public void mouseDragged(MouseEvent e) { setHover(indexAt(e.getX())); }
 
 			@Override
-			public void mouseEntered(final MouseEvent e)
-			{
-				setHover(indexAt(e.getX()));
-			}
+			public void mouseEntered(MouseEvent e) { setHover(indexAt(e.getX())); }
 
 			@Override
-			public void mouseExited(final MouseEvent e)
-			{
-				setHover(-1);
-			}
+			public void mouseExited(MouseEvent e) { setHover(-1); }
 		};
 		addMouseListener(mouse);
 		addMouseMotionListener(mouse);
@@ -200,10 +182,7 @@ final class BankHistoryChart extends JComponent
 	}
 
 	@Override
-	public String getToolTipText(final MouseEvent e)
-	{
-		return tipAt(indexAt(e.getX()));
-	}
+	public String getToolTipText(MouseEvent e) { return tipAt(indexAt(e.getX())); }
 
 	/**
 	 * The hover of drawn point {@code index} (1.2.2): "Your total that day: " and its REAL total, exact, in gp - or its mask while amounts are
@@ -211,12 +190,8 @@ final class BankHistoryChart extends JComponent
 	 * own total, for the real-totals fallback, and for an index that names no point.
 	 */
 	@Nullable
-	String tipAt(final int index)
-	{
-		if (index < 0 || index >= days.size() || value(days.get(index)) == days.get(index).valueGp())
-		{
-			return null;
-		}
+	String tipAt(int index) {
+		if (index < 0 || index >= days.size() || value(days.get(index)) == days.get(index).valueGp()) { return null; }
 		return TOTAL_THAT_DAY + AmountMask.amount(hideAmounts, MovementMath.formatExact(days.get(index).valueGp())) + BankPriceMovementPanel.GP_SUFFIX;
 	}
 
@@ -229,8 +204,7 @@ final class BankHistoryChart extends JComponent
 	 * @param sign     the range's direction, which colours the line, its fill and the latest point: +1 a rise, -1 a
 	 *                 fall, 0 no change
 	 */
-	void setData(final List<BankHistoryMath.Day> days, final boolean drawLine, final int sign)
-	{
+	void setData(List<BankHistoryMath.Day> days, boolean drawLine, int sign) {
 		setData(days, drawLine, sign, null);
 	}
 
@@ -238,20 +212,16 @@ final class BankHistoryChart extends JComponent
 	 * @param marked null to draw the shifted totals; else the days the player marked as transfers, and the REAL totals are drawn with
 	 *               the step into each dotted and marked - a day thinned away marks the drawn day that stands for it
 	 */
-	void setData(final List<BankHistoryMath.Day> days, final boolean drawLine, final int sign,
-		@Nullable final Set<LocalDate> marked)
-	{
+	void setData(List<BankHistoryMath.Day> days, boolean drawLine, int sign,
+		@Nullable Set<LocalDate> marked) {
 		this.days = days == null ? Collections.emptyList() : days;
 		this.drawLine = drawLine;
 		this.sign = Integer.signum(sign);
 		real = marked != null;
 		stepInto = new boolean[this.days.size()];
-		for (final LocalDate note : marked == null ? Collections.<LocalDate>emptySet() : marked)
-		{
-			for (int i = 0; i < stepInto.length; i++)
-			{
-				if (!this.days.get(i).day().isBefore(note))
-				{
+		for (LocalDate note : marked == null ? Collections.<LocalDate>emptySet() : marked) {
+			for (int i = 0; i < stepInto.length; i++) {
+				if (!this.days.get(i).day().isBefore(note)) {
 					stepInto[i] = true;
 					break;
 				}
@@ -259,10 +229,8 @@ final class BankHistoryChart extends JComponent
 		}
 		line = lineFor(this.sign);
 		latest = -1;
-		for (int i = this.days.size() - 1; i >= 0; i--)
-		{
-			if (!this.days.get(i).carried())
-			{
+		for (int i = this.days.size() - 1; i >= 0; i--) {
+			if (!this.days.get(i).carried()) {
 				latest = i;
 				break;
 			}
@@ -278,8 +246,7 @@ final class BankHistoryChart extends JComponent
 	 * changes, so this costs a repaint and nothing else. Any transparency is dropped: the fill's tint is {@link #FILL_ALPHA}
 	 * of it, as for a rise.
 	 */
-	void setFixedColour(@Nullable final Color colour)
-	{
+	void setFixedColour(@Nullable Color colour) {
 		fixed = colour == null ? null : new Color(colour.getRGB());
 		line = lineFor(sign);
 		repaint();
@@ -290,37 +257,25 @@ final class BankHistoryChart extends JComponent
 	 * chart keeps its line and shape and says nothing about the totals. The figures are placed again at the next paint
 	 * (the mask is a different width from the total it replaces), so this costs a repaint and nothing else.
 	 */
-	void setAmountsHidden(final boolean hide)
-	{
+	void setAmountsHidden(boolean hide) {
 		hideAmounts = hide;
 		laidWidth = -1;
 		repaint();
 	}
 
 	/** The colour the line is drawn in for a range that went {@code direction}: the fixed colour, else the move rule's. */
-	private Color lineFor(final int direction)
-	{
+	private Color lineFor(int direction) {
 		return fixed != null ? fixed : Widgets.move(direction, Widgets.Kind.FIGURE);
 	}
 
-	List<BankHistoryMath.Day> days()
-	{
-		return days;
-	}
+	List<BankHistoryMath.Day> days() { return days; }
 
 	/** The total this chart draws for a day: the shifted one, or the real one in the below-zero fallback (1.2.2). */
-	long value(final BankHistoryMath.Day day)
-	{
-		return real ? day.valueGp() : day.drawnGp();
-	}
+	long value(BankHistoryMath.Day day) { return real ? day.valueGp() : day.drawnGp(); }
 
 	/** The point the readout names: the hovered one, else the latest reading, else the last day drawn; -1 if none. */
-	int readoutIndex()
-	{
-		if (hover >= 0)
-		{
-			return hover;
-		}
+	int readoutIndex() {
+		if (hover >= 0) { return hover; }
 		return latest >= 0 ? latest : days.size() - 1;
 	}
 
@@ -328,48 +283,27 @@ final class BankHistoryChart extends JComponent
 	 * The line's colour, which is every point's: a day with no reading is drawn like any other. The fixed colour while
 	 * "Single chart colour" is on, whatever the range did; otherwise the range's direction in the up and down colours.
 	 */
-	Color lineColour()
-	{
-		return line;
-	}
+	Color lineColour() { return line; }
 
 	/** The x of point {@code i} of {@code n} across a chart {@code width} px wide: evenly spaced, one point centred. */
-	static double xAt(final int i, final int n, final int width)
-	{
-		if (n <= 1)
-		{
-			return (INSET_LEFT + width - INSET_RIGHT) / 2.0;
-		}
+	static double xAt(int i, int n, int width) {
+		if (n <= 1) { return (INSET_LEFT + width - INSET_RIGHT) / 2.0; }
 		return INSET_LEFT + i * (width - (double) INSET_LEFT - INSET_RIGHT) / (n - 1);
 	}
 
 	/** The drawn point nearest {@code x}, or -1 when nothing is drawn. */
-	int indexAt(final int x)
-	{
-		final int n = days.size();
-		if (n == 0)
-		{
-			return -1;
-		}
-		if (n == 1)
-		{
-			return 0;
-		}
-		final double step = (getWidth() - (double) INSET_LEFT - INSET_RIGHT) / (n - 1);
-		if (step <= 0)
-		{
-			return n - 1;
-		}
-		final long i = Math.round((x - INSET_LEFT) / step);
+	int indexAt(int x) {
+		int n = days.size();
+		if (n == 0) { return -1; }
+		if (n == 1) { return 0; }
+		double step = (getWidth() - (double) INSET_LEFT - INSET_RIGHT) / (n - 1);
+		if (step <= 0) { return n - 1; }
+		long i = Math.round((x - INSET_LEFT) / step);
 		return (int) Math.max(0, Math.min(n - 1, i));
 	}
 
-	private void setHover(final int index)
-	{
-		if (index == hover)
-		{
-			return;
-		}
+	private void setHover(int index) {
+		if (index == hover) { return; }
 		hover = index;
 		repaint();
 		listener.hoverChanged(index);
@@ -379,37 +313,30 @@ final class BankHistoryChart extends JComponent
 	 * The high's and the low's figures as they are painted at the chart's present size: none with fewer than two
 	 * readings among the drawn days, or when the high and the low are equal.
 	 */
-	List<Figure> figures()
-	{
+	List<Figure> figures() {
 		layOut();
 		return figures;
 	}
 
 	/** The coordinates and the figures for the current size, computed once per data or size change. */
-	private void layOut()
-	{
-		final int w = getWidth();
-		final int h = getHeight();
-		if (w == laidWidth && h == laidHeight)
-		{
-			return;
-		}
+	private void layOut() {
+		int w = getWidth();
+		int h = getHeight();
+		if (w == laidWidth && h == laidHeight) { return; }
 		laidWidth = w;
 		laidHeight = h;
-		final int n = days.size();
+		int n = days.size();
 		xs = new double[n];
 		ys = new double[n];
 		long min = Long.MAX_VALUE;
 		long max = Long.MIN_VALUE;
-		for (BankHistoryMath.Day d : days)
-		{
+		for (BankHistoryMath.Day d : days) {
 			min = Math.min(min, value(d));
 			max = Math.max(max, value(d));
 		}
 		final double top = INSET_Y;
-		final double plot = Math.max(1, h - 2 * INSET_Y);
-		for (int i = 0; i < n; i++)
-		{
+		double plot = Math.max(1, h - 2 * INSET_Y);
+		for (int i = 0; i < n; i++) {
 			xs[i] = xAt(i, n, w);
 			ys[i] = max == min ? top + plot / 2.0
 				: top + (max - (double) value(days.get(i))) * plot / ((double) max - (double) min);
@@ -428,66 +355,44 @@ final class BankHistoryChart extends JComponent
 	 * sideways instead, to the nearest place (the left side first at equal distance) where the same steps find it a
 	 * clear row inside the plot.
 	 */
-	private List<Figure> placeFigures(final int w, final int h)
-	{
+	private List<Figure> placeFigures(int w, int h) {
 		int hi = -1;
 		int lo = -1;
 		int readings = 0;
-		for (int i = 0; i < days.size(); i++)
-		{
-			final BankHistoryMath.Day d = days.get(i);
-			if (d.carried())
-			{
-				continue;
-			}
+		for (int i = 0; i < days.size(); i++) {
+			BankHistoryMath.Day d = days.get(i);
+			if (d.carried()) { continue; }
 			readings++;
-			if (hi < 0 || value(d) > value(days.get(hi)))
-			{
+			if (hi < 0 || value(d) > value(days.get(hi))) {
 				hi = i;
 			}
-			if (lo < 0 || value(d) < value(days.get(lo)))
-			{
+			if (lo < 0 || value(d) < value(days.get(lo))) {
 				lo = i;
 			}
 		}
-		if (readings < 2 || value(days.get(hi)) == value(days.get(lo)))
-		{
-			return Collections.emptyList();
-		}
-		final FontMetrics fm = getFontMetrics(FIGURE_FONT);
-		final List<Figure> out = new ArrayList<>(2);
+		if (readings < 2 || value(days.get(hi)) == value(days.get(lo))) { return Collections.emptyList(); }
+		FontMetrics fm = getFontMetrics(FIGURE_FONT);
+		List<Figure> out = new ArrayList<>(2);
 		out.add(place(hi, true, fm, w, h));
 		out.add(place(lo, false, fm, w, h));
 		return out;
 	}
 
-	private Figure place(final int i, final boolean high, final FontMetrics fm, final int w, final int h)
-	{
-		final String text = AmountMask.amount(hideAmounts, MovementMath.formatGp(value(days.get(i))));
-		final int width = fm.stringWidth(text);
+	private Figure place(int i, boolean high, FontMetrics fm, int w, int h) {
+		String text = AmountMask.amount(hideAmounts, MovementMath.formatGp(value(days.get(i))));
+		int width = fm.stringWidth(text);
 		// The ink's height above the baseline, as the face draws this text (the figures have no descenders).
-		final int cap = -FIGURE_FONT.createGlyphVector(fm.getFontRenderContext(), text).getPixelBounds(null, 0, 0).y;
-		final int maxLeft = Math.max(FIGURE_MARGIN, w - FIGURE_MARGIN - width);
-		final int centred = (int) Math.max(FIGURE_MARGIN, Math.min(maxLeft, Math.round(xs[i] - width / 2.0)));
+		int cap = -FIGURE_FONT.createGlyphVector(fm.getFontRenderContext(), text).getPixelBounds(null, 0, 0).y;
+		int maxLeft = Math.max(FIGURE_MARGIN, w - FIGURE_MARGIN - width);
+		int centred = (int) Math.max(FIGURE_MARGIN, Math.min(maxLeft, Math.round(xs[i] - width / 2.0)));
 		int baseline = settle(i, high, centred, width, cap, h);
-		if (baseline != NOWHERE)
-		{
-			return new Figure(i, text, centred, baseline);
-		}
-		for (int d = 1; centred - d >= FIGURE_MARGIN || centred + d <= maxLeft; d++)
-		{
-			for (int side = -1; side <= 1; side += 2)
-			{
+		if (baseline != NOWHERE) { return new Figure(i, text, centred, baseline); }
+		for (int d = 1; centred - d >= FIGURE_MARGIN || centred + d <= maxLeft; d++) {
+			for (int side = -1; side <= 1; side += 2) {
 				final int left = centred + side * d;
-				if (left < FIGURE_MARGIN || left > maxLeft)
-				{
-					continue;
-				}
+				if (left < FIGURE_MARGIN || left > maxLeft) { continue; }
 				baseline = settle(i, high, left, width, cap, h);
-				if (baseline != NOWHERE)
-				{
-					return new Figure(i, text, left, baseline);
-				}
+				if (baseline != NOWHERE) { return new Figure(i, text, left, baseline); }
 			}
 		}
 		// Nowhere clear in the whole plot (it cannot happen at the sidebar's sizes): the first row, centred.
@@ -500,25 +405,18 @@ final class BankHistoryChart extends JComponent
 	 * {@link #FIGURE_CLEAR} px, at which the figure's ink {@code [left, left + width) x [baseline - cap, baseline)} stays
 	 * inside the plot and clear of the latest point's halo and of the line; {@link #NOWHERE} when it leaves the plot first.
 	 */
-	private int settle(final int i, final boolean high, final int left, final int width, final int cap, final int h)
-	{
-		for (int clear = FIGURE_CLEAR; ; clear++)
-		{
-			final int b = high ? (int) Math.round(ys[i] - clear) : (int) Math.round(ys[i] + clear) + cap;
-			if (b - cap < 0 || b > h)
-			{
-				return NOWHERE;
-			}
-			if ((latest < 0 || clearOfHalo(left, width, b - cap, b)) && clearOfLine(left, width, b - cap, b))
-			{
+	private int settle(int i, boolean high, int left, int width, int cap, int h) {
+		for (int clear = FIGURE_CLEAR; ; clear++) {
+			int b = high ? (int) Math.round(ys[i] - clear) : (int) Math.round(ys[i] + clear) + cap;
+			if (b - cap < 0 || b > h) { return NOWHERE; }
+			if ((latest < 0 || clearOfHalo(left, width, b - cap, b)) && clearOfLine(left, width, b - cap, b)) {
 				return b;
 			}
 		}
 	}
 
 	/** Whether the box {@code [left, left + width) x [top, bottom)} keeps {@link #HALO_AIR} px from the halo's box. */
-	private boolean clearOfHalo(final int left, final int width, final int top, final int bottom)
-	{
+	private boolean clearOfHalo(int left, int width, int top, int bottom) {
 		final double reach = HALO_RADIUS + HALO_AIR;
 		return left + width <= xs[latest] - reach || left >= xs[latest] + reach
 			|| bottom <= ys[latest] - reach || top >= ys[latest] + reach;
@@ -528,22 +426,14 @@ final class BankHistoryChart extends JComponent
 	 * Whether every pixel of the box {@code [left, left + width) x [top, bottom)} - the rectangle through its pixels'
 	 * centres - keeps {@link #LINE_AIR} px from every segment of the line.
 	 */
-	private boolean clearOfLine(final int left, final int width, final int top, final int bottom)
-	{
+	private boolean clearOfLine(int left, int width, int top, int bottom) {
 		final double x0 = left + 0.5;
 		final double x1 = left + width - 0.5;
 		final double y0 = top + 0.5;
 		final double y1 = bottom - 0.5;
-		for (int s = 0; s + 1 < xs.length; s++)
-		{
-			if (xs[s + 1] < x0 - LINE_AIR || xs[s] > x1 + LINE_AIR)
-			{
-				continue;
-			}
-			if (segmentToBox(xs[s], ys[s], xs[s + 1], ys[s + 1], x0, y0, x1, y1) < LINE_AIR)
-			{
-				return false;
-			}
+		for (int s = 0; s + 1 < xs.length; s++) {
+			if (xs[s + 1] < x0 - LINE_AIR || xs[s] > x1 + LINE_AIR) { continue; }
+			if (segmentToBox(xs[s], ys[s], xs[s + 1], ys[s + 1], x0, y0, x1, y1) < LINE_AIR) { return false; }
 		}
 		return true;
 	}
@@ -553,13 +443,11 @@ final class BankHistoryChart extends JComponent
 	 * meet, else the nearest of the segment's ends to the rectangle and of the rectangle's corners to the segment (two
 	 * convex shapes apart are nearest at a corner of one of them).
 	 */
-	private static double segmentToBox(final double ax, final double ay, final double bx, final double by,
-		final double x0, final double y0, final double x1, final double y1)
-	{
+	private static double segmentToBox(double ax, double ay, double bx, double by,
+		double x0, double y0, double x1, double y1) {
 		if (inside(ax, ay, x0, y0, x1, y1) || inside(bx, by, x0, y0, x1, y1)
 			|| Line2D.linesIntersect(ax, ay, bx, by, x0, y0, x1, y0) || Line2D.linesIntersect(ax, ay, bx, by, x1, y0, x1, y1)
-			|| Line2D.linesIntersect(ax, ay, bx, by, x1, y1, x0, y1) || Line2D.linesIntersect(ax, ay, bx, by, x0, y1, x0, y0))
-		{
+			|| Line2D.linesIntersect(ax, ay, bx, by, x1, y1, x0, y1) || Line2D.linesIntersect(ax, ay, bx, by, x0, y1, x0, y0)) {
 			return 0;
 		}
 		double d = Math.min(pointToBox(ax, ay, x0, y0, x1, y1), pointToBox(bx, by, x0, y0, x1, y1));
@@ -569,61 +457,47 @@ final class BankHistoryChart extends JComponent
 		return Math.min(d, Line2D.ptSegDist(ax, ay, bx, by, x1, y1));
 	}
 
-	private static boolean inside(final double x, final double y, final double x0, final double y0, final double x1,
-		final double y1)
-	{
+	private static boolean inside(double x, double y, double x0, double y0, double x1,
+		double y1) {
 		return x >= x0 && x <= x1 && y >= y0 && y <= y1;
 	}
 
-	private static double pointToBox(final double x, final double y, final double x0, final double y0, final double x1,
-		final double y1)
-	{
-		final double dx = Math.max(0, Math.max(x0 - x, x - x1));
-		final double dy = Math.max(0, Math.max(y0 - y, y - y1));
+	private static double pointToBox(double x, double y, double x0, double y0, double x1,
+		double y1) {
+		double dx = Math.max(0, Math.max(x0 - x, x - x1));
+		double dy = Math.max(0, Math.max(y0 - y, y - y1));
 		return Math.hypot(dx, dy);
 	}
 
 	@Override
-	protected void paintComponent(final Graphics g)
-	{
-		final int n = days.size();
-		if (n == 0)
-		{
-			return;
-		}
-		final List<Figure> marks = figures();
-		final Graphics2D g2 = (Graphics2D) g.create();
-		try
-		{
+	protected void paintComponent(Graphics g) {
+		int n = days.size();
+		if (n == 0) { return; }
+		List<Figure> marks = figures();
+		Graphics2D g2 = (Graphics2D) g.create();
+		try {
 			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-			final int h = getHeight();
+			int h = getHeight();
 			final boolean line = drawLine && n > 1;
-			if (line)
-			{
+			if (line) {
 				paintFill(g2, h);
 			}
-			if (hover >= 0 && hover < n)
-			{
+			if (hover >= 0 && hover < n) {
 				g2.setColor(ColorScheme.MEDIUM_GRAY_COLOR);
 				g2.setStroke(GUIDE);
 				g2.draw(new Line2D.Double(xs[hover], 0, xs[hover], h));
 			}
-			if (line)
-			{
-				final Path2D.Double path = new Path2D.Double();
-				final Path2D.Double steps = new Path2D.Double();
+			if (line) {
+				Path2D.Double path = new Path2D.Double();
+				Path2D.Double steps = new Path2D.Double();
 				path.moveTo(xs[0], ys[0]);
-				for (int i = 1; i < n; i++)
-				{
-					if (stepInto[i])
-					{
+				for (int i = 1; i < n; i++) {
+					if (stepInto[i]) {
 						steps.moveTo(xs[i - 1], ys[i - 1]);
 						steps.lineTo(xs[i], ys[i]);
 						path.moveTo(xs[i], ys[i]);
-					}
-					else
-					{
+					} else {
 						path.lineTo(xs[i], ys[i]);
 					}
 				}
@@ -635,63 +509,51 @@ final class BankHistoryChart extends JComponent
 				g2.draw(steps);
 			}
 			g2.setColor(ColorScheme.LIGHT_GRAY_COLOR);
-			for (Figure f : marks)
-			{
-				if (f.index != latest)
-				{
+			for (Figure f : marks) {
+				if (f.index != latest) {
 					g2.fill(circle(xs[f.index], ys[f.index], MARK_RADIUS));
 				}
 			}
 			g2.setColor(ColorScheme.BRAND_ORANGE);
-			for (int i = 1; i < n; i++)
-			{
-				if (stepInto[i])
-				{
+			for (int i = 1; i < n; i++) {
+				if (stepInto[i]) {
 					g2.fill(circle(xs[i], ys[i], TRANSFER_RADIUS));
 				}
 			}
-			if (latest >= 0)
-			{
+			if (latest >= 0) {
 				g2.setColor(withAlpha(this.line, HALO_ALPHA));
 				g2.fill(circle(xs[latest], ys[latest], HALO_RADIUS));
 				g2.setColor(this.line);
 				g2.fill(circle(xs[latest], ys[latest], DOT_RADIUS));
 			}
-			if (!marks.isEmpty())
-			{
+			if (!marks.isEmpty()) {
 				g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 				g2.setFont(FIGURE_FONT);
 				g2.setColor(ColorScheme.LIGHT_GRAY_COLOR);
-				for (Figure f : marks)
-				{
+				for (Figure f : marks) {
 					g2.drawString(f.text, f.left, f.baseline);
 				}
 			}
-			if (hover >= 0 && hover < n)
-			{
-				final Ellipse2D ring = circle(xs[hover], ys[hover], RING_RADIUS);
+			if (hover >= 0 && hover < n) {
+				Ellipse2D ring = circle(xs[hover], ys[hover], RING_RADIUS);
 				g2.setColor(ColorScheme.DARKER_GRAY_COLOR);
 				g2.fill(ring);
 				g2.setColor(this.line);
 				g2.setStroke(RING);
 				g2.draw(ring);
 			}
-		}
-		finally
-		{
+		} finally {
 			g2.dispose();
 		}
 	}
 
 	/** The area under the line down to the plot's bottom, its tint fading from the line's highest point to nothing. */
-	private void paintFill(final Graphics2D g2, final int h)
-	{
-		final int n = days.size();
-		final Path2D.Double area = new Path2D.Double();
+	private void paintFill(Graphics2D g2, int h) {
+		int n = days.size();
+		Path2D.Double area = new Path2D.Double();
 		area.moveTo(xs[0], ys[0]);
 		double top = ys[0];
-		for (int i = 1; i < n; i++)
-		{
+		for (int i = 1; i < n; i++) {
 			area.lineTo(xs[i], ys[i]);
 			top = Math.min(top, ys[i]);
 		}
@@ -704,13 +566,11 @@ final class BankHistoryChart extends JComponent
 		g2.fill(area);
 	}
 
-	private static Color withAlpha(final Color c, final int alpha)
-	{
+	private static Color withAlpha(Color c, int alpha) {
 		return new Color(c.getRed(), c.getGreen(), c.getBlue(), alpha);
 	}
 
-	private static Ellipse2D circle(final double x, final double y, final double r)
-	{
+	private static Ellipse2D circle(double x, double y, double r) {
 		return new Ellipse2D.Double(x - r, y - r, 2 * r, 2 * r);
 	}
 }

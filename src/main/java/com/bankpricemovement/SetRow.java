@@ -28,8 +28,7 @@ import javax.swing.JCheckBoxMenuItem;
  * out in the menu's own check column and a row of any other kind stands them about 4 px to the left of it. The face, the
  * row's height and where the squares end are SwatchRow's, through the statics it shares.
  */
-final class SetRow extends JCheckBoxMenuItem
-{
+final class SetRow extends JCheckBoxMenuItem {
 	/** The gap between the two squares, in px. */
 	private static final int SQUARE_GAP = 2;
 	/** Each square's width: what is left of a swatch after the gap, halved (24 - 2 = 22, so 11). */
@@ -43,8 +42,7 @@ final class SetRow extends JCheckBoxMenuItem
 	private final Supplier<Color> down;
 	private final Ticked ticks = new Ticked();
 
-	private SetRow(String label, @Nullable Supplier<Color> up, @Nullable Supplier<Color> down)
-	{
+	private SetRow(String label, @Nullable Supplier<Color> up, @Nullable Supplier<Color> down) {
 		super(label);
 		this.up = up;
 		this.down = down;
@@ -53,74 +51,53 @@ final class SetRow extends JCheckBoxMenuItem
 	}
 
 	/** A preset row: {@code label} and its two squares, each colour asked at every paint. */
-	static SetRow preset(String label, Supplier<Color> up, Supplier<Color> down)
-	{
-		return new SetRow(label, up, down);
-	}
+	static SetRow preset(String label, Supplier<Color> up, Supplier<Color> down) { return new SetRow(label, up, down); }
 
 	/** A plain row: {@code label} alone - no squares, no tick. */
-	static SetRow plain(String label)
-	{
-		return new SetRow(label, null, null);
-	}
+	static SetRow plain(String label) { return new SetRow(label, null, null); }
 
 	/**
 	 * Puts the tick on or takes it off, and repaints the row when that changed it. Only the panel calls this: a click can
 	 * not do it, so the tick can never disagree with the colours in use.
 	 */
-	void setTicked(boolean ticked)
-	{
-		ticks.tick(ticked);
-	}
+	void setTicked(boolean ticked) { ticks.tick(ticked); }
 
 	/**
 	 * A button model whose selection is set by {@link #tick} alone: {@code setSelected} - which a click's toggle would call -
 	 * does nothing, and the look and feel reads the tick through {@code isSelected} as it does for any check item.
 	 */
-	private static final class Ticked extends DefaultButtonModel
-	{
+	private static final class Ticked extends DefaultButtonModel {
 		private boolean ticked;
 
-		void tick(boolean on)
-		{
-			if (ticked != on)
-			{
+		void tick(boolean on) {
+			if (ticked != on) {
 				ticked = on;
 				fireStateChanged();
 			}
 		}
 
 		@Override
-		public boolean isSelected()
-		{
-			return ticked;
-		}
+		public boolean isSelected() { return ticked; }
 
 		@Override
-		public void setSelected(boolean selected)
-		{
+		public void setSelected(boolean selected) {
 		}
 	}
 
 	/** The look and feel's size for the words, and - for a preset row - room for the swatch the squares stand in. */
 	@Override
-	public Dimension getPreferredSize()
-	{
-		final Dimension words = super.getPreferredSize();
+	public Dimension getPreferredSize() {
+		Dimension words = super.getPreferredSize();
 		return up == null ? words : SwatchRow.withSwatchRoom(words);
 	}
 
 	@Override
-	protected void paintComponent(Graphics g)
-	{
+	protected void paintComponent(Graphics g) {
 		super.paintComponent(g);
-		final Supplier<Color> rise = up;
-		final Supplier<Color> fall = down;
-		if (rise == null || fall == null)
-		{
-			return;
-		}
-		final Rectangle s = SwatchRow.swatchBounds(this);
+		Supplier<Color> rise = up;
+		Supplier<Color> fall = down;
+		if (rise == null || fall == null) { return; }
+		Rectangle s = SwatchRow.swatchBounds(this);
 		SwatchRow.paintBox(g, s.x, s.y, SQUARE_WIDTH, s.height, rise.get());
 		SwatchRow.paintBox(g, s.x + s.width - SQUARE_WIDTH, s.y, SQUARE_WIDTH, s.height, fall.get());
 	}

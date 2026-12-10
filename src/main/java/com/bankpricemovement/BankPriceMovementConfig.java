@@ -89,8 +89,7 @@ import net.runelite.client.config.ConfigItem;
  * <p>Group and key names are frozen from the first release: renaming one discards every user's setting.
  */
 @ConfigGroup(BankPriceMovementConfig.GROUP)
-public interface BankPriceMovementConfig extends Config
-{
+public interface BankPriceMovementConfig extends Config {
 	/** The config group, shared with {@link BankPriceMovementPlugin}'s {@code ConfigChanged} gate. */
 	String GROUP = "bankpricemovement";
 
@@ -100,8 +99,7 @@ public interface BankPriceMovementConfig extends Config
 		name = "Min unit price (gp)",
 		description = "Hide items whose unit price is below this. 0 = no lower bound."
 	)
-	default int gpMin()
-	{
+	default int gpMin() {
 		return 0;
 	}
 
@@ -111,8 +109,7 @@ public interface BankPriceMovementConfig extends Config
 		name = "Max unit price (gp)",
 		description = "Hide items whose unit price is above this. 0 = no upper bound."
 	)
-	default int gpMax()
-	{
+	default int gpMax() {
 		return 0;
 	}
 
@@ -150,8 +147,7 @@ public interface BankPriceMovementConfig extends Config
 		description = "The three quick bands under the band button, in gp shorthand and smallest first -"
 			+ " for example 1m, 10m, 100m."
 	)
-	default String bandPresets()
-	{
+	default String bandPresets() {
 		// The literal rather than BandPresets.DEFAULT.format(), for the reason every default on this interface is
 		// a constant: ConfigManager stores what this body answers, and a stored default that could change with a
 		// formatter is a stored default that could stop matching what the boxes print.
@@ -188,8 +184,7 @@ public interface BankPriceMovementConfig extends Config
 		description = "Keep the preset price ranges and the Min / Max fields open under the sort button."
 			+ " Clicking the band button folds them away or back."
 	)
-	default boolean foldOpen()
-	{
+	default boolean foldOpen() {
 		return true;
 	}
 
@@ -215,8 +210,7 @@ public interface BankPriceMovementConfig extends Config
 		description = "Which column the list is ordered on: Percent change, gp change, Item price or Stack price -"
 			+ " pressing the lit column again in the sidebar flips the direction."
 	)
-	default SortMode sortMode()
-	{
+	default SortMode sortMode() {
 		return SortMode.PERCENT_MOVE;
 	}
 
@@ -232,8 +226,7 @@ public interface BankPriceMovementConfig extends Config
 		description = "On is biggest first and the sidebar's arrow points down; off is smallest first and it"
 			+ " points up. Items with nothing to sort on always come last."
 	)
-	default boolean sortDescending()
-	{
+	default boolean sortDescending() {
 		return true;
 	}
 
@@ -243,8 +236,7 @@ public interface BankPriceMovementConfig extends Config
 		name = "Movement window",
 		description = "How far back the guide-price change is measured: 1d, 7d, 30d, 90d or 180d."
 	)
-	default MovementWindow window()
-	{
+	default MovementWindow window() {
 		return MovementWindow.DEFAULT;
 	}
 
@@ -264,8 +256,7 @@ public interface BankPriceMovementConfig extends Config
 		name = "Show bank value",
 		description = "Show the whole-bank total on the card"
 	)
-	default boolean showBankValue()
-	{
+	default boolean showBankValue() {
 		return true;
 	}
 
@@ -276,8 +267,7 @@ public interface BankPriceMovementConfig extends Config
 		name = "Show change in gp",
 		description = "Show the bank's gp change for the chosen window"
 	)
-	default boolean showBankMoveGp()
-	{
+	default boolean showBankMoveGp() {
 		return true;
 	}
 
@@ -291,8 +281,7 @@ public interface BankPriceMovementConfig extends Config
 		name = "Show change in %",
 		description = "Show the bank's percentage change for the chosen window"
 	)
-	default boolean showBankMovePct()
-	{
+	default boolean showBankMovePct() {
 		return true;
 	}
 
@@ -315,8 +304,7 @@ public interface BankPriceMovementConfig extends Config
 		name = "Include coins and platinum tokens",
 		description = "Coins and platinum tokens (1,000 gp each) count in the bank value"
 	)
-	default boolean countCash()
-	{
+	default boolean countCash() {
 		return true;
 	}
 
@@ -338,8 +326,7 @@ public interface BankPriceMovementConfig extends Config
 		name = "Include alch-only untradeables",
 		description = "Counts untradeables with no tradeable parts, at alch value."
 	)
-	default boolean countUntradeables()
-	{
+	default boolean countUntradeables() {
 		return false;
 	}
 
@@ -377,8 +364,7 @@ public interface BankPriceMovementConfig extends Config
 		description = "Items in your inventory and worn items count in the bank value and are listed with the bank's"
 			+ " stacks. They are read when you close the bank or press Refresh."
 	)
-	default boolean countInventory()
-	{
+	default boolean countInventory() {
 		return true;
 	}
 
@@ -411,8 +397,7 @@ public interface BankPriceMovementConfig extends Config
 			+ " collected, count in the bank value and are listed with the bank's stacks. They are read when you"
 			+ " close the bank or press Refresh."
 	)
-	default boolean countGrandExchange()
-	{
+	default boolean countGrandExchange() {
 		return true;
 	}
 
@@ -444,8 +429,7 @@ public interface BankPriceMovementConfig extends Config
 		description = "Actively traded items are priced from the last 24 hours of trades; a word under the percentage says"
 			+ " why a figure is uncertain. Items with no trades keep the guide price"
 	)
-	default boolean livePrices()
-	{
+	default boolean livePrices() {
 		return true;
 	}
 
@@ -470,8 +454,7 @@ public interface BankPriceMovementConfig extends Config
 		description = "The tab the sidebar showed last. It opens there next time.",
 		hidden = true
 	)
-	default SidebarView startTab()
-	{
+	default SidebarView startTab() {
 		return SidebarView.ITEMS;
 	}
 
@@ -494,8 +477,7 @@ public interface BankPriceMovementConfig extends Config
 			+ " They did not count Grand Exchange offers.",
 		hidden = true
 	)
-	default boolean includeLegacyHistory()
-	{
+	default boolean includeLegacyHistory() {
 		return false;
 	}
 
@@ -518,8 +500,7 @@ public interface BankPriceMovementConfig extends Config
 		name = "Up colour",
 		description = "The colour of a rise, on both tabs."
 	)
-	default Color upColour()
-	{
+	default Color upColour() {
 		return Widgets.MOVE_UP_DEFAULT;
 	}
 
@@ -535,8 +516,7 @@ public interface BankPriceMovementConfig extends Config
 		name = "Down colour",
 		description = "The colour of a fall, on both tabs."
 	)
-	default Color downColour()
-	{
+	default Color downColour() {
 		return Widgets.MOVE_DOWN_TEXT;
 	}
 
@@ -558,8 +538,7 @@ public interface BankPriceMovementConfig extends Config
 		name = "Single chart colour",
 		description = "Draw the net worth chart in one colour instead of the up and down colours."
 	)
-	default boolean singleChartColour()
-	{
+	default boolean singleChartColour() {
 		return true;
 	}
 
@@ -575,8 +554,7 @@ public interface BankPriceMovementConfig extends Config
 		name = "Chart colour",
 		description = "The net worth chart's colour while Single chart colour is on."
 	)
-	default Color chartColour()
-	{
+	default Color chartColour() {
 		return Widgets.CHART_COLOUR_DEFAULT;
 	}
 
@@ -602,8 +580,7 @@ public interface BankPriceMovementConfig extends Config
 		description = "Hide every gp amount and item quantity in the sidebar, keeping item names and percentages."
 			+ " For streaming."
 	)
-	default boolean hideAmounts()
-	{
+	default boolean hideAmounts() {
 		return false;
 	}
 
@@ -625,8 +602,7 @@ public interface BankPriceMovementConfig extends Config
 		name = "Show alch-only items",
 		description = "Lists untradeables with no tradeable parts, at alch value. Searching finds them either way."
 	)
-	default boolean showAlchRows()
-	{
+	default boolean showAlchRows() {
 		return false;
 	}
 
@@ -646,8 +622,7 @@ public interface BankPriceMovementConfig extends Config
 		description = "The colour of a rise saved in the colour presets' Slot 1.",
 		hidden = true
 	)
-	default Color slotUpColour()
-	{
+	default Color slotUpColour() {
 		return Widgets.MOVE_UP_DEFAULT;
 	}
 
@@ -662,8 +637,7 @@ public interface BankPriceMovementConfig extends Config
 		description = "The colour of a fall saved in the colour presets' Slot 1.",
 		hidden = true
 	)
-	default Color slotDownColour()
-	{
+	default Color slotDownColour() {
 		return Widgets.MOVE_DOWN_TEXT;
 	}
 
@@ -683,8 +657,7 @@ public interface BankPriceMovementConfig extends Config
 		description = "How big the gp change is on each Items row.",
 		hidden = true
 	)
-	default ChangeSize gpChangeSize()
-	{
+	default ChangeSize gpChangeSize() {
 		return ChangeSize.NORMAL;
 	}
 
@@ -696,8 +669,7 @@ public interface BankPriceMovementConfig extends Config
 		description = "How big the percent change is on each Items row.",
 		hidden = true
 	)
-	default ChangeSize pctChangeSize()
-	{
+	default ChangeSize pctChangeSize() {
 		return ChangeSize.NORMAL;
 	}
 
@@ -716,8 +688,7 @@ public interface BankPriceMovementConfig extends Config
 		description = "How solid the gp change is, from 20 to 100. 100 is the same colour as the percent change.",
 		hidden = true
 	)
-	default int gpBrightness()
-	{
+	default int gpBrightness() {
 		return ChangeText.DEFAULT_BRIGHTNESS;
 	}
 
@@ -734,8 +705,7 @@ public interface BankPriceMovementConfig extends Config
 		description = "How big the gp change is on each Net Worth History day.",
 		hidden = true
 	)
-	default ChangeSize historyGpChangeSize()
-	{
+	default ChangeSize historyGpChangeSize() {
 		return ChangeSize.NORMAL;
 	}
 
@@ -747,8 +717,7 @@ public interface BankPriceMovementConfig extends Config
 		description = "How big the percent change is on each Net Worth History day.",
 		hidden = true
 	)
-	default ChangeSize historyPctChangeSize()
-	{
+	default ChangeSize historyPctChangeSize() {
 		return ChangeSize.NORMAL;
 	}
 
@@ -764,8 +733,7 @@ public interface BankPriceMovementConfig extends Config
 		description = "How solid the gp change is on the Net Worth History tab, from 20 to 100.",
 		hidden = true
 	)
-	default int historyGpOpacity()
-	{
+	default int historyGpOpacity() {
 		return ChangeText.DEFAULT_BRIGHTNESS;
 	}
 
@@ -783,8 +751,7 @@ public interface BankPriceMovementConfig extends Config
 		description = "The range the Net Worth History chart was left on: 7d, 30d, 90d or all.",
 		hidden = true
 	)
-	default String historyRange()
-	{
+	default String historyRange() {
 		return "";
 	}
 
@@ -801,8 +768,7 @@ public interface BankPriceMovementConfig extends Config
 		description = "Bonds count in the bank value and are listed with the bank's stacks, including the bond pouch."
 			+ " An untradeable bond counts at 90% of a tradeable one."
 	)
-	default boolean countBonds()
-	{
+	default boolean countBonds() {
 		return true;
 	}
 }

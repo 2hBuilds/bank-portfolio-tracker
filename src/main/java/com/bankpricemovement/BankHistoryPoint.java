@@ -32,8 +32,7 @@ import javax.annotation.Nullable;
  *
  * <p>Immutable, with value equality. The arrays are copied in and never handed out.
  */
-public final class BankHistoryPoint
-{
+public final class BankHistoryPoint {
 	/** Tradeable stacks in the bank. Counted always. */
 	public static final int BANK_TRADEABLE = 0;
 	/** Coins and platinum tokens in the bank. Counted with "Include coins and platinum tokens". */
@@ -92,75 +91,53 @@ public final class BankHistoryPoint
 	 * @throws NullPointerException     if {@code day} or {@code card} is null
 	 * @throws IllegalArgumentException if {@code card} or {@code guide} does not hold exactly {@value #CELLS} cells
 	 */
-	public BankHistoryPoint(final LocalDate day, final long readAtMillis, final long bankAtMillis, final long[] card,
-		@Nullable final long[] guide)
-	{
+	public BankHistoryPoint(LocalDate day, long readAtMillis, long bankAtMillis, long[] card,
+		@Nullable long[] guide) {
 		this.day = Objects.requireNonNull(day, "day");
 		this.readAtMillis = readAtMillis;
 		this.bankAtMillis = bankAtMillis;
 		this.card = cells(Objects.requireNonNull(card, "card"), "card");
-		final long[] g = guide == null ? null : cells(guide, "guide");
+		long[] g = guide == null ? null : cells(guide, "guide");
 		this.guide = g == null || Arrays.equals(g, this.card) ? null : g;
 	}
 
 	/** A copy of exactly {@value #CELLS} cells, each at least 0 - there is no such thing as a negative holding. */
-	private static long[] cells(final long[] values, final String name)
-	{
-		if (values.length != CELLS)
-		{
+	private static long[] cells(long[] values, String name) {
+		if (values.length != CELLS) {
 			throw new IllegalArgumentException(name + " must hold " + CELLS + " cells, not " + values.length);
 		}
-		final long[] copy = new long[CELLS];
-		for (int i = 0; i < CELLS; i++)
-		{
+		long[] copy = new long[CELLS];
+		for (int i = 0; i < CELLS; i++) {
 			copy[i] = Math.max(0L, values[i]);
 		}
 		return copy;
 	}
 
 	/** The LOCAL date this reading is of. */
-	public LocalDate day()
-	{
-		return day;
-	}
+	public LocalDate day() { return day; }
 
 	/** When the reading was taken, epoch millis. */
-	public long readAtMillis()
-	{
-		return readAtMillis;
-	}
+	public long readAtMillis() { return readAtMillis; }
 
 	/** When the bank it priced was captured, epoch millis. */
-	public long bankAtMillis()
-	{
-		return bankAtMillis;
-	}
+	public long bankAtMillis() { return bankAtMillis; }
 
 	/**
 	 * One cell as the card priced it that day.
 	 *
 	 * @throws ArrayIndexOutOfBoundsException if {@code cell} is not one of the ten
 	 */
-	public long card(final int cell)
-	{
-		return card[cell];
-	}
+	public long card(int cell) { return card[cell]; }
 
 	/**
 	 * One cell at guide prices alone; equal to {@link #card(int)} when no separate figure was stored.
 	 *
 	 * @throws ArrayIndexOutOfBoundsException if {@code cell} is not one of the ten
 	 */
-	public long guide(final int cell)
-	{
-		return guide == null ? card[cell] : guide[cell];
-	}
+	public long guide(int cell) { return guide == null ? card[cell] : guide[cell]; }
 
 	/** False when the guide figures equal the card's and are not stored. */
-	public boolean hasGuide()
-	{
-		return guide != null;
-	}
+	public boolean hasGuide() { return guide != null; }
 
 	/**
 	 * The reading's total under these switches - the ONE rule every History figure uses (contract section 2), so
@@ -181,58 +158,47 @@ public final class BankHistoryPoint
 	 *
 	 * @param options the switches; null reads as {@link ViewOptions#DEFAULT} (amendment 9.2)
 	 */
-	public long valueFor(@Nullable final ViewOptions options)
-	{
-		final ViewOptions o = options == null ? ViewOptions.DEFAULT : options;
-		final long[] figures = o.livePrices() || guide == null ? card : guide;
-		final boolean cash = o.countCash();
-		final boolean alch = o.countUntradeables();
-		final boolean carried = o.countInventory();
-		final boolean offers = o.countGrandExchange();
-		final boolean bonds = o.countBonds();
+	public long valueFor(@Nullable ViewOptions options) {
+		ViewOptions o = options == null ? ViewOptions.DEFAULT : options;
+		long[] figures = o.livePrices() || guide == null ? card : guide;
+		boolean cash = o.countCash();
+		boolean alch = o.countUntradeables();
+		boolean carried = o.countInventory();
+		boolean offers = o.countGrandExchange();
+		boolean bonds = o.countBonds();
 
 		long sum = figures[BANK_TRADEABLE];
 		sum = PortfolioMath.clampedAdd(sum, figures[BANK_PARTS]);
-		if (cash)
-		{
+		if (cash) {
 			sum = PortfolioMath.clampedAdd(sum, figures[BANK_CASH]);
 		}
-		if (alch)
-		{
+		if (alch) {
 			sum = PortfolioMath.clampedAdd(sum, figures[BANK_ALCH]);
 		}
-		if (carried)
-		{
+		if (carried) {
 			sum = PortfolioMath.clampedAdd(sum, figures[CARRIED_TRADEABLE]);
 			sum = PortfolioMath.clampedAdd(sum, figures[CARRIED_PARTS]);
-			if (cash)
-			{
+			if (cash) {
 				sum = PortfolioMath.clampedAdd(sum, figures[CARRIED_CASH]);
 			}
-			if (alch)
-			{
+			if (alch) {
 				sum = PortfolioMath.clampedAdd(sum, figures[CARRIED_ALCH]);
 			}
 		}
-		if (offers)
-		{
+		if (offers) {
 			sum = PortfolioMath.clampedAdd(sum, figures[GE_TRADEABLE]);
-			if (cash)
-			{
+			if (cash) {
 				sum = PortfolioMath.clampedAdd(sum, figures[GE_CASH]);
 			}
 		}
 		// Release 1.2.4: bonds are their own cells, one per place; the switch is on top of the place switches.
-		if (bonds)
-		{
+		if (bonds) {
 			sum = PortfolioMath.clampedAdd(sum, figures[BANK_BONDS]);
 			sum = PortfolioMath.clampedAdd(sum, figures[POUCH_BONDS]);
-			if (carried)
-			{
+			if (carried) {
 				sum = PortfolioMath.clampedAdd(sum, figures[CARRIED_BONDS]);
 			}
-			if (offers)
-			{
+			if (offers) {
 				sum = PortfolioMath.clampedAdd(sum, figures[GE_BONDS]);
 			}
 		}
@@ -240,17 +206,10 @@ public final class BankHistoryPoint
 	}
 
 	@Override
-	public boolean equals(final Object o)
-	{
-		if (this == o)
-		{
-			return true;
-		}
-		if (!(o instanceof BankHistoryPoint))
-		{
-			return false;
-		}
-		final BankHistoryPoint other = (BankHistoryPoint) o;
+	public boolean equals(Object o) {
+		if (this == o) { return true; }
+		if (!(o instanceof BankHistoryPoint)) { return false; }
+		BankHistoryPoint other = (BankHistoryPoint) o;
 		return day.equals(other.day)
 			&& readAtMillis == other.readAtMillis
 			&& bankAtMillis == other.bankAtMillis
@@ -259,8 +218,7 @@ public final class BankHistoryPoint
 	}
 
 	@Override
-	public int hashCode()
-	{
+	public int hashCode() {
 		int h = Objects.hash(day, readAtMillis, bankAtMillis);
 		h = 31 * h + Arrays.hashCode(card);
 		return 31 * h + Arrays.hashCode(guide);

@@ -14,8 +14,7 @@ import java.util.function.Consumer;
  * outward reach of this panel is one ({@code Prefs}, {@code LegacyPrompt}): the panel stays a plain Swing component the
  * tests can build and press without a client, and the tests answer the picker themselves.
  */
-public interface ColourPicker
-{
+public interface ColourPicker {
 	/**
 	 * Shows a colour picker.
 	 *

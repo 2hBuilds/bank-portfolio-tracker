@@ -52,8 +52,7 @@ import java.util.Set;
  * {@code GuidePriceClient.parseRevisionPage}, kept by the service, read while rows are computed, and written to
  * {@code revindex.json} by {@code PriceStore}.
  */
-public final class RevisionRef
-{
+public final class RevisionRef {
 	/** The wiki's price bot. Every daily table since the page was created is one of its edits (L-C, L-E). */
 	public static final String BOT_USER = "Gaz GEBot";
 
@@ -72,9 +71,8 @@ public final class RevisionRef
 	 * <p>{@link #pickThen} does NOT depend on it (it scans the whole list), so a shape change at the wiki can
 	 * only make the echo untidy, never the baseline wrong.
 	 */
-	public static final Comparator<RevisionRef> NEWEST_FIRST = (a, b) ->
-	{
-		final int byTime = Long.compare(b.editSeconds, a.editSeconds);
+	public static final Comparator<RevisionRef> NEWEST_FIRST = (a, b) -> {
+		int byTime = Long.compare(b.editSeconds, a.editSeconds);
 		return byTime != 0 ? byTime : Long.compare(b.revId, a.revId);
 	};
 
@@ -90,40 +88,27 @@ public final class RevisionRef
 	 * @param user        the editor's name, may be null (the API omits it for a suppressed edit) - stored as ""
 	 * @param comment     the edit comment, may be null (an edit can be saved without one) - stored as ""
 	 */
-	public RevisionRef(final long revId, final long editSeconds, final String user, final String comment)
-	{
+	public RevisionRef(long revId, long editSeconds, String user, String comment) {
 		this.revId = revId;
 		this.editSeconds = editSeconds;
 		this.user = user == null ? "" : user;
 		this.comment = comment == null ? "" : comment;
 	}
 
-	public long revId()
-	{
-		return revId;
-	}
+	public long revId() { return revId; }
 
 	/**
 	 * When the revision was saved, unix seconds. The revision's time for {@link #pickThen} until its body has been
 	 * read; from then on the body's own {@code %LAST_UPDATE%} ({@code GuideSnapshot.dataSeconds()}) is, because a
 	 * human edit can carry an older table under a later save time (L-E).
 	 */
-	public long editSeconds()
-	{
-		return editSeconds;
-	}
+	public long editSeconds() { return editSeconds; }
 
 	/** The editor's name; "" when the API carried none. Never null. */
-	public String user()
-	{
-		return user;
-	}
+	public String user() { return user; }
 
 	/** The edit comment; "" when the edit was saved without one. Never null. */
-	public String comment()
-	{
-		return comment;
-	}
+	public String comment() { return comment; }
 
 	/**
 	 * True when this looks like the price bot's daily run rather than a human's maintenance edit (L5): the
@@ -133,20 +118,14 @@ public final class RevisionRef
 	 * mistaken for a human one only loses the preference (the newest revision old enough is then taken whoever
 	 * made it), and the body's own {@code %LAST_UPDATE%} is what the rows are labelled with either way.
 	 */
-	public boolean isBot()
-	{
-		return BOT_USER.equals(user.trim()) || BOT_COMMENT.equals(comment.trim());
-	}
+	public boolean isBot() { return BOT_USER.equals(user.trim()) || BOT_COMMENT.equals(comment.trim()); }
 
 	/**
 	 * The UTC calendar date this revision was saved on - the day {@link #pruned} files it under. UTC and never
 	 * {@code ZoneId.systemDefault()} (L9): every date this plugin prints beside a guide table is a UTC date, and
 	 * the machine's zone would move a user in Sydney a whole day off.
 	 */
-	public LocalDate editDay()
-	{
-		return dayOf(editSeconds);
-	}
+	public LocalDate editDay() { return dayOf(editSeconds); }
 
 	// ---------------------------------------------------------------- T1: the pure selection rule
 
@@ -157,9 +136,8 @@ public final class RevisionRef
 	 * @param tableSeconds revision id to the table time read off its body; null, a missing id, a null value (a body
 	 *                     the client refused) and a value of 0 or less all read as "not known"
 	 */
-	public long timeIn(final Map<Long, Long> tableSeconds)
-	{
-		final Long known = tableSeconds == null ? null : tableSeconds.get(revId);
+	public long timeIn(Map<Long, Long> tableSeconds) {
+		Long known = tableSeconds == null ? null : tableSeconds.get(revId);
 		return known != null && known > 0L ? known : editSeconds;
 	}
 
@@ -167,8 +145,7 @@ public final class RevisionRef
 	 * {@link #pickThen(List, long, Map, long)} with no table time known and nothing skipped: every revision is at its
 	 * save time.
 	 */
-	public static RevisionRef pickThen(final List<RevisionRef> index, final long targetSeconds)
-	{
+	public static RevisionRef pickThen(List<RevisionRef> index, long targetSeconds) {
 		return pickThen(index, targetSeconds, null, 0L);
 	}
 
@@ -202,46 +179,29 @@ public final class RevisionRef
 	 *                      nothing
 	 * @return the revision to read, or null when nothing in the index is that old
 	 */
-	public static RevisionRef pickThen(final List<RevisionRef> index, final long targetSeconds,
-		final Map<Long, Long> tableSeconds, final long skipRevId)
-	{
-		if (index == null || index.isEmpty())
-		{
-			return null;
-		}
+	public static RevisionRef pickThen(List<RevisionRef> index, long targetSeconds,
+		Map<Long, Long> tableSeconds, long skipRevId) {
+		if (index == null || index.isEmpty()) { return null; }
 
 		RevisionRef any = null;
 		long anyTime = 0L;
-		for (final RevisionRef ref : index)
-		{
-			if (ref == null || (skipRevId != 0L && ref.revId == skipRevId))
-			{
-				continue;
-			}
-			final long time = ref.timeIn(tableSeconds);
-			if (time <= targetSeconds && later(time, ref, anyTime, any))
-			{
+		for (RevisionRef ref : index) {
+			if (ref == null || (skipRevId != 0L && ref.revId == skipRevId)) { continue; }
+			long time = ref.timeIn(tableSeconds);
+			if (time <= targetSeconds && later(time, ref, anyTime, any)) {
 				any = ref;
 				anyTime = time;
 			}
 		}
-		if (any == null || any.isBot())
-		{
-			return any;
-		}
+		if (any == null || any.isBot()) { return any; }
 
-		final LocalDate day = dayOf(anyTime);
+		LocalDate day = dayOf(anyTime);
 		RevisionRef bot = null;
 		long botTime = 0L;
-		for (final RevisionRef ref : index)
-		{
-			if (ref == null || !ref.isBot() || (skipRevId != 0L && ref.revId == skipRevId))
-			{
-				continue;
-			}
-			final long time = ref.timeIn(tableSeconds);
-			if (time <= targetSeconds && day.equals(dayOf(time)) && later(time, ref, botTime, bot))
-			{
+		for (RevisionRef ref : index) {
+			if (ref == null || !ref.isBot() || (skipRevId != 0L && ref.revId == skipRevId)) { continue; }
+			long time = ref.timeIn(tableSeconds);
+			if (time <= targetSeconds && day.equals(dayOf(time)) && later(time, ref, botTime, bot)) {
 				bot = ref;
 				botTime = time;
 			}
@@ -250,13 +210,9 @@ public final class RevisionRef
 	}
 
 	/** True when {@code candidate} at {@code time} is newer than {@code incumbent} at {@code incumbentTime}; a null incumbent loses. */
-	private static boolean later(final long time, final RevisionRef candidate, final long incumbentTime,
-		final RevisionRef incumbent)
-	{
-		if (incumbent == null)
-		{
-			return true;
-		}
+	private static boolean later(long time, RevisionRef candidate, long incumbentTime,
+		RevisionRef incumbent) {
+		if (incumbent == null) { return true; }
 		return time != incumbentTime ? time > incumbentTime : candidate.revId > incumbent.revId;
 	}
 
@@ -292,48 +248,35 @@ public final class RevisionRef
 	 *
 	 * @param refs any history, in any order; null and null entries are tolerated
 	 */
-	public static List<RevisionRef> pruned(final Collection<RevisionRef> refs)
-	{
-		final List<RevisionRef> sorted = new ArrayList<>();
-		final Set<Long> seen = new HashSet<>();
-		if (refs != null)
-		{
-			for (final RevisionRef ref : refs)
-			{
-				if (ref != null && seen.add(ref.revId))
-				{
+	public static List<RevisionRef> pruned(Collection<RevisionRef> refs) {
+		List<RevisionRef> sorted = new ArrayList<>();
+		Set<Long> seen = new HashSet<>();
+		if (refs != null) {
+			for (RevisionRef ref : refs) {
+				if (ref != null && seen.add(ref.revId)) {
 					sorted.add(ref);
 				}
 			}
 		}
-		if (sorted.isEmpty())
-		{
-			return Collections.emptyList();
-		}
+		if (sorted.isEmpty()) { return Collections.emptyList(); }
 		sorted.sort(NEWEST_FIRST);
 
-		final long newest = sorted.get(0).editSeconds;
+		long newest = sorted.get(0).editSeconds;
 		final long fullFrom = newest - FULL_DAYS * DAY_SECONDS;
 		final long keptFrom = newest - KEPT_DAYS * DAY_SECONDS;
-		final List<RevisionRef> kept = new ArrayList<>();
-		final Map<LocalDate, RevisionRef> daily = new LinkedHashMap<>();
-		for (final RevisionRef ref : sorted)
-		{
-			if (ref.editSeconds >= fullFrom)
-			{
+		List<RevisionRef> kept = new ArrayList<>();
+		Map<LocalDate, RevisionRef> daily = new LinkedHashMap<>();
+		for (RevisionRef ref : sorted) {
+			if (ref.editSeconds >= fullFrom) {
 				kept.add(ref);
 				continue;
 			}
-			if (ref.editSeconds < keptFrom)
-			{
-				continue;
-			}
+			if (ref.editSeconds < keptFrom) { continue; }
 			// Newest first, so the first revision met on a day is that day's last; a bot run met later on the
 			// same day still beats a human edit kept before it.
-			final LocalDate day = ref.editDay();
-			final RevisionRef held = daily.get(day);
-			if (held == null || (!held.isBot() && ref.isBot()))
-			{
+			LocalDate day = ref.editDay();
+			RevisionRef held = daily.get(day);
+			if (held == null || (!held.isBot() && ref.isBot())) {
 				daily.put(day, ref);
 			}
 		}
@@ -346,25 +289,17 @@ public final class RevisionRef
 	 * The UTC calendar date of a unix-seconds instant (L9). Spelled once here so every date in the selection
 	 * path - this class, {@code GuideSnapshot.dataDay()}, {@code PriceMap.dataDay()} - is derived the same way.
 	 */
-	static LocalDate dayOf(final long seconds)
-	{
+	static LocalDate dayOf(long seconds) {
 		return Instant.ofEpochSecond(seconds).atOffset(ZoneOffset.UTC).toLocalDate();
 	}
 
 	@Override
-	public boolean equals(final Object o)
-	{
-		if (this == o)
-		{
-			return true;
-		}
+	public boolean equals(Object o) {
+		if (this == o) { return true; }
 
-		if (!(o instanceof RevisionRef))
-		{
-			return false;
-		}
+		if (!(o instanceof RevisionRef)) { return false; }
 
-		final RevisionRef other = (RevisionRef) o;
+		RevisionRef other = (RevisionRef) o;
 		return revId == other.revId
 			&& editSeconds == other.editSeconds
 			&& user.equals(other.user)
@@ -372,14 +307,10 @@ public final class RevisionRef
 	}
 
 	@Override
-	public int hashCode()
-	{
-		return Objects.hash(revId, editSeconds, user, comment);
-	}
+	public int hashCode() { return Objects.hash(revId, editSeconds, user, comment); }
 
 	@Override
-	public String toString()
-	{
+	public String toString() {
 		return "RevisionRef{revId=" + revId
 			+ ", editDay=" + editDay()
 			+ ", user=" + user

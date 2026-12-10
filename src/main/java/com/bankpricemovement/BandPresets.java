@@ -23,8 +23,7 @@ import javax.annotation.Nullable;
  * two identical chips of which only one could ever light; a zero or a negative is not a price (the same rule
  * {@code MovementMath.parseGp} applies to the Min / Max fields).
  */
-public final class BandPresets
-{
+public final class BandPresets {
 	/**
 	 * What the plugin has always offered and what "Reset to default" restores: 100k, 1m, 10m - the trio the fold
 	 * drew from {@code PRESET_MINS} up to addendum W, so a profile that never touches the new config line sees
@@ -60,8 +59,7 @@ public final class BandPresets
 	 * The only constructor, and private: {@link #of(long, long, long)} is the one door, so no caller can build a
 	 * trio that breaks the invariant. The arguments must already be ascending, distinct and positive.
 	 */
-	private BandPresets(final long small, final long middle, final long large)
-	{
+	private BandPresets(long small, long middle, long large) {
 		this.small = small;
 		this.middle = middle;
 		this.large = large;
@@ -81,51 +79,33 @@ public final class BandPresets
 	 * @return the trio held ascending, or null when the text names no valid one
 	 */
 	@Nullable
-	public static BandPresets parse(final String text)
-	{
-		if (text == null)
-		{
-			return null;
-		}
+	public static BandPresets parse(String text) {
+		if (text == null) { return null; }
 
-		final String trimmed = text.trim();
-		if (trimmed.isEmpty())
-		{
-			return null;
-		}
+		String trimmed = text.trim();
+		if (trimmed.isEmpty()) { return null; }
 
-		final long[] values = new long[BANDS];
+		long[] values = new long[BANDS];
 		int found = 0;
-		for (final String part : SEPARATORS.split(trimmed))
-		{
-			if (part.isEmpty())
-			{
+		for (String part : SEPARATORS.split(trimmed)) {
+			if (part.isEmpty()) {
 				// A separator run at the very start of the text yields one empty piece; it is not a band.
 				continue;
 			}
 
-			if (found == BANDS)
-			{
+			if (found == BANDS) {
 				// A fourth value: the user meant something this line cannot hold, so read none of it.
 				return null;
 			}
 
-			try
-			{
+			try {
 				values[found] = MovementMath.parseGp(part);
-			}
-			catch (ParseException notANumber)
-			{
-				return null;
-			}
+			} catch (ParseException notANumber) { return null; }
 
 			found++;
 		}
 
-		if (found != BANDS || !valid(values[0], values[1], values[2]))
-		{
-			return null;
-		}
+		if (found != BANDS || !valid(values[0], values[1], values[2])) { return null; }
 
 		return of(values[0], values[1], values[2]);
 	}
@@ -141,15 +121,13 @@ public final class BandPresets
 	 *
 	 * @throws IllegalArgumentException when a value is not positive, or two of the three are equal
 	 */
-	public static BandPresets of(final long a, final long b, final long c)
-	{
-		if (!valid(a, b, c))
-		{
+	public static BandPresets of(long a, long b, long c) {
+		if (!valid(a, b, c)) {
 			throw new IllegalArgumentException(
 				"Three distinct positive gp bands are needed, not " + a + ", " + b + ", " + c);
 		}
 
-		final long[] sorted = {a, b, c};
+		long[] sorted = {a, b, c};
 		Arrays.sort(sorted);
 		return new BandPresets(sorted[0], sorted[1], sorted[2]);
 	}
@@ -159,8 +137,7 @@ public final class BandPresets
 	 *
 	 * @return a fresh array each call, so a caller sorting or scaling it cannot reach back into the value
 	 */
-	public long[] mins()
-	{
+	public long[] mins() {
 		return new long[]{small, middle, large};
 	}
 
@@ -171,8 +148,7 @@ public final class BandPresets
 	 *
 	 * @return a fresh array each call
 	 */
-	public String[] labels()
-	{
+	public String[] labels() {
 		return new String[]{label(small), label(middle), label(large)};
 	}
 
@@ -184,45 +160,32 @@ public final class BandPresets
 	 * use: a band of 1,234,567 gp is written "1.23m" and read back as 1,230,000. Anything the game itself writes
 	 * exactly - every round thousand, million and billion, and every amount under 10,000 - survives the trip.
 	 */
-	public String format()
-	{
+	public String format() {
 		return MovementMath.formatGp(small) + ", " + MovementMath.formatGp(middle) + ", "
 			+ MovementMath.formatGp(large);
 	}
 
 	/** One chip's label: the band, then the "+" that says "and everything dearer". */
-	private static String label(final long min)
-	{
-		return MovementMath.formatGp(min) + "+";
-	}
+	private static String label(long min) { return MovementMath.formatGp(min) + "+"; }
 
 	/**
 	 * The invariant in one place: three positive amounts, no two the same. Order is not its business -
 	 * {@link #of(long, long, long)} sorts.
 	 */
-	private static boolean valid(final long a, final long b, final long c)
-	{
+	private static boolean valid(long a, long b, long c) {
 		return a > 0L && b > 0L && c > 0L && a != b && b != c && a != c;
 	}
 
 	@Override
-	public boolean equals(final Object o)
-	{
-		if (this == o)
-		{
-			return true;
-		}
-		if (!(o instanceof BandPresets))
-		{
-			return false;
-		}
-		final BandPresets other = (BandPresets) o;
+	public boolean equals(Object o) {
+		if (this == o) { return true; }
+		if (!(o instanceof BandPresets)) { return false; }
+		BandPresets other = (BandPresets) o;
 		return small == other.small && middle == other.middle && large == other.large;
 	}
 
 	@Override
-	public int hashCode()
-	{
+	public int hashCode() {
 		int hash = Long.hashCode(small);
 		hash = 31 * hash + Long.hashCode(middle);
 		hash = 31 * hash + Long.hashCode(large);

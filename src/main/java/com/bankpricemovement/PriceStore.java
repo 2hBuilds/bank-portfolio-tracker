@@ -120,8 +120,7 @@ import org.slf4j.LoggerFactory;
  * <p><b>Not final, methods not final</b>, because {@code PriceService}'s tests mock the store and Mockito 4.11
  * without {@code mockito-inline} cannot mock a final class or stub a final method (playbook 7.6).
  */
-public class PriceStore
-{
+public class PriceStore {
 	private static final Logger log = LoggerFactory.getLogger(PriceStore.class);
 
 	/**
@@ -257,8 +256,7 @@ public class PriceStore
 	 * names it without making it (RuneLite's {@code rooted()} does no {@code mkdir}), so an installed but
 	 * never-used plugin leaves behind nothing of its own.
 	 */
-	public interface Directory
-	{
+	public interface Directory {
 		/** This plugin's own directory. */
 		Filepath get() throws IOException;
 	}
@@ -270,8 +268,7 @@ public class PriceStore
 	 *                  plugin leaves nothing behind; {@code BankPriceMovementPlugin::getPluginDirectory} in
 	 *                  production, a {@code TemporaryFolder} in tests
 	 */
-	public PriceStore(final Gson gson, final Directory directory)
-	{
+	public PriceStore(Gson gson, Directory directory) {
 		this.gson = Objects.requireNonNull(gson, "gson");
 		this.directory = Objects.requireNonNull(directory, "directory");
 	}
@@ -281,8 +278,7 @@ public class PriceStore
 	 * {@link Filepath} of its own can use. Production takes the {@link Directory} overload instead, because
 	 * {@code Plugin.getPluginDirectory()} must not be called before it is needed.
 	 */
-	public PriceStore(final Gson gson, final Filepath dir)
-	{
+	public PriceStore(Gson gson, Filepath dir) {
 		this(gson, () -> dir);
 		Objects.requireNonNull(dir, "dir");
 	}
@@ -297,27 +293,19 @@ public class PriceStore
 	 * null path as "no such file".
 	 */
 	@Nullable
-	public Filepath dir()
-	{
-		final Filepath known = resolved;
-		if (known != null)
-		{
-			return known;
-		}
+	public Filepath dir() {
+		Filepath known = resolved;
+		if (known != null) { return known; }
 
-		final Filepath found;
-		try
-		{
+		Filepath found;
+		try {
 			found = directory.get();
-		}
-		catch (IOException | RuntimeException e)
-		{
+		} catch (IOException | RuntimeException e) {
 			warnOnce(e);
 			return null;
 		}
 
-		if (found == null)
-		{
+		if (found == null) {
 			warnOnce(null);
 			return null;
 		}
@@ -329,19 +317,12 @@ public class PriceStore
 	}
 
 	/** The "no directory" warning, at most once per client session however many paths ask for one. */
-	private void warnOnce(@Nullable final Exception cause)
-	{
-		if (warnedNoDirectory)
-		{
-			return;
-		}
+	private void warnOnce(@Nullable Exception cause) {
+		if (warnedNoDirectory) { return; }
 		warnedNoDirectory = true;
-		if (cause == null)
-		{
+		if (cause == null) {
 			log.warn("bank-portfolio-tracker: no data directory (nothing will be saved or loaded)");
-		}
-		else
-		{
+		} else {
 			log.warn("bank-portfolio-tracker: no data directory (nothing will be saved or loaded)", cause);
 		}
 	}
@@ -352,9 +333,8 @@ public class PriceStore
 	 * than escaping, which is the whole point of the wrapper (addendum AD).
 	 */
 	@Nullable
-	private Filepath file(final String name)
-	{
-		final Filepath dir = dir();
+	private Filepath file(String name) {
+		Filepath dir = dir();
 		// joinSegment rather than join: every name here is ONE path component, and joinSegment is the overload
 		// that says so - it refuses a separator outright where join would quietly resolve "a/b" into a
 		// sub-directory. Nothing can reach it with a separator (safeProfile strips them, and the rest are
@@ -364,8 +344,7 @@ public class PriceStore
 
 	/** {@code bank-<accountHash>-<profileType>.json} for one account on one profile (C17). */
 	@Nullable
-	public Filepath bankFile(final long accountHash, @Nullable final String profileType)
-	{
+	public Filepath bankFile(long accountHash, @Nullable String profileType) {
 		return file(BANK_PREFIX + accountHash + "-" + safeProfile(profileType) + JSON_SUFFIX);
 	}
 
@@ -375,14 +354,12 @@ public class PriceStore
 	 * Deadman profile is a different bank and so a different history.
 	 */
 	@Nullable
-	public Filepath historyFile(final long accountHash, @Nullable final String profileType)
-	{
+	public Filepath historyFile(long accountHash, @Nullable String profileType) {
 		return file(historyOwner(accountHash, profileType) + JSON_SUFFIX);
 	}
 
 	/** The history file's name without its suffix - also the key {@link #failedHistory} remembers an owner by. */
-	private static String historyOwner(final long accountHash, @Nullable final String profileType)
-	{
+	private static String historyOwner(long accountHash, @Nullable String profileType) {
 		return HISTORY_PREFIX + accountHash + "-" + safeProfile(profileType);
 	}
 
@@ -393,32 +370,22 @@ public class PriceStore
 	 * agent boundaries.
 	 */
 	@Nullable
-	public Filepath bucketFile(final MovementWindow window)
-	{
+	public Filepath bucketFile(MovementWindow window) {
 		Objects.requireNonNull(window, "window");
 		return file(BASELINE_PREFIX + window.name() + JSON_SUFFIX);
 	}
 
 	/** {@value #MAPPING_FILE} (K11). */
 	@Nullable
-	public Filepath mappingFile()
-	{
-		return file(MAPPING_FILE);
-	}
+	public Filepath mappingFile() { return file(MAPPING_FILE); }
 
 	/** {@value #REVINDEX_FILE} (L4). */
 	@Nullable
-	public Filepath revisionIndexFile()
-	{
-		return file(REVINDEX_FILE);
-	}
+	public Filepath revisionIndexFile() { return file(REVINDEX_FILE); }
 
 	/** {@value #TRADED_LATEST_FILE} (T2). */
 	@Nullable
-	public Filepath tradedLatestFile()
-	{
-		return file(TRADED_LATEST_FILE);
-	}
+	public Filepath tradedLatestFile() { return file(TRADED_LATEST_FILE); }
 
 	/**
 	 * {@code traded-<window name>.json} - one whole-day traded bucket per window (T2), holding the calendar day
@@ -426,25 +393,18 @@ public class PriceStore
 	 * is inside it, and the two are only ever checked against each other by {@code PriceService}.
 	 */
 	@Nullable
-	public Filepath tradedFile(final MovementWindow window)
-	{
+	public Filepath tradedFile(MovementWindow window) {
 		Objects.requireNonNull(window, "window");
 		return file(TRADED_PREFIX + window.name() + JSON_SUFFIX);
 	}
 
 	/** {@value #TRADED_HOUR_FILE} (contract 1.2.0, L1). */
 	@Nullable
-	public Filepath tradedHourFile()
-	{
-		return file(TRADED_HOUR_FILE);
-	}
+	public Filepath tradedHourFile() { return file(TRADED_HOUR_FILE); }
 
 	/** {@value #TRADED_D2_FILE} (contract 1.2.0, L1). */
 	@Nullable
-	public Filepath tradedD2File()
-	{
-		return file(TRADED_D2_FILE);
-	}
+	public Filepath tradedD2File() { return file(TRADED_D2_FILE); }
 
 	// ---- banks
 
@@ -456,13 +416,9 @@ public class PriceStore
 	 * edited by hand, and every caller downstream (row computation, the panel) assumes a non-null item list and
 	 * non-null names (C5).
 	 */
-	public BankSnapshot loadBank(final long accountHash, @Nullable final String profileType)
-	{
-		final BankSnapshot snapshot = readJson(bankFile(accountHash, profileType), BankSnapshot.class);
-		if (snapshot == null)
-		{
-			return BankSnapshot.EMPTY;
-		}
+	public BankSnapshot loadBank(long accountHash, @Nullable String profileType) {
+		BankSnapshot snapshot = readJson(bankFile(accountHash, profileType), BankSnapshot.class);
+		if (snapshot == null) { return BankSnapshot.EMPTY; }
 		snapshot.normalize();
 		return snapshot;
 	}
@@ -479,14 +435,9 @@ public class PriceStore
 	 * here - both capture paths refuse first - and this is the backstop that makes "a bank file is one
 	 * account's" a property of the store rather than a habit of its callers.
 	 */
-	public void saveBank(@Nullable final BankSnapshot snapshot)
-	{
-		if (snapshot == null)
-		{
-			return;
-		}
-		if (!BankSnapshot.isAccount(snapshot.accountHash))
-		{
+	public void saveBank(@Nullable BankSnapshot snapshot) {
+		if (snapshot == null) { return; }
+		if (!BankSnapshot.isAccount(snapshot.accountHash)) {
 			log.debug("bank-portfolio-tracker: not saving a bank stamped with account {} - it has no owner",
 				snapshot.accountHash);
 			return;
@@ -578,31 +529,22 @@ public class PriceStore
 	 * same call: none when it is missing, unreadable or newer than this build, and a file that does not parse is moved aside first.
 	 * Never throws. Reads the files every time otherwise; nothing is cached.
 	 */
-	public BankHistoryLoad loadBankHistory(final long accountHash, @Nullable final String profileType)
-	{
-		if (!BankSnapshot.isAccount(accountHash))
-		{
-			return BankHistoryLoad.missing();
-		}
-		if (failedHistory.contains(historyOwner(accountHash, profileType)))
-		{
+	public BankHistoryLoad loadBankHistory(long accountHash, @Nullable String profileType) {
+		if (!BankSnapshot.isAccount(accountHash)) { return BankHistoryLoad.missing(); }
+		if (failedHistory.contains(historyOwner(accountHash, profileType))) {
 			log.debug("bank-portfolio-tracker: not reading the history again - its file failed to read this session");
 			return BankHistoryLoad.failed();
 		}
-		final Filepath file = historyFile(accountHash, profileType);
-		final BankHistoryLoad load = readHistory(file);
-		if (file != null && load.state() == BankHistoryLoad.State.FAILED)
-		{
+		Filepath file = historyFile(accountHash, profileType);
+		BankHistoryLoad load = readHistory(file);
+		if (file != null && load.state() == BankHistoryLoad.State.FAILED) {
 			failedHistory.add(historyOwner(accountHash, profileType));
 		}
-		if (load.state() != BankHistoryLoad.State.LOADED || load.series().isEmpty())
-		{
-			return load;
-		}
-		final Notes notes = readNotes(accountHash, profileType);
+		if (load.state() != BankHistoryLoad.State.LOADED || load.series().isEmpty()) { return load; }
+		Notes notes = readNotes(accountHash, profileType);
 		// The restore mark belongs to the cut it restored: a cut made since - by a reset whose mark could not be cleared - is not restored.
-		final BankHistorySeries cut = load.series();
-		final BankHistorySeries noted = notes == null ? cut
+		BankHistorySeries cut = load.series();
+		BankHistorySeries noted = notes == null ? cut
 			: cut.withTransfers(notes.transfers).withAutoCut(notes.autoCut)
 				.withRestored(notes.restoredFrom != null && notes.restoredFrom.equals(cut.freshFrom())
 					&& BankHistorySeries.WHY_PLAYER.equals(cut.freshWhy()));
@@ -648,44 +590,34 @@ public class PriceStore
 	 * @param check the placeholder judgement of the series in the caller's memory (1.1.1 part B); null for none
 	 * @return true when the file holds the point once this returns
 	 */
-	public boolean recordBankHistory(final long accountHash, @Nullable final String profileType,
-		@Nullable final BankHistoryPoint point, @Nullable final LocalDate today,
-		@Nullable final BankHistorySeries.PlaceholderCheck check)
-	{
-		if (point == null || today == null)
-		{
-			return false;
-		}
-		if (!BankSnapshot.isAccount(accountHash))
-		{
+	public boolean recordBankHistory(long accountHash, @Nullable String profileType,
+		@Nullable BankHistoryPoint point, @Nullable LocalDate today,
+		@Nullable BankHistorySeries.PlaceholderCheck check) {
+		if (point == null || today == null) { return false; }
+		if (!BankSnapshot.isAccount(accountHash)) {
 			log.debug("bank-portfolio-tracker: not recording history for account {} - it has no owner", accountHash);
 			return false;
 		}
-		if (point.day().isAfter(today))
-		{
+		if (point.day().isAfter(today)) {
 			log.debug("bank-portfolio-tracker: not recording a reading of {} on {} - it is in the future",
 				point.day(), today);
 			return false;
 		}
 
-		final String owner = historyOwner(accountHash, profileType);
-		synchronized (historyLock)
-		{
-			if (failedHistory.contains(owner))
-			{
+		String owner = historyOwner(accountHash, profileType);
+		synchronized (historyLock) {
+			if (failedHistory.contains(owner)) {
 				log.debug("bank-portfolio-tracker: not recording history - its file failed to read this session");
 				return false;
 			}
-			final Filepath file = historyFile(accountHash, profileType);
-			if (file == null)
-			{
+			Filepath file = historyFile(accountHash, profileType);
+			if (file == null) {
 				log.debug("bank-portfolio-tracker: no data directory, so no history was recorded");
 				return false;
 			}
 
-			final BankHistoryLoad read = readHistory(file);
-			if (read.state() == BankHistoryLoad.State.FAILED)
-			{
+			BankHistoryLoad read = readHistory(file);
+			if (read.state() == BankHistoryLoad.State.FAILED) {
 				failedHistory.add(owner);
 				return false;
 			}
@@ -693,25 +625,20 @@ public class PriceStore
 			// 1.0.9 part 5: the first recording after a migration is the first day 1.0.9 counted the offers, so it is where
 			// the fresh start stands; a reading on the newest old day's own date replaces that day and is fresh itself.
 			BankHistorySeries added = read.series().with(point);
-			if (LocalDate.MAX.equals(read.series().freshFrom()))
-			{
+			if (LocalDate.MAX.equals(read.series().freshFrom())) {
 				added = added.withFreshFrom(point.day());
 			}
 			// 1.1.1 part B: the judgement the service made, applied to the file as re-read - a no-op when the file was
 			// judged already (by this session's earlier write, or another client's), so it is made once per file.
 			added = added.judged(check);
-			final BankHistorySeries merged = added.upTo(today);
-			final int ahead = added.size() - merged.size();
-			if (ahead > 0 && ahead >= merged.size())
-			{
+			BankHistorySeries merged = added.upTo(today);
+			int ahead = added.size() - merged.size();
+			if (ahead > 0 && ahead >= merged.size()) {
 				log.debug("bank-portfolio-tracker: not recording a reading of {} - the clock is behind {} of the stored"
 					+ " readings", today, ahead);
 				return false;
 			}
-			if (merged.equals(read.series()))
-			{
-				return true;
-			}
+			if (merged.equals(read.series())) { return true; }
 			return rewrite(owner, file, read.lossy(), historyJson(merged));
 		}
 	}
@@ -732,44 +659,29 @@ public class PriceStore
 	 * written - unreadable or newer than this build - the file is left as it was and false is answered: a cut that forgot what it
 	 * stood over would show days that read wrong with no word.
 	 */
-	public boolean recordFreshStart(final long accountHash, @Nullable final String profileType,
-		@Nullable final LocalDate day)
-	{
-		if (day == null || !BankSnapshot.isAccount(accountHash))
-		{
-			return false;
-		}
-		final String owner = historyOwner(accountHash, profileType);
-		synchronized (historyLock)
-		{
-			final Filepath file = historyFile(accountHash, profileType);
-			if (file == null || failedHistory.contains(owner))
-			{
-				return false;
-			}
-			final BankHistoryLoad read = readHistory(file);
-			if (read.state() == BankHistoryLoad.State.FAILED)
-			{
+	public boolean recordFreshStart(long accountHash, @Nullable String profileType,
+		@Nullable LocalDate day) {
+		if (day == null || !BankSnapshot.isAccount(accountHash)) { return false; }
+		String owner = historyOwner(accountHash, profileType);
+		synchronized (historyLock) {
+			Filepath file = historyFile(accountHash, profileType);
+			if (file == null || failedHistory.contains(owner)) { return false; }
+			BankHistoryLoad read = readHistory(file);
+			if (read.state() == BankHistoryLoad.State.FAILED) {
 				failedHistory.add(owner);
 				return false;
 			}
-			final BankHistorySeries cut = read.series().withFreshFrom(day).withFreshWhy(BankHistorySeries.WHY_PLAYER);
-			if (cut.isEmpty())
-			{
-				return false;
-			}
-			final BankHistorySeries.AutoCut under = read.series().autoCutToKeep();
-			if (under != null && !changeNotes(accountHash, profileType, notes ->
-				{
+			BankHistorySeries cut = read.series().withFreshFrom(day).withFreshWhy(BankHistorySeries.WHY_PLAYER);
+			if (cut.isEmpty()) { return false; }
+			BankHistorySeries.AutoCut under = read.series().autoCutToKeep();
+			if (under != null && !changeNotes(accountHash, profileType, notes -> {
 					notes.autoCut = under;
 					notes.restoredFrom = null;
-				}))
-			{
+				})) {
 				return false;
 			}
-			final boolean saved = cut.equals(read.series()) || rewrite(owner, file, read.lossy(), historyJson(cut));
-			if (saved && under == null)
-			{
+			boolean saved = cut.equals(read.series()) || rewrite(owner, file, read.lossy(), historyJson(cut));
+			if (saved && under == null) {
 				// A new reset hides the days again for this account alone: its restore mark comes off, in the notes file, once the
 				// cut is in the history file. The mark is keyed to the cut it restored, so a notes file that cannot be written leaves
 				// a mark that restores nothing of this one.
@@ -785,58 +697,43 @@ public class PriceStore
 	 * (review finding H7), and nothing is written when that copy fails. False, after one WARN per owner a session, when the
 	 * copy or the write failed.
 	 */
-	private boolean rewrite(final String owner, final Filepath file, final boolean lossy, final String text)
-	{
-		if (lossy && !backedUpHistory.contains(owner))
-		{
-			try
-			{
+	private boolean rewrite(String owner, Filepath file, boolean lossy, String text) {
+		if (lossy && !backedUpHistory.contains(owner)) {
+			try {
 				file.copyTo(file.getParent().joinSegment(file.getFileName() + CORRUPT_SUFFIX
 					+ System.currentTimeMillis()), StandardCopyOption.REPLACE_EXISTING);
 				backedUpHistory.add(owner);
 				log.warn("{} held entries this build cannot keep - a copy of it was kept before rewriting it", file);
-			}
-			catch (IOException | RuntimeException e)
-			{
+			} catch (IOException | RuntimeException e) {
 				warnWriteOnce(owner, "could not copy {} aside, so it was not rewritten", file, e);
 				return false;
 			}
 		}
-		try
-		{
-			final Filepath parent = file.getParent();
-			if (!parent.isDirectory())
-			{
+		try {
+			Filepath parent = file.getParent();
+			if (!parent.isDirectory()) {
 				parent.createDirectories();
 			}
 			writeAtomicDurably(file, text);
 			return true;
-		}
-		catch (IOException | RuntimeException e)
-		{
+		} catch (IOException | RuntimeException e) {
 			warnWriteOnce(owner, "saving {} failed", file, e);
 			return false;
 		}
 	}
 
 	/** A history write that failed: WARN the first time for this owner this session, debug after (R5). */
-	private void warnWriteOnce(final String owner, final String message, final Filepath file, final Exception e)
-	{
-		if (warnedHistoryWrite.add(owner))
-		{
+	private void warnWriteOnce(String owner, String message, Filepath file, Exception e) {
+		if (warnedHistoryWrite.add(owner)) {
 			log.warn(message, file, e);
-		}
-		else
-		{
+		} else {
 			log.debug(message + " (again; it is retried with the next reading)", file, e);
 		}
 	}
 
 	/** The three-outcome read behind {@link #loadBankHistory} and {@link #recordBankHistory}. */
-	private BankHistoryLoad readHistory(@Nullable final Filepath file)
-	{
-		if (file == null)
-		{
+	private BankHistoryLoad readHistory(@Nullable Filepath file) {
+		if (file == null) {
 			// dir() has already warned once; nothing could be read, so nothing may be assumed missing either.
 			return BankHistoryLoad.failed();
 		}
@@ -844,41 +741,29 @@ public class PriceStore
 		// No exists() check first (review finding H2): Files.exists answers false when it cannot TELL - a transient
 		// error or a refused attribute read - and a file read as missing is a file the next record writes a one-point
 		// document over. Only the open's own "no such file" is MISSING; every other failure is FAILED.
-		final String json;
-		try
-		{
+		String json;
+		try {
 			json = readAll(file);
-		}
-		catch (NoSuchFileException e)
-		{
+		} catch (NoSuchFileException e) {
 			return BankHistoryLoad.missing();
-		}
-		catch (IOException | RuntimeException e)
-		{
+		} catch (IOException | RuntimeException e) {
 			log.warn("could not read {} (keeping it, and writing nothing over it this session)", file, e);
 			return BankHistoryLoad.failed();
 		}
 
 		JsonObject root;
-		final int schema;
-		try
-		{
-			final JsonElement tree = gson.fromJson(json, JsonElement.class);
-			if (tree == null || !tree.isJsonObject())
-			{
-				throw new JsonParseException("not a history document");
-			}
+		int schema;
+		try {
+			JsonElement tree = gson.fromJson(json, JsonElement.class);
+			if (tree == null || !tree.isJsonObject()) { throw new JsonParseException("not a history document"); }
 			root = tree.getAsJsonObject();
-			final JsonElement stamped = root.get(SCHEMA_KEY);
+			JsonElement stamped = root.get(SCHEMA_KEY);
 			schema = stamped == null || stamped.isJsonNull() ? 0 : stamped.getAsInt();
-			final JsonElement points = root.get(POINTS_KEY);
-			if (points != null && !points.isJsonNull() && !points.isJsonArray())
-			{
+			JsonElement points = root.get(POINTS_KEY);
+			if (points != null && !points.isJsonNull() && !points.isJsonArray()) {
 				throw new JsonParseException("points is not a list");
 			}
-		}
-		catch (RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			// JsonParseException, or a schema that is not a number: unusable as a whole. Moved aside rather than
 			// read as empty, because an empty read would let the next record write a one-point file over it.
 			log.warn("could not parse {} (keeping a backup, and writing nothing over it this session)", file, e);
@@ -886,13 +771,11 @@ public class PriceStore
 			return BankHistoryLoad.failed();
 		}
 
-		if (schema > HISTORY_SCHEMA)
-		{
+		if (schema > HISTORY_SCHEMA) {
 			log.warn("{} was written by a newer build (schema {}) - leaving it alone", file, schema);
 			return BankHistoryLoad.failed();
 		}
-		if (schema < HISTORY_SCHEMA)
-		{
+		if (schema < HISTORY_SCHEMA) {
 			log.debug("bank-portfolio-tracker: migrating {} from schema {}", file, schema);
 			root = migrateHistory(root, schema);
 		}
@@ -900,11 +783,9 @@ public class PriceStore
 		boolean unknownKeys = !HISTORY_ROOT_KEYS.containsAll(root.keySet());
 		final boolean migrated = schema < FIRST_COUNTING_SCHEMA;
 		LocalDate freshFrom = null;
-		if (!migrated)
-		{
-			final JsonElement stamped = root.get(FRESH_FROM_KEY);
-			if (stamped != null && !stamped.isJsonNull())
-			{
+		if (!migrated) {
+			JsonElement stamped = root.get(FRESH_FROM_KEY);
+			if (stamped != null && !stamped.isJsonNull()) {
 				freshFrom = stamped.isJsonPrimitive() ? parseDay(stamped.getAsString()) : null;
 				// A fresh start that does not read as a date is not understood: nothing is hidden by it, and the file is
 				// copied aside before its first rewrite, which drops it.
@@ -915,42 +796,34 @@ public class PriceStore
 		// dropped unseen. A value that does not read is not understood - nothing is judged or named by it - and the file is
 		// copied aside before its first rewrite, which drops it.
 		LocalDate placeholdersChecked = null;
-		final JsonElement checked = root.get(PLACEHOLDERS_CHECKED_KEY);
-		if (checked != null && !checked.isJsonNull())
-		{
+		JsonElement checked = root.get(PLACEHOLDERS_CHECKED_KEY);
+		if (checked != null && !checked.isJsonNull()) {
 			placeholdersChecked = checked.isJsonPrimitive() ? parseDay(checked.getAsString()) : null;
 			unknownKeys |= placeholdersChecked == null;
 		}
 		String freshWhy = null;
-		final JsonElement why = root.get(FRESH_WHY_KEY);
-		if (why != null && !why.isJsonNull())
-		{
+		JsonElement why = root.get(FRESH_WHY_KEY);
+		if (why != null && !why.isJsonNull()) {
 			freshWhy = why.isJsonPrimitive() ? why.getAsString() : null;
 			unknownKeys |= freshWhy == null;
 		}
-		final JsonElement points = root.get(POINTS_KEY);
-		if (points == null || points.isJsonNull())
-		{
+		JsonElement points = root.get(POINTS_KEY);
+		if (points == null || points.isJsonNull()) {
 			return unknownKeys ? BankHistoryLoad.loadedLossy(BankHistorySeries.EMPTY)
 				: BankHistoryLoad.loaded(BankHistorySeries.EMPTY);
 		}
-		final List<BankHistoryPoint> read = new ArrayList<>();
+		List<BankHistoryPoint> read = new ArrayList<>();
 		int skipped = 0;
-		for (final JsonElement entry : points.getAsJsonArray())
-		{
-			final BankHistoryPoint point = historyEntry(entry);
-			if (point == null)
-			{
+		for (JsonElement entry : points.getAsJsonArray()) {
+			BankHistoryPoint point = historyEntry(entry);
+			if (point == null) {
 				skipped++;
-			}
-			else
-			{
+			} else {
 				read.add(point);
 				unknownKeys |= !HISTORY_ENTRY_KEYS.containsAll(entry.getAsJsonObject().keySet());
 			}
 		}
-		if (skipped > 0)
-		{
+		if (skipped > 0) {
 			log.debug("bank-portfolio-tracker: skipped {} unreadable entries of {}", skipped, file);
 		}
 		BankHistorySeries series = BankHistorySeries.of(read);
@@ -982,8 +855,7 @@ public class PriceStore
 	 * day of that reading into the {@code freshFrom} root key. Nothing is deleted or moved: the days stay in the file,
 	 * and the tab shows them again when the reader asks.
 	 */
-	private static JsonObject migrateHistory(final JsonObject root, final int schema)
-	{
+	private static JsonObject migrateHistory(JsonObject root, int schema) {
 		// 0 -> 1: the same shape; the number alone was missing.
 		// 1 -> 2: the same document; cells() pads each entry's eight cells to ten as it reads them.
 		// 2 -> 3 (release 1.2.4): the same document; cells() pads each entry's ten cells to fourteen, and no day becomes legacy.
@@ -992,32 +864,19 @@ public class PriceStore
 
 	/** One stored entry, or null when it does not parse - it is then skipped and the rest of the file kept. */
 	@Nullable
-	private static BankHistoryPoint historyEntry(@Nullable final JsonElement entry)
-	{
-		if (entry == null || !entry.isJsonObject())
-		{
-			return null;
-		}
-		try
-		{
-			final JsonObject o = entry.getAsJsonObject();
-			final LocalDate day = parseDay(o.get(DAY_KEY).getAsString());
-			final long[] card = cells(o.get(CARD_KEY));
-			if (day == null || card == null)
-			{
-				return null;
-			}
-			final JsonElement guideElement = o.get(GUIDE_KEY);
-			final long[] guide = guideElement == null || guideElement.isJsonNull() ? null : cells(guideElement);
-			if (guideElement != null && !guideElement.isJsonNull() && guide == null)
-			{
-				return null;
-			}
+	private static BankHistoryPoint historyEntry(@Nullable JsonElement entry) {
+		if (entry == null || !entry.isJsonObject()) { return null; }
+		try {
+			JsonObject o = entry.getAsJsonObject();
+			LocalDate day = parseDay(o.get(DAY_KEY).getAsString());
+			long[] card = cells(o.get(CARD_KEY));
+			if (day == null || card == null) { return null; }
+			JsonElement guideElement = o.get(GUIDE_KEY);
+			long[] guide = guideElement == null || guideElement.isJsonNull() ? null : cells(guideElement);
+			if (guideElement != null && !guideElement.isJsonNull() && guide == null) { return null; }
 			return new BankHistoryPoint(day, o.get(READ_AT_KEY).getAsLong(), o.get(BANK_AT_KEY).getAsLong(), card,
 				guide);
-		}
-		catch (RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			// A missing field (NullPointerException), a word where a number belongs, a wrong-length array.
 			return null;
 		}
@@ -1029,20 +888,14 @@ public class PriceStore
 	 * yet - or null for any other length.
 	 */
 	@Nullable
-	private static long[] cells(@Nullable final JsonElement element)
-	{
-		if (element == null || !element.isJsonArray())
-		{
+	private static long[] cells(@Nullable JsonElement element) {
+		if (element == null || !element.isJsonArray()) { return null; }
+		JsonArray array = element.getAsJsonArray();
+		if (array.size() != BankHistoryPoint.CELLS && array.size() != SCHEMA_1_CELLS && array.size() != SCHEMA_2_CELLS) {
 			return null;
 		}
-		final JsonArray array = element.getAsJsonArray();
-		if (array.size() != BankHistoryPoint.CELLS && array.size() != SCHEMA_1_CELLS && array.size() != SCHEMA_2_CELLS)
-		{
-			return null;
-		}
-		final long[] cells = new long[BankHistoryPoint.CELLS];
-		for (int i = 0; i < array.size(); i++)
-		{
+		long[] cells = new long[BankHistoryPoint.CELLS];
+		for (int i = 0; i < array.size(); i++) {
 			cells[i] = array.get(i).getAsLong();
 		}
 		return cells;
@@ -1055,40 +908,33 @@ public class PriceStore
 	 * {@code day, readAtMillis, bankAtMillis, card, guide} in that order, {@code guide} left out when it equals
 	 * {@code card}. Built as a tree so the shape does not depend on how the injected Gson treats nulls.
 	 */
-	private String historyJson(final BankHistorySeries series)
-	{
-		final JsonObject root = new JsonObject();
+	private String historyJson(BankHistorySeries series) {
+		JsonObject root = new JsonObject();
 		root.addProperty(SCHEMA_KEY, HISTORY_SCHEMA);
-		final LocalDate freshFrom = series.freshFrom();
-		if (freshFrom != null && !LocalDate.MAX.equals(freshFrom))
-		{
+		LocalDate freshFrom = series.freshFrom();
+		if (freshFrom != null && !LocalDate.MAX.equals(freshFrom)) {
 			root.addProperty(FRESH_FROM_KEY, freshFrom.toString());
 		}
-		if (series.freshWhy() != null)
-		{
+		if (series.freshWhy() != null) {
 			root.addProperty(FRESH_WHY_KEY, series.freshWhy());
 		}
-		if (series.placeholdersChecked() != null)
-		{
+		if (series.placeholdersChecked() != null) {
 			root.addProperty(PLACEHOLDERS_CHECKED_KEY, series.placeholdersChecked().toString());
 		}
-		final JsonArray points = new JsonArray();
-		for (final BankHistoryPoint point : series.points())
-		{
-			final JsonObject entry = new JsonObject();
+		JsonArray points = new JsonArray();
+		for (BankHistoryPoint point : series.points()) {
+			JsonObject entry = new JsonObject();
 			entry.addProperty(DAY_KEY, point.day().toString());
 			entry.addProperty(READ_AT_KEY, point.readAtMillis());
 			entry.addProperty(BANK_AT_KEY, point.bankAtMillis());
-			final JsonArray card = new JsonArray();
-			final JsonArray guide = new JsonArray();
-			for (int i = 0; i < BankHistoryPoint.CELLS; i++)
-			{
+			JsonArray card = new JsonArray();
+			JsonArray guide = new JsonArray();
+			for (int i = 0; i < BankHistoryPoint.CELLS; i++) {
 				card.add(point.card(i));
 				guide.add(point.guide(i));
 			}
 			entry.add(CARD_KEY, card);
-			if (point.hasGuide())
-			{
+			if (point.hasGuide()) {
 				entry.add(GUIDE_KEY, guide);
 			}
 			points.add(entry);
@@ -1107,14 +953,12 @@ public class PriceStore
 
 	/** {@code notes-<accountHash>-<profileType>.json}, beside the history of the same owner. */
 	@Nullable
-	public Filepath notesFile(final long accountHash, @Nullable final String profileType)
-	{
+	public Filepath notesFile(long accountHash, @Nullable String profileType) {
 		return file(notesOwner(accountHash, profileType) + JSON_SUFFIX);
 	}
 
 	/** The notes file's name without its suffix - also the key {@link #failedHistory} remembers its owner by. */
-	private static String notesOwner(final long accountHash, @Nullable final String profileType)
-	{
+	private static String notesOwner(long accountHash, @Nullable String profileType) {
 		return NOTES_PREFIX + accountHash + "-" + safeProfile(profileType);
 	}
 
@@ -1126,62 +970,43 @@ public class PriceStore
 	 * moved, when it is treated as an unreadable one. Never throws.
 	 */
 	@Nullable
-	private Notes readNotes(final long accountHash, @Nullable final String profileType)
-	{
-		final Notes notes = new Notes();
-		final String owner = notesOwner(accountHash, profileType);
-		final Filepath file = notesFile(accountHash, profileType);
-		if (file == null)
-		{
-			return notes;
-		}
-		if (failedHistory.contains(owner))
-		{
-			return null;
-		}
-		final String json;
-		try
-		{
+	private Notes readNotes(long accountHash, @Nullable String profileType) {
+		Notes notes = new Notes();
+		String owner = notesOwner(accountHash, profileType);
+		Filepath file = notesFile(accountHash, profileType);
+		if (file == null) { return notes; }
+		if (failedHistory.contains(owner)) { return null; }
+		String json;
+		try {
 			json = readAll(file);
-		}
-		catch (NoSuchFileException e)
-		{
+		} catch (NoSuchFileException e) {
 			return notes;
-		}
-		catch (IOException | RuntimeException e)
-		{
+		} catch (IOException | RuntimeException e) {
 			log.warn("could not read {} (keeping it, and writing nothing over it this session)", file, e);
 			failedHistory.add(owner);
 			return null;
 		}
-		try
-		{
-			final NotesDto dto = gson.fromJson(json, NotesDto.class);
-			if (dto.schema > NOTES_SCHEMA)
-			{
+		try {
+			NotesDto dto = gson.fromJson(json, NotesDto.class);
+			if (dto.schema > NOTES_SCHEMA) {
 				log.warn("{} was written by a newer build (schema {}) - leaving it alone", file, dto.schema);
 				failedHistory.add(owner);
 				return null;
 			}
-			for (final NoteEntry entry : dto.transfers == null ? Collections.<NoteEntry>emptyList() : dto.transfers)
-			{
-				if (entry.gp != 0L)
-				{
+			for (NoteEntry entry : dto.transfers == null ? Collections.<NoteEntry>emptyList() : dto.transfers) {
+				if (entry.gp != 0L) {
 					notes.transfers.put(LocalDate.parse(entry.day), new BankHistorySeries.Transfer(entry.gp, entry.coins));
 				}
 			}
 			notes.restoredFrom = dto.restoredFrom == null ? null : LocalDate.parse(dto.restoredFrom);
 			notes.autoCut = dto.underFrom == null ? null
 				: new BankHistorySeries.AutoCut(LocalDate.parse(dto.underFrom), dto.underWhy);
-		}
-		catch (RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			log.warn("could not read {} (keeping a backup, reading no notes)", file, e);
 			notes.transfers.clear();
 			notes.restoredFrom = null;
 			notes.autoCut = null;
-			if (!quarantine(file))
-			{
+			if (!quarantine(file)) {
 				// Not kept aside: a press would write a new file over the only copy, so it is left as an unreadable one is.
 				failedHistory.add(owner);
 				return null;
@@ -1197,21 +1022,13 @@ public class PriceStore
 	 * returns. Writes nothing and answers false when the owner has none, there is no directory, or the file was unreadable
 	 * or a newer build's this session. An EMPTY set after a removal is written as an empty list, not deleted. Never throws.
 	 */
-	public boolean recordTransfer(final long accountHash, @Nullable final String profileType, @Nullable final LocalDate day,
-		@Nullable final BankHistorySeries.Transfer note)
-	{
-		if (day == null)
-		{
-			return false;
-		}
-		return changeNotes(accountHash, profileType, notes ->
-		{
-			if (note == null)
-			{
+	public boolean recordTransfer(long accountHash, @Nullable String profileType, @Nullable LocalDate day,
+		@Nullable BankHistorySeries.Transfer note) {
+		if (day == null) { return false; }
+		return changeNotes(accountHash, profileType, notes -> {
+			if (note == null) {
 				notes.transfers.remove(day);
-			}
-			else
-			{
+			} else {
 				notes.transfers.put(day, note);
 			}
 		});
@@ -1226,27 +1043,18 @@ public class PriceStore
 	 * that session - is never undone by it. Answers true when the file holds the mark once this returns; false for an owner with
 	 * none, with no directory, or whose file was unreadable or a newer build's this session. Never throws.
 	 */
-	public boolean recordRestored(final long accountHash, @Nullable final String profileType, @Nullable final LocalDate cut)
-	{
+	public boolean recordRestored(long accountHash, @Nullable String profileType, @Nullable LocalDate cut) {
 		return changeNotes(accountHash, profileType, notes -> notes.restoredFrom = cut);
 	}
 
 	/** Takes the history lock, reads the owner's notes fresh, lets {@code change} edit them, and writes them back only if they differ. */
-	private boolean changeNotes(final long accountHash, @Nullable final String profileType, final Consumer<Notes> change)
-	{
-		if (!BankSnapshot.isAccount(accountHash))
-		{
-			return false;
-		}
-		synchronized (historyLock)
-		{
-			final Filepath file = notesFile(accountHash, profileType);
-			final Notes read = file == null ? null : readNotes(accountHash, profileType);
-			if (read == null)
-			{
-				return false;
-			}
-			final Notes next = new Notes(read);
+	private boolean changeNotes(long accountHash, @Nullable String profileType, Consumer<Notes> change) {
+		if (!BankSnapshot.isAccount(accountHash)) { return false; }
+		synchronized (historyLock) {
+			Filepath file = notesFile(accountHash, profileType);
+			Notes read = file == null ? null : readNotes(accountHash, profileType);
+			if (read == null) { return false; }
+			Notes next = new Notes(read);
 			change.accept(next);
 			return next.equals(read) || rewrite(notesOwner(accountHash, profileType), file, false, notesJson(next));
 		}
@@ -1256,20 +1064,17 @@ public class PriceStore
 	 * The notes file's text: {@code schema}, then {@code transfers} - each {@code day, gp, coins} - then, when set, {@code restoredFrom}
 	 * (the cut the player restored) and {@code underFrom} / {@code underWhy} (the automatic cut their reset stands over).
 	 */
-	private String notesJson(final Notes notes)
-	{
-		final NotesDto dto = new NotesDto();
-		for (final Map.Entry<LocalDate, BankHistorySeries.Transfer> note : notes.transfers.entrySet())
-		{
-			final NoteEntry entry = new NoteEntry();
+	private String notesJson(Notes notes) {
+		NotesDto dto = new NotesDto();
+		for (Map.Entry<LocalDate, BankHistorySeries.Transfer> note : notes.transfers.entrySet()) {
+			NoteEntry entry = new NoteEntry();
 			entry.day = note.getKey().toString();
 			entry.gp = note.getValue().gp();
 			entry.coins = note.getValue().coins();
 			dto.transfers.add(entry);
 		}
 		dto.restoredFrom = notes.restoredFrom == null ? null : notes.restoredFrom.toString();
-		if (notes.autoCut != null)
-		{
+		if (notes.autoCut != null) {
 			dto.underFrom = notes.autoCut.from().toString();
 			dto.underWhy = notes.autoCut.why();
 		}
@@ -1277,8 +1082,7 @@ public class PriceStore
 	}
 
 	/** What one owner's notes file holds (1.2.2): the transfers by day, the restore mark of part 5 and the cut a reset stands over. */
-	private static final class Notes
-	{
+	private static final class Notes {
 		final TreeMap<LocalDate, BankHistorySeries.Transfer> transfers;
 		/** The player's cut the restore mark belongs to; null = not restored. */
 		@Nullable
@@ -1287,30 +1091,22 @@ public class PriceStore
 		@Nullable
 		BankHistorySeries.AutoCut autoCut;
 
-		Notes()
-		{
-			transfers = new TreeMap<>();
-		}
+		Notes() { transfers = new TreeMap<>(); }
 
-		Notes(final Notes other)
-		{
+		Notes(Notes other) {
 			transfers = new TreeMap<>(other.transfers);
 			restoredFrom = other.restoredFrom;
 			autoCut = other.autoCut;
 		}
 
 		@Override
-		public boolean equals(final Object o)
-		{
+		public boolean equals(Object o) {
 			return o instanceof Notes && transfers.equals(((Notes) o).transfers)
 				&& Objects.equals(restoredFrom, ((Notes) o).restoredFrom) && Objects.equals(autoCut, ((Notes) o).autoCut);
 		}
 
 		@Override
-		public int hashCode()
-		{
-			return Objects.hash(transfers, restoredFrom, autoCut);
-		}
+		public int hashCode() { return Objects.hash(transfers, restoredFrom, autoCut); }
 	}
 
 	/**
@@ -1318,46 +1114,35 @@ public class PriceStore
 	 * restore mark ({@code restoredFrom}, an ISO date) and the cut a reset stands over ({@code underFrom}, {@code underWhy}) are
 	 * Strings so a file that never had one is written exactly as before: absent.
 	 */
-	static class NotesDto
-	{
+	static class NotesDto {
 		public int schema = NOTES_SCHEMA;
 		public List<NoteEntry> transfers = new ArrayList<>();
 		public String restoredFrom;
 		public String underFrom;
 		public String underWhy;
 
-		public NotesDto()
-		{
+		public NotesDto() {
 		}
 	}
 
 	/** One note: the day it is dated, the signed gold, and whether it was coins. A missing {@code coins} is false. */
-	static class NoteEntry
-	{
+	static class NoteEntry {
 		public String day;
 		public long gp;
 		public boolean coins;
 
-		public NoteEntry()
-		{
+		public NoteEntry() {
 		}
 	}
 
 	// ---- baselines
 
 	/** The persisted baseline for one window, or {@link PriceMap#EMPTY} (C18 rules). */
-	public PriceMap loadBucket(final MovementWindow window)
-	{
-		return readMap(bucketFile(window));
-	}
+	public PriceMap loadBucket(MovementWindow window) { return readMap(bucketFile(window)); }
 
 	/** Replaces one window's baseline file. A null map is ignored. */
-	public void saveBucket(final MovementWindow window, @Nullable final PriceMap map)
-	{
-		if (map == null)
-		{
-			return;
-		}
+	public void saveBucket(MovementWindow window, @Nullable PriceMap map) {
+		if (map == null) { return; }
 		write(bucketFile(window), map.toDto());
 	}
 
@@ -1375,26 +1160,19 @@ public class PriceStore
 	 * same reason every other load here is forgiving: this runs on the service's executor at start-up and a
 	 * damaged cache file must never stop the panel from opening (D9, fail soft).
 	 */
-	public Stamped<Map<Integer, String>> loadMapping()
-	{
-		final MappingDto dto = readJson(mappingFile(), MappingDto.class);
-		if (dto == null)
-		{
-			return Stamped.none(Collections.<Integer, String>emptyMap());
-		}
-		if (dto.names == null)
-		{
+	public Stamped<Map<Integer, String>> loadMapping() {
+		MappingDto dto = readJson(mappingFile(), MappingDto.class);
+		if (dto == null) { return Stamped.none(Collections.<Integer, String>emptyMap()); }
+		if (dto.names == null) {
 			// No names, but the document parsed: its stamp still says how old the nothing is, which is what makes
 			// the weekly rule refetch on schedule rather than on every start-up.
 			return new Stamped<>(Collections.<Integer, String>emptyMap(), dto.fetchedAtMillis);
 		}
 
-		final Map<Integer, String> names = new LinkedHashMap<>();
-		for (final Map.Entry<String, String> entry : dto.names.entrySet())
-		{
-			final Integer id = parseId(entry.getKey());
-			if (id != null && entry.getValue() != null && !entry.getValue().isEmpty())
-			{
+		Map<Integer, String> names = new LinkedHashMap<>();
+		for (Map.Entry<String, String> entry : dto.names.entrySet()) {
+			Integer id = parseId(entry.getKey());
+			if (id != null && entry.getValue() != null && !entry.getValue().isEmpty()) {
 				names.put(id, entry.getValue());
 			}
 		}
@@ -1412,21 +1190,15 @@ public class PriceStore
 	 * @param names           item id to wiki name
 	 * @param fetchedAtMillis when it was fetched, epoch millis - what the weekly rule compares against
 	 */
-	public void saveMapping(@Nullable final Map<Integer, String> names, final long fetchedAtMillis)
-	{
-		if (names == null || names.isEmpty())
-		{
-			return;
-		}
+	public void saveMapping(@Nullable Map<Integer, String> names, long fetchedAtMillis) {
+		if (names == null || names.isEmpty()) { return; }
 
-		final MappingDto dto = new MappingDto();
+		MappingDto dto = new MappingDto();
 		dto.schema = MappingDto.SCHEMA;
 		dto.fetchedAtMillis = fetchedAtMillis;
 		dto.names = new HashMap<>(names.size());
-		for (final Map.Entry<Integer, String> entry : names.entrySet())
-		{
-			if (entry.getKey() != null && entry.getValue() != null)
-			{
+		for (Map.Entry<Integer, String> entry : names.entrySet()) {
+			if (entry.getKey() != null && entry.getValue() != null) {
 				dto.names.put(Integer.toString(entry.getKey()), entry.getValue());
 			}
 		}
@@ -1447,24 +1219,17 @@ public class PriceStore
 	 * reason every other load here is forgiving: this runs on the service's executor at start-up and a damaged
 	 * cache file must never stop the panel from opening (D9, fail soft).
 	 */
-	public Stamped<List<RevisionRef>> loadRevisionIndex()
-	{
-		final RevIndexDto dto = readJson(revisionIndexFile(), RevIndexDto.class);
-		if (dto == null)
-		{
-			return Stamped.none(Collections.<RevisionRef>emptyList());
-		}
-		if (dto.revisions == null)
-		{
+	public Stamped<List<RevisionRef>> loadRevisionIndex() {
+		RevIndexDto dto = readJson(revisionIndexFile(), RevIndexDto.class);
+		if (dto == null) { return Stamped.none(Collections.<RevisionRef>emptyList()); }
+		if (dto.revisions == null) {
 			// The stamp of a document with no revisions still reads - see {@link #loadMapping()}.
 			return new Stamped<>(Collections.<RevisionRef>emptyList(), dto.fetchedAtMillis);
 		}
 
-		final List<RevisionRef> index = new ArrayList<>(dto.revisions.size());
-		for (final RevEntry entry : dto.revisions)
-		{
-			if (entry != null && entry.revId > 0L && entry.editSeconds > 0L)
-			{
+		List<RevisionRef> index = new ArrayList<>(dto.revisions.size());
+		for (RevEntry entry : dto.revisions) {
+			if (entry != null && entry.revId > 0L && entry.editSeconds > 0L) {
 				index.add(new RevisionRef(entry.revId, entry.editSeconds, entry.user, entry.comment));
 			}
 		}
@@ -1484,25 +1249,17 @@ public class PriceStore
 	 * @param index           the revision history, newest first; null entries are dropped
 	 * @param fetchedAtMillis when it was fetched, epoch millis - what the six-hour rule compares against
 	 */
-	public void saveRevisionIndex(@Nullable final List<RevisionRef> index, final long fetchedAtMillis)
-	{
-		if (index == null || index.isEmpty())
-		{
-			return;
-		}
+	public void saveRevisionIndex(@Nullable List<RevisionRef> index, long fetchedAtMillis) {
+		if (index == null || index.isEmpty()) { return; }
 
-		final RevIndexDto dto = new RevIndexDto();
+		RevIndexDto dto = new RevIndexDto();
 		dto.schema = RevIndexDto.SCHEMA;
 		dto.fetchedAtMillis = fetchedAtMillis;
 		dto.revisions = new ArrayList<>(index.size());
-		for (final RevisionRef ref : index)
-		{
-			if (ref == null)
-			{
-				continue;
-			}
+		for (RevisionRef ref : index) {
+			if (ref == null) { continue; }
 
-			final RevEntry entry = new RevEntry();
+			RevEntry entry = new RevEntry();
 			entry.revId = ref.revId();
 			entry.editSeconds = ref.editSeconds();
 			entry.user = ref.user();
@@ -1510,10 +1267,7 @@ public class PriceStore
 			dto.revisions.add(entry);
 		}
 
-		if (dto.revisions.isEmpty())
-		{
-			return;
-		}
+		if (dto.revisions.isEmpty()) { return; }
 		write(revisionIndexFile(), dto);
 	}
 
@@ -1532,27 +1286,20 @@ public class PriceStore
 	 * <p>An entry whose key is not an integer, or whose sides are truncated, is skipped rather than thrown: this
 	 * runs on the service's executor and a damaged cache file must never stop the panel from opening (D9).
 	 */
-	public Stamped<Map<Integer, TradedPriceClient.Quote>> loadTradedLatest()
-	{
-		final TradedLatestDto dto = readJson(tradedLatestFile(), TradedLatestDto.class);
-		if (dto == null || dto.schema < TradedLatestDto.SCHEMA)
-		{
+	public Stamped<Map<Integer, TradedPriceClient.Quote>> loadTradedLatest() {
+		TradedLatestDto dto = readJson(tradedLatestFile(), TradedLatestDto.class);
+		if (dto == null || dto.schema < TradedLatestDto.SCHEMA) {
 			return Stamped.none(Collections.<Integer, TradedPriceClient.Quote>emptyMap());
 		}
-		if (dto.quotes == null)
-		{
+		if (dto.quotes == null) {
 			return new Stamped<>(Collections.<Integer, TradedPriceClient.Quote>emptyMap(), dto.fetchedAtMillis);
 		}
 
-		final Map<Integer, TradedPriceClient.Quote> quotes = new LinkedHashMap<>();
-		for (final Map.Entry<String, long[]> entry : dto.quotes.entrySet())
-		{
-			final long[] sides = entry.getValue();
-			final Integer id = parseId(entry.getKey());
-			if (id == null || sides == null || sides.length < 4)
-			{
-				continue;
-			}
+		Map<Integer, TradedPriceClient.Quote> quotes = new LinkedHashMap<>();
+		for (Map.Entry<String, long[]> entry : dto.quotes.entrySet()) {
+			long[] sides = entry.getValue();
+			Integer id = parseId(entry.getKey());
+			if (id == null || sides == null || sides.length < 4) { continue; }
 			quotes.put(id, new TradedPriceClient.Quote(PriceMapDto.decode(sides[0]), Math.max(0L, sides[1]),
 				PriceMapDto.decode(sides[2]), Math.max(0L, sides[3])));
 		}
@@ -1570,24 +1317,16 @@ public class PriceStore
 	 * @param quotes          item id to its newest traded pair
 	 * @param fetchedAtMillis when it was fetched, epoch millis - what T7's six-hour rule compares against
 	 */
-	public void saveTradedLatest(@Nullable final Map<Integer, TradedPriceClient.Quote> quotes, final long fetchedAtMillis)
-	{
-		if (quotes == null || quotes.isEmpty())
-		{
-			return;
-		}
+	public void saveTradedLatest(@Nullable Map<Integer, TradedPriceClient.Quote> quotes, long fetchedAtMillis) {
+		if (quotes == null || quotes.isEmpty()) { return; }
 
-		final TradedLatestDto dto = new TradedLatestDto();
+		TradedLatestDto dto = new TradedLatestDto();
 		dto.schema = TradedLatestDto.SCHEMA;
 		dto.fetchedAtMillis = fetchedAtMillis;
 		dto.quotes = new HashMap<>(quotes.size());
-		for (final Map.Entry<Integer, TradedPriceClient.Quote> entry : quotes.entrySet())
-		{
-			final TradedPriceClient.Quote quote = entry.getValue();
-			if (entry.getKey() == null || quote == null)
-			{
-				continue;
-			}
+		for (Map.Entry<Integer, TradedPriceClient.Quote> entry : quotes.entrySet()) {
+			TradedPriceClient.Quote quote = entry.getValue();
+			if (entry.getKey() == null || quote == null) { continue; }
 			dto.quotes.put(Integer.toString(entry.getKey()), new long[]{
 				PriceMapDto.encode(quote.buy()), quote.buySeconds(),
 				PriceMapDto.encode(quote.sell()), quote.sellSeconds()});
@@ -1603,51 +1342,32 @@ public class PriceStore
 	 * the day the LIVE calendar wants for that window (U1, and U2's one day further back), and a file that cannot
 	 * name its own day can never be checked against one.
 	 */
-	public TradedDay loadTradedDay(final MovementWindow window)
-	{
-		return readDay(tradedFile(window));
-	}
+	public TradedDay loadTradedDay(MovementWindow window) { return readDay(tradedFile(window)); }
 
 	/**
 	 * The stored day-before-yesterday bucket ({@value #TRADED_D2_FILE}, contract 1.2.0 line L1), read by the same rules
 	 * as a window's: {@link TradedDay#EMPTY} when there is none, it is corrupt, it names no day or an older build wrote
 	 * it. Never null.
 	 */
-	public TradedDay loadTradedD2()
-	{
-		return readDay(tradedD2File());
-	}
+	public TradedDay loadTradedD2() { return readDay(tradedD2File()); }
 
 	/** One traded day file as a {@link TradedDay}, by the rules {@link #loadTradedDay} names. */
-	private TradedDay readDay(@Nullable final Filepath file)
-	{
-		final TradedDayDto dto = readJson(file, TradedDayDto.class);
-		if (dto == null || dto.schema < TradedDayDto.SCHEMA)
-		{
-			return TradedDay.EMPTY;
-		}
-		final LocalDate day = parseDay(dto.day);
-		if (day == null)
-		{
-			return TradedDay.EMPTY;
-		}
+	private TradedDay readDay(@Nullable Filepath file) {
+		TradedDayDto dto = readJson(file, TradedDayDto.class);
+		if (dto == null || dto.schema < TradedDayDto.SCHEMA) { return TradedDay.EMPTY; }
+		LocalDate day = parseDay(dto.day);
+		if (day == null) { return TradedDay.EMPTY; }
 		return new TradedDay(day, bucketsOf(dto.buckets), dto.fetchedAtMillis);
 	}
 
 	/** The four-slot encoding of a traded file's buckets, read back; a bad entry is skipped, never thrown. */
-	private static Map<Integer, TradedPriceClient.Bucket> bucketsOf(@Nullable final Map<String, long[]> stored)
-	{
-		final Map<Integer, TradedPriceClient.Bucket> buckets = new LinkedHashMap<>();
-		if (stored != null)
-		{
-			for (final Map.Entry<String, long[]> entry : stored.entrySet())
-			{
-				final long[] sides = entry.getValue();
-				final Integer id = parseId(entry.getKey());
-				if (id == null || sides == null || sides.length < 4)
-				{
-					continue;
-				}
+	private static Map<Integer, TradedPriceClient.Bucket> bucketsOf(@Nullable Map<String, long[]> stored) {
+		Map<Integer, TradedPriceClient.Bucket> buckets = new LinkedHashMap<>();
+		if (stored != null) {
+			for (Map.Entry<String, long[]> entry : stored.entrySet()) {
+				long[] sides = entry.getValue();
+				Integer id = parseId(entry.getKey());
+				if (id == null || sides == null || sides.length < 4) { continue; }
 				buckets.put(id, new TradedPriceClient.Bucket(PriceMapDto.decode(sides[0]), Math.max(0L, sides[1]),
 					PriceMapDto.decode(sides[2]), Math.max(0L, sides[3])));
 			}
@@ -1656,16 +1376,11 @@ public class PriceStore
 	}
 
 	/** The four-slot encoding of a set of buckets, as a traded file stores them; null keys and values dropped. */
-	private static Map<String, long[]> encoded(final Map<Integer, TradedPriceClient.Bucket> buckets)
-	{
-		final Map<String, long[]> out = new HashMap<>(buckets.size());
-		for (final Map.Entry<Integer, TradedPriceClient.Bucket> entry : buckets.entrySet())
-		{
-			final TradedPriceClient.Bucket bucket = entry.getValue();
-			if (entry.getKey() == null || bucket == null)
-			{
-				continue;
-			}
+	private static Map<String, long[]> encoded(Map<Integer, TradedPriceClient.Bucket> buckets) {
+		Map<String, long[]> out = new HashMap<>(buckets.size());
+		for (Map.Entry<Integer, TradedPriceClient.Bucket> entry : buckets.entrySet()) {
+			TradedPriceClient.Bucket bucket = entry.getValue();
+			if (entry.getKey() == null || bucket == null) { continue; }
 			out.put(Integer.toString(entry.getKey()), new long[]{
 				PriceMapDto.encode(bucket.avgHigh()), bucket.highVolume(),
 				PriceMapDto.encode(bucket.avgLow()), bucket.lowVolume()});
@@ -1684,9 +1399,8 @@ public class PriceStore
 	 * @param buckets         item id to that day's traded averages and volumes
 	 * @param fetchedAtMillis when it was fetched, epoch millis
 	 */
-	public void saveTradedDay(final MovementWindow window, @Nullable final LocalDate day,
-		@Nullable final Map<Integer, TradedPriceClient.Bucket> buckets, final long fetchedAtMillis)
-	{
+	public void saveTradedDay(MovementWindow window, @Nullable LocalDate day,
+		@Nullable Map<Integer, TradedPriceClient.Bucket> buckets, long fetchedAtMillis) {
 		writeDay(tradedFile(window), day, buckets, fetchedAtMillis);
 	}
 
@@ -1694,24 +1408,18 @@ public class PriceStore
 	 * Replaces {@value #TRADED_D2_FILE} with yesterday's D1 bucket at the UTC rollover (contract 1.2.0, L1) - no request
 	 * behind it, the bucket the D1 window held until today's arrived. The same refusals as {@link #saveTradedDay}.
 	 */
-	public void saveTradedD2(@Nullable final TradedDay d2)
-	{
-		if (d2 != null)
-		{
+	public void saveTradedD2(@Nullable TradedDay d2) {
+		if (d2 != null) {
 			writeDay(tradedD2File(), d2.day(), d2.buckets(), d2.fetchedAtMillis());
 		}
 	}
 
 	/** One traded day file, written whole; nothing for a null day or an empty bucket set. */
-	private void writeDay(@Nullable final Filepath file, @Nullable final LocalDate day,
-		@Nullable final Map<Integer, TradedPriceClient.Bucket> buckets, final long fetchedAtMillis)
-	{
-		if (day == null || buckets == null || buckets.isEmpty())
-		{
-			return;
-		}
+	private void writeDay(@Nullable Filepath file, @Nullable LocalDate day,
+		@Nullable Map<Integer, TradedPriceClient.Bucket> buckets, long fetchedAtMillis) {
+		if (day == null || buckets == null || buckets.isEmpty()) { return; }
 
-		final TradedDayDto dto = new TradedDayDto();
+		TradedDayDto dto = new TradedDayDto();
 		dto.schema = TradedDayDto.SCHEMA;
 		dto.fetchedAtMillis = fetchedAtMillis;
 		dto.day = day.toString();
@@ -1724,13 +1432,9 @@ public class PriceStore
 	 * when there is none, it is corrupt (quarantined first), it cannot be read, it names no hour, or an older build
 	 * wrote it. Never null.
 	 */
-	public TradedHour loadTradedHour()
-	{
-		final TradedHourDto dto = readJson(tradedHourFile(), TradedHourDto.class);
-		if (dto == null || dto.schema < TradedHourDto.SCHEMA || dto.startSeconds <= 0L)
-		{
-			return TradedHour.EMPTY;
-		}
+	public TradedHour loadTradedHour() {
+		TradedHourDto dto = readJson(tradedHourFile(), TradedHourDto.class);
+		if (dto == null || dto.schema < TradedHourDto.SCHEMA || dto.startSeconds <= 0L) { return TradedHour.EMPTY; }
 		return new TradedHour(dto.startSeconds, bucketsOf(dto.buckets), dto.fetchedAtMillis);
 	}
 
@@ -1738,13 +1442,9 @@ public class PriceStore
 	 * Replaces {@value #TRADED_HOUR_FILE} with this hour's bucket. A null or empty hour is ignored, for
 	 * {@link #saveTradedLatest}'s reason.
 	 */
-	public void saveTradedHour(@Nullable final TradedHour hour)
-	{
-		if (hour == null || hour.isEmpty())
-		{
-			return;
-		}
-		final TradedHourDto dto = new TradedHourDto();
+	public void saveTradedHour(@Nullable TradedHour hour) {
+		if (hour == null || hour.isEmpty()) { return; }
+		TradedHourDto dto = new TradedHourDto();
 		dto.schema = TradedHourDto.SCHEMA;
 		dto.fetchedAtMillis = hour.fetchedAtMillis();
 		dto.startSeconds = hour.startSeconds();
@@ -1754,20 +1454,11 @@ public class PriceStore
 
 	/** An ISO date as a {@link LocalDate}, or null when the text names none (a hand-edited or older file). */
 	@Nullable
-	private static LocalDate parseDay(@Nullable final String text)
-	{
-		if (text == null || text.isEmpty())
-		{
-			return null;
-		}
-		try
-		{
+	private static LocalDate parseDay(@Nullable String text) {
+		if (text == null || text.isEmpty()) { return null; }
+		try {
 			return LocalDate.parse(text);
-		}
-		catch (final DateTimeParseException e)
-		{
-			return null;
-		}
+		} catch (DateTimeParseException e) { return null; }
 	}
 
 	// ---- the addendum-K sweep
@@ -1817,120 +1508,79 @@ public class PriceStore
 	 * <p>A file that cannot be deleted is logged and left; the next launch tries again, and a stale baseline is
 	 * refetched within six hours anyway (K5). Nothing here throws.
 	 */
-	public int deleteStaleFiles()
-	{
-		final Filepath dir = dir();
-		if (dir == null)
-		{
-			return 0;
-		}
+	public int deleteStaleFiles() {
+		Filepath dir = dir();
+		if (dir == null) { return 0; }
 
-		final List<Filepath> files = new ArrayList<>();
-		try (Stream<Filepath> walk = dir.walk(1))
-		{
+		List<Filepath> files = new ArrayList<>();
+		try (Stream<Filepath> walk = dir.walk(1)) {
 			// Depth 1 is this directory and its children; the directory itself comes back first and is not a file
 			// to judge. There are no sub-directories to descend into - the dev-mode shots folder is the only one,
 			// and no rule below can match it.
-			walk.forEach(entry ->
-			{
-				if (!dir.equals(entry))
-				{
+			walk.forEach(entry -> {
+				if (!dir.equals(entry)) {
 					files.add(entry);
 				}
 			});
-		}
-		catch (IOException | RuntimeException e)
-		{
+		} catch (IOException | RuntimeException e) {
 			// No directory yet (a fresh install), or it is not readable: nothing to sweep either way.
 			return 0;
 		}
 
 		int deleted = 0;
-		for (final Filepath file : files)
-		{
-			final String name = file.getFileName();
-			if (!isStale(file, name))
-			{
-				continue;
-			}
+		for (Filepath file : files) {
+			String name = file.getFileName();
+			if (!isStale(file, name)) { continue; }
 
-			try
-			{
+			try {
 				file.delete();
 				deleted++;
 				log.debug("bank-portfolio-tracker: removed the stale file {}", file);
-			}
-			catch (NoSuchFileException e)
-			{
+			} catch (NoSuchFileException e) {
 				// Gone between the walk and the delete: somebody else's sweep, and not this one's to count.
-			}
-			catch (IOException | RuntimeException e)
-			{
-				log.warn("could not delete the stale file {}", file, e);
-			}
+			} catch (IOException | RuntimeException e) { log.warn("could not delete the stale file {}", file, e); }
 		}
 		return deleted;
 	}
 
 	/** The six rules of {@link #deleteStaleFiles()}, in order. */
-	private boolean isStale(final Filepath file, final String name)
-	{
-		if (LEGACY_LATEST_FILE.equals(name))
-		{
-			return true;
-		}
+	private boolean isStale(Filepath file, String name) {
+		if (LEGACY_LATEST_FILE.equals(name)) { return true; }
 
-		if (TRADED_LATEST_FILE.equals(name))
-		{
+		if (TRADED_LATEST_FILE.equals(name)) {
 			// Rule 6 only: it is not a window, so rule 5 must never see it.
-			final Integer schema = readSchemaHeader(file);
+			Integer schema = readSchemaHeader(file);
 			return schema != null && schema < TradedLatestDto.SCHEMA;
 		}
 
-		if (TRADED_HOUR_FILE.equals(name))
-		{
+		if (TRADED_HOUR_FILE.equals(name)) {
 			// Rule 6 only, like the snapshot: the hour is not a window (contract 1.2.0, L1).
-			final Integer schema = readSchemaHeader(file);
+			Integer schema = readSchemaHeader(file);
 			return schema != null && schema < TradedHourDto.SCHEMA;
 		}
 
-		if (name.startsWith(TRADED_PREFIX) && name.endsWith(JSON_SUFFIX))
-		{
-			final String windowName = name.substring(TRADED_PREFIX.length(), name.length() - JSON_SUFFIX.length());
+		if (name.startsWith(TRADED_PREFIX) && name.endsWith(JSON_SUFFIX)) {
+			String windowName = name.substring(TRADED_PREFIX.length(), name.length() - JSON_SUFFIX.length());
 			// The D2 day is a traded day file without being a window (contract 1.2.0, L1): rule 6 judges it as one.
-			if (!isCurrentWindowName(windowName) && !TRADED_D2_FILE.equals(name))
-			{
-				return true;
-			}
-			final Integer schema = readSchemaHeader(file);
+			if (!isCurrentWindowName(windowName) && !TRADED_D2_FILE.equals(name)) { return true; }
+			Integer schema = readSchemaHeader(file);
 			return schema != null && schema < TradedDayDto.SCHEMA;
 		}
 
-		if (!name.startsWith(BASELINE_PREFIX) || !name.endsWith(JSON_SUFFIX))
-		{
-			return false;
-		}
+		if (!name.startsWith(BASELINE_PREFIX) || !name.endsWith(JSON_SUFFIX)) { return false; }
 
-		final String windowName = name.substring(BASELINE_PREFIX.length(), name.length() - JSON_SUFFIX.length());
-		if (!isCurrentWindowName(windowName))
-		{
-			return true;
-		}
+		String windowName = name.substring(BASELINE_PREFIX.length(), name.length() - JSON_SUFFIX.length());
+		if (!isCurrentWindowName(windowName)) { return true; }
 
 		// Null is "could not be read", which is NOT evidence of anything about the content: see readBaselineHeader.
-		final BaselineHeader header = readBaselineHeader(file);
+		BaselineHeader header = readBaselineHeader(file);
 		return header != null && (header.revId == 0L || header.schema < PriceMapDto.SCHEMA);
 	}
 
 	/** True when the text is the {@code name()} of a window this build still has. */
-	private static boolean isCurrentWindowName(final String windowName)
-	{
-		for (final MovementWindow window : MovementWindow.values())
-		{
-			if (window.name().equals(windowName))
-			{
-				return true;
-			}
+	private static boolean isCurrentWindowName(String windowName) {
+		for (MovementWindow window : MovementWindow.values()) {
+			if (window.name().equals(windowName)) { return true; }
 		}
 		return false;
 	}
@@ -1963,49 +1613,36 @@ public class PriceStore
 	 * deleted anyway.
 	 */
 	@Nullable
-	private BaselineHeader readBaselineHeader(final Filepath file)
-	{
-		final String json;
-		try
-		{
+	private BaselineHeader readBaselineHeader(Filepath file) {
+		String json;
+		try {
 			json = readAll(file);
-		}
-		catch (IOException | RuntimeException e)
-		{
+		} catch (IOException | RuntimeException e) {
 			log.debug("bank-portfolio-tracker: could not read {} - keeping it rather than judging it", file, e);
 			return null;
 		}
 
-		try (JsonReader reader = new JsonReader(new StringReader(json)))
-		{
+		try (JsonReader reader = new JsonReader(new StringReader(json))) {
 			reader.setLenient(true);
 			long revId = 0L;
 			int schema = 0;
 			boolean sawRevId = false;
 			boolean sawSchema = false;
 			reader.beginObject();
-			while (reader.hasNext() && !(sawRevId && sawSchema))
-			{
-				final String key = reader.nextName();
-				if (REV_ID_KEY.equals(key))
-				{
+			while (reader.hasNext() && !(sawRevId && sawSchema)) {
+				String key = reader.nextName();
+				if (REV_ID_KEY.equals(key)) {
 					revId = reader.nextLong();
 					sawRevId = true;
-				}
-				else if (SCHEMA_KEY.equals(key))
-				{
+				} else if (SCHEMA_KEY.equals(key)) {
 					schema = reader.nextInt();
 					sawSchema = true;
-				}
-				else
-				{
+				} else {
 					reader.skipValue();
 				}
 			}
 			return new BaselineHeader(revId, schema);
-		}
-		catch (IOException | RuntimeException e)
-		{
+		} catch (IOException | RuntimeException e) {
 			log.debug("bank-portfolio-tracker: could not read a revision id out of {}", file, e);
 			return new BaselineHeader(0L, 0);
 		}
@@ -2022,48 +1659,35 @@ public class PriceStore
 	 * thousand entries below it are never even lexed in a file this build wrote.
 	 */
 	@Nullable
-	private Integer readSchemaHeader(final Filepath file)
-	{
-		final String json;
-		try
-		{
+	private Integer readSchemaHeader(Filepath file) {
+		String json;
+		try {
 			json = readAll(file);
-		}
-		catch (IOException | RuntimeException e)
-		{
+		} catch (IOException | RuntimeException e) {
 			log.debug("bank-portfolio-tracker: could not read {} - keeping it rather than judging it", file, e);
 			return null;
 		}
 
-		try (JsonReader reader = new JsonReader(new StringReader(json)))
-		{
+		try (JsonReader reader = new JsonReader(new StringReader(json))) {
 			reader.setLenient(true);
 			reader.beginObject();
-			while (reader.hasNext())
-			{
-				if (SCHEMA_KEY.equals(reader.nextName()))
-				{
-					return reader.nextInt();
-				}
+			while (reader.hasNext()) {
+				if (SCHEMA_KEY.equals(reader.nextName())) { return reader.nextInt(); }
 				reader.skipValue();
 			}
 			return 0;
-		}
-		catch (IOException | RuntimeException e)
-		{
+		} catch (IOException | RuntimeException e) {
 			log.debug("bank-portfolio-tracker: could not read a schema out of {}", file, e);
 			return 0;
 		}
 	}
 
 	/** What {@link #readBaselineHeader} answers: the two numbers the sweep judges a baseline by. */
-	private static final class BaselineHeader
-	{
+	private static final class BaselineHeader {
 		private final long revId;
 		private final int schema;
 
-		private BaselineHeader(final long revId, final int schema)
-		{
+		private BaselineHeader(long revId, int schema) {
 			this.revId = revId;
 			this.schema = schema;
 		}
@@ -2081,10 +1705,8 @@ public class PriceStore
 	 *
 	 * @throws IOException if the file is missing, locked, or cannot be read to the end
 	 */
-	private static String readAll(final Filepath file) throws IOException
-	{
-		try (InputStream in = file.openInputStream())
-		{
+	private static String readAll(Filepath file) throws IOException {
+		try (InputStream in = file.openInputStream()) {
 			return new String(in.readAllBytes(), StandardCharsets.UTF_8);
 		}
 	}
@@ -2119,12 +1741,11 @@ public class PriceStore
 	 *
 	 * @throws IOException if the bytes cannot be written or the move fails; the target is untouched
 	 */
-	public static void writeAtomic(final Filepath target, final String text) throws IOException
-	{
+	public static void writeAtomic(Filepath target, String text) throws IOException {
 		Objects.requireNonNull(target, "target");
 		Objects.requireNonNull(text, "text");
-		final Filepath parent = target.getParent();
-		final String name = target.getFileName();
+		Filepath parent = target.getParent();
+		String name = target.getFileName();
 		writeAtomic(target, text, () -> parent.joinSegment(name + "." + System.nanoTime() + TMP_SUFFIX));
 	}
 
@@ -2135,9 +1756,8 @@ public class PriceStore
 	 *
 	 * @param tempNames a fresh candidate path each time it is asked, in the target's own directory
 	 */
-	static void writeAtomic(final Filepath target, final String text, final Supplier<Filepath> tempNames)
-		throws IOException
-	{
+	static void writeAtomic(Filepath target, String text, Supplier<Filepath> tempNames)
+		throws IOException {
 		writeAtomic(target, text, tempNames, false);
 	}
 
@@ -2147,59 +1767,40 @@ public class PriceStore
 	 * data the file system had not yet stored - which after a power cut reads back as the right length of zeros.
 	 * Only the history is written this way; every other file here is a cache the next fetch writes again.
 	 */
-	private static void writeAtomicDurably(final Filepath target, final String text) throws IOException
-	{
-		final Filepath parent = target.getParent();
-		final String name = target.getFileName();
+	private static void writeAtomicDurably(Filepath target, String text) throws IOException {
+		Filepath parent = target.getParent();
+		String name = target.getFileName();
 		writeAtomic(target, text, () -> parent.joinSegment(name + "." + System.nanoTime() + TMP_SUFFIX), true);
 	}
 
-	private static void writeAtomic(final Filepath target, final String text, final Supplier<Filepath> tempNames,
-		final boolean durable) throws IOException
-	{
+	private static void writeAtomic(Filepath target, String text, Supplier<Filepath> tempNames,
+		boolean durable) throws IOException {
 		FileAlreadyExistsException taken = null;
-		for (int attempt = 0; attempt < TMP_ATTEMPTS; attempt++)
-		{
-			final Filepath tmp = tempNames.get();
-			try
-			{
+		for (int attempt = 0; attempt < TMP_ATTEMPTS; attempt++) {
+			Filepath tmp = tempNames.get();
+			try {
 				// Filepath.write opens a UTF-8 writer, writes the whole string and closes it - the same three
 				// steps the try-with-resources did before addendum AD, with the charset no longer a parameter
 				// because Filepath has no other.
-				if (durable)
-				{
+				if (durable) {
 					tmp.write(text, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE, StandardOpenOption.DSYNC);
-				}
-				else
-				{
+				} else {
 					tmp.write(text, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
 				}
-			}
-			catch (FileAlreadyExistsException e)
-			{
+			} catch (FileAlreadyExistsException e) {
 				// Somebody else is filling a temp file of that name RIGHT NOW. Their bytes are not touched and
 				// this write takes a new name; deleting it would be corrupting their document, not recovering.
 				taken = e;
 				continue;
-			}
-			catch (IOException | RuntimeException e)
-			{
+			} catch (IOException | RuntimeException e) {
 				deleteQuietly(tmp);
 				throw e;
 			}
-			try
-			{
-				try
-				{
+			try {
+				try {
 					tmp.moveTo(target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-				}
-				catch (AtomicMoveNotSupportedException e)
-				{
-					tmp.moveTo(target, StandardCopyOption.REPLACE_EXISTING);
-				}
-			}
-			catch (IOException | RuntimeException e)
-			{
+				} catch (AtomicMoveNotSupportedException e) { tmp.moveTo(target, StandardCopyOption.REPLACE_EXISTING); }
+			} catch (IOException | RuntimeException e) {
 				deleteQuietly(tmp);
 				throw e;
 			}
@@ -2209,14 +1810,10 @@ public class PriceStore
 	}
 
 	/** Best effort: the write already failed, and the leftover is inert. */
-	private static void deleteQuietly(final Filepath path)
-	{
-		try
-		{
+	private static void deleteQuietly(Filepath path) {
+		try {
 			path.deleteIfExists();
-		}
-		catch (IOException | RuntimeException ignored)
-		{
+		} catch (IOException | RuntimeException ignored) {
 			// Nothing to do about it, and nothing depends on it.
 		}
 	}
@@ -2229,30 +1826,22 @@ public class PriceStore
 	 * bank, the caller is an executor task that would silently swallow the exception anyway, and the next fetch
 	 * writes again.
 	 */
-	private void write(@Nullable final Filepath target, final Object document)
-	{
-		if (target == null)
-		{
+	private void write(@Nullable Filepath target, Object document) {
+		if (target == null) {
 			// No directory at all. dir() has already said so once, at warn; this is the per-save line that
 			// says WHICH save went nowhere, at debug so a broken disk cannot fill the client's log.
 			log.debug("bank-portfolio-tracker: no data directory, so nothing was saved");
 			return;
 		}
-		try
-		{
-			final Filepath parent = target.getParent();
-			if (!parent.isDirectory())
-			{
+		try {
+			Filepath parent = target.getParent();
+			if (!parent.isDirectory()) {
 				// createDirectories is idempotent, so the check is only to keep the syscall off every save; two
 				// threads racing here both succeed.
 				parent.createDirectories();
 			}
 			writeAtomic(target, gson.toJson(document));
-		}
-		catch (IOException | RuntimeException e)
-		{
-			log.warn("saving {} failed", target, e);
-		}
+		} catch (IOException | RuntimeException e) { log.warn("saving {} failed", target, e); }
 	}
 
 	/**
@@ -2261,20 +1850,13 @@ public class PriceStore
 	 * thrown; the catch is belt and braces, so that a future change in that method still cannot stop the panel
 	 * from opening on a stale price file (D9, fail soft).
 	 */
-	private PriceMap readMap(@Nullable final Filepath file)
-	{
-		final PriceMapDto dto = readJson(file, PriceMapDto.class);
-		if (dto == null)
-		{
-			return PriceMap.EMPTY;
-		}
-		try
-		{
-			final PriceMap map = PriceMap.fromDto(dto);
+	private PriceMap readMap(@Nullable Filepath file) {
+		PriceMapDto dto = readJson(file, PriceMapDto.class);
+		if (dto == null) { return PriceMap.EMPTY; }
+		try {
+			PriceMap map = PriceMap.fromDto(dto);
 			return map == null ? PriceMap.EMPTY : map;
-		}
-		catch (RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			log.warn("could not rebuild the price map in {} (starting empty)", file, e);
 			return PriceMap.EMPTY;
 		}
@@ -2290,30 +1872,20 @@ public class PriceStore
 	 * read).
 	 */
 	@Nullable
-	private <T> T readJson(@Nullable final Filepath file, final Class<T> type)
-	{
-		if (file == null || !file.exists())
-		{
-			return null;
-		}
-		final String json;
-		try
-		{
+	private <T> T readJson(@Nullable Filepath file, Class<T> type) {
+		if (file == null || !file.exists()) { return null; }
+		String json;
+		try {
 			json = readAll(file);
-		}
-		catch (IOException | RuntimeException e)
-		{
+		} catch (IOException | RuntimeException e) {
 			// Left exactly where it is: it may be readable next time, and quarantining a file we never read
 			// would throw away data over a permissions blip.
 			log.warn("could not read {} (starting empty)", file, e);
 			return null;
 		}
-		try
-		{
+		try {
 			return gson.fromJson(json, type);
-		}
-		catch (JsonParseException e)
-		{
+		} catch (JsonParseException e) {
 			log.warn("could not parse {} (keeping a backup, starting empty)", file, e);
 			quarantine(file);
 			return null;
@@ -2325,20 +1897,16 @@ public class PriceStore
 	 * nothing else: the file still reads as EMPTY, and the next save replaces it whole anyway. Answers whether the
 	 * file was moved, for the reader whose next save must not replace the only copy (the notes).
 	 */
-	private boolean quarantine(final Filepath file)
-	{
+	private boolean quarantine(Filepath file) {
 		// Inside the try, all of it: getParent() throws on a Filepath that is its own root, and this method is
 		// reached from a load that promises never to throw. Nothing can pass a root today - every path comes
 		// from file(name) - and this is what keeps that a property of the method rather than of its callers.
-		try
-		{
-			final Filepath backup = file.getParent()
+		try {
+			Filepath backup = file.getParent()
 				.joinSegment(file.getFileName() + CORRUPT_SUFFIX + asideMillis.getAsLong());
 			file.moveTo(backup, StandardCopyOption.REPLACE_EXISTING);
 			return true;
-		}
-		catch (IOException | RuntimeException e)
-		{
+		} catch (IOException | RuntimeException e) {
 			log.warn("could not move {} aside", file, e);
 			return false;
 		}
@@ -2350,32 +1918,19 @@ public class PriceStore
 	 * outside the store's directory. Load and save run the same mapping, so a sanitised name still finds its
 	 * own file.
 	 */
-	private static String safeProfile(@Nullable final String profileType)
-	{
-		if (profileType == null)
-		{
-			return UNKNOWN_PROFILE;
-		}
-		final String safe = UNSAFE_IN_NAME.matcher(profileType.trim()).replaceAll("_");
+	private static String safeProfile(@Nullable String profileType) {
+		if (profileType == null) { return UNKNOWN_PROFILE; }
+		String safe = UNSAFE_IN_NAME.matcher(profileType.trim()).replaceAll("_");
 		return safe.isEmpty() ? UNKNOWN_PROFILE : safe;
 	}
 
 	/** An item id key, or null when the text is not an integer (skip the entry, never fail the load). */
 	@Nullable
-	private static Integer parseId(@Nullable final String key)
-	{
-		if (key == null)
-		{
-			return null;
-		}
-		try
-		{
+	private static Integer parseId(@Nullable String key) {
+		if (key == null) { return null; }
+		try {
 			return Integer.valueOf(key.trim());
-		}
-		catch (NumberFormatException e)
-		{
-			return null;
-		}
+		} catch (NumberFormatException e) { return null; }
 	}
 
 	/**
@@ -2389,8 +1944,7 @@ public class PriceStore
 	 *
 	 * @param <T> the loaded content - never null, and empty when the file was missing, refused or unreadable
 	 */
-	public static final class Stamped<T>
-	{
+	public static final class Stamped<T> {
 		private final T value;
 		private final long fetchedAtMillis;
 
@@ -2398,40 +1952,28 @@ public class PriceStore
 		 * @param value           the loaded content
 		 * @param fetchedAtMillis when the file says it was fetched, epoch millis; 0 when unknown
 		 */
-		public Stamped(final T value, final long fetchedAtMillis)
-		{
+		public Stamped(T value, long fetchedAtMillis) {
 			this.value = value;
 			this.fetchedAtMillis = fetchedAtMillis;
 		}
 
 		/** {@code value} with no stamp at all - "there is no such file", which is what makes a fetch due. */
-		public static <T> Stamped<T> none(final T value)
-		{
-			return new Stamped<>(value, 0L);
-		}
+		public static <T> Stamped<T> none(T value) { return new Stamped<>(value, 0L); }
 
 		/** The loaded content; never null for anything this store hands back. */
-		public T value()
-		{
-			return value;
-		}
+		public T value() { return value; }
 
 		/** When the file says it was fetched, epoch millis; 0 when there was no readable file of this build's shape. */
-		public long fetchedAtMillis()
-		{
-			return fetchedAtMillis;
-		}
+		public long fetchedAtMillis() { return fetchedAtMillis; }
 	}
 
 	/**
 	 * What {@link #loadBankHistory} answers: the outcome of the read and the series it found (addendum AU, contract
 	 * section 4). The series is never null - {@link BankHistorySeries#EMPTY} for MISSING and FAILED.
 	 */
-	public static final class BankHistoryLoad
-	{
+	public static final class BankHistoryLoad {
 		/** The three outcomes of a history read. */
-		public enum State
-		{
+		public enum State {
 			/** No such file: start a series. */
 			MISSING,
 			/** Read and parsed; damaged entries skipped, an older schema migrated. */
@@ -2452,79 +1994,48 @@ public class PriceStore
 		 */
 		private final boolean lossy;
 
-		private BankHistoryLoad(final State state, final BankHistorySeries series)
-		{
-			this(state, series, false);
-		}
+		private BankHistoryLoad(State state, BankHistorySeries series) { this(state, series, false); }
 
-		private BankHistoryLoad(final State state, final BankHistorySeries series, final boolean lossy)
-		{
+		private BankHistoryLoad(State state, BankHistorySeries series, boolean lossy) {
 			this.state = state;
 			this.series = series;
 			this.lossy = lossy;
 		}
 
 		/** No such file. */
-		public static BankHistoryLoad missing()
-		{
-			return MISSING_LOAD;
-		}
+		public static BankHistoryLoad missing() { return MISSING_LOAD; }
 
 		/** The file could not be used; nothing may be written over it. */
-		public static BankHistoryLoad failed()
-		{
-			return FAILED_LOAD;
-		}
+		public static BankHistoryLoad failed() { return FAILED_LOAD; }
 
 		/** The file read as this series; null reads as {@link BankHistorySeries#EMPTY}. */
-		public static BankHistoryLoad loaded(@Nullable final BankHistorySeries series)
-		{
+		public static BankHistoryLoad loaded(@Nullable BankHistorySeries series) {
 			return new BankHistoryLoad(State.LOADED, series == null ? BankHistorySeries.EMPTY : series);
 		}
 
 		/** {@link #loaded} for a file the series does not hold whole (see {@link #lossy}). */
-		private static BankHistoryLoad loadedLossy(final BankHistorySeries series)
-		{
+		private static BankHistoryLoad loadedLossy(BankHistorySeries series) {
 			return new BankHistoryLoad(State.LOADED, series, true);
 		}
 
 		/** Whether rewriting this file from {@link #series()} would drop something it holds (see the field). */
-		boolean lossy()
-		{
-			return lossy;
-		}
+		boolean lossy() { return lossy; }
 
-		public State state()
-		{
-			return state;
-		}
+		public State state() { return state; }
 
 		/** What was read; {@link BankHistorySeries#EMPTY} unless {@link #state()} is LOADED. */
-		public BankHistorySeries series()
-		{
-			return series;
-		}
+		public BankHistorySeries series() { return series; }
 
 		@Override
-		public boolean equals(final Object o)
-		{
-			if (this == o)
-			{
-				return true;
-			}
-			if (!(o instanceof BankHistoryLoad))
-			{
-				return false;
-			}
-			final BankHistoryLoad other = (BankHistoryLoad) o;
+		public boolean equals(Object o) {
+			if (this == o) { return true; }
+			if (!(o instanceof BankHistoryLoad)) { return false; }
+			BankHistoryLoad other = (BankHistoryLoad) o;
 			return state == other.state && lossy == other.lossy && series.equals(other.series);
 		}
 
 		@Override
-		public int hashCode()
-		{
-			return Objects.hash(state, series, lossy);
-		}
+		public int hashCode() { return Objects.hash(state, series, lossy); }
 	}
 
 	/**
@@ -2537,8 +2048,7 @@ public class PriceStore
 	 * STRINGS because a JSON object key always is, which lets a non-numeric key be skipped rather than throw -
 	 * the same reasoning as {@link PriceMapDto}.
 	 */
-	static class MappingDto
-	{
+	static class MappingDto {
 		/**
 		 * The version of THIS document's shape that the current build writes ({@link #schema}), on the same rule as
 		 * {@link PriceMapDto#SCHEMA}: bump it when a stored field's MEANING changes, not when a field is added.
@@ -2560,8 +2070,7 @@ public class PriceStore
 		/** Item id (as text) to the wiki's spelling of its name. */
 		public Map<String, String> names;
 
-		public MappingDto()
-		{
+		public MappingDto() {
 		}
 	}
 
@@ -2576,8 +2085,7 @@ public class PriceStore
 	 * "comment":"GE update"}} says which day was chosen and why, where {@code [15334656,1788859512,...]} would
 	 * not.
 	 */
-	static class RevIndexDto
-	{
+	static class RevIndexDto {
 		/** The version of THIS document's shape that the current build writes - see {@link MappingDto#SCHEMA}. */
 		static final int SCHEMA = 1;
 
@@ -2596,8 +2104,7 @@ public class PriceStore
 		/** The revisions, newest first. */
 		public List<RevEntry> revisions;
 
-		public RevIndexDto()
-		{
+		public RevIndexDto() {
 		}
 	}
 
@@ -2611,8 +2118,7 @@ public class PriceStore
 	 * because whether a null survives depends on the Gson instance's null handling while a sentinel cannot be
 	 * configured away. A trade TIME is never negative, so 0 there means "unknown" and needs no sentinel.
 	 */
-	static class TradedLatestDto
-	{
+	static class TradedLatestDto {
 		/**
 		 * The version of THIS document's shape that the current build writes ({@link #schema}), on
 		 * {@link PriceMapDto#SCHEMA}'s rule: bump it when a stored field's MEANING changes, not when one is added.
@@ -2634,8 +2140,7 @@ public class PriceStore
 		/** Item id (as text) to {@code [buy, buySeconds, sell, sellSeconds]}; a price of -1 means absent. */
 		public Map<String, long[]> quotes;
 
-		public TradedLatestDto()
-		{
+		public TradedLatestDto() {
 		}
 	}
 
@@ -2649,8 +2154,7 @@ public class PriceStore
 	 * timestamp only poses. A file whose day will not parse is refused whole: a bucket that cannot name its day
 	 * cannot be checked against the guide baseline it is supposed to pair with.
 	 */
-	static class TradedDayDto
-	{
+	static class TradedDayDto {
 		/** The version of THIS document's shape that the current build writes - see {@link TradedLatestDto#SCHEMA}. */
 		static final int SCHEMA = 1;
 
@@ -2666,8 +2170,7 @@ public class PriceStore
 		/** Item id (as text) to {@code [avgHigh, highVolume, avgLow, lowVolume]}; a price of -1 means absent. */
 		public Map<String, long[]> buckets;
 
-		public TradedDayDto()
-		{
+		public TradedDayDto() {
 		}
 	}
 
@@ -2676,8 +2179,7 @@ public class PriceStore
 	 * "startSeconds":s,"buckets":{"<id>":[avgHigh, highVolume, avgLow, lowVolume]}}} - a daily bucket's shape, stamped
 	 * with the hour's start (unix seconds) where a day's file names its date.
 	 */
-	static class TradedHourDto
-	{
+	static class TradedHourDto {
 		/** The version of THIS document's shape that the current build writes - see {@link TradedLatestDto#SCHEMA}. */
 		static final int SCHEMA = 1;
 
@@ -2693,8 +2195,7 @@ public class PriceStore
 		/** Item id (as text) to {@code [avgHigh, highVolume, avgLow, lowVolume]}; a price of -1 means absent. */
 		public Map<String, long[]> buckets;
 
-		public TradedHourDto()
-		{
+		public TradedHourDto() {
 		}
 	}
 
@@ -2703,15 +2204,11 @@ public class PriceStore
 	 * out unmodifiable, so what the service shares across threads can never change under a reader.
 	 */
 	private static Map<Integer, TradedPriceClient.Bucket> held(
-		@Nullable final Map<Integer, TradedPriceClient.Bucket> buckets)
-	{
-		final Map<Integer, TradedPriceClient.Bucket> copy = new HashMap<>();
-		if (buckets != null)
-		{
-			for (final Map.Entry<Integer, TradedPriceClient.Bucket> entry : buckets.entrySet())
-			{
-				if (entry.getKey() != null && entry.getValue() != null)
-				{
+		@Nullable Map<Integer, TradedPriceClient.Bucket> buckets) {
+		Map<Integer, TradedPriceClient.Bucket> copy = new HashMap<>();
+		if (buckets != null) {
+			for (Map.Entry<Integer, TradedPriceClient.Bucket> entry : buckets.entrySet()) {
+				if (entry.getKey() != null && entry.getValue() != null) {
 					copy.put(entry.getKey(), entry.getValue());
 				}
 			}
@@ -2724,8 +2221,7 @@ public class PriceStore
 	 * per-item averages and volumes, and when it was fetched. Immutable and shared, like {@link TradedDay};
 	 * {@link #EMPTY} is what a missing, refused or unreadable file reads as.
 	 */
-	public static final class TradedHour
-	{
+	public static final class TradedHour {
 		/** No hour: no start, no items, no stamp. */
 		public static final TradedHour EMPTY =
 			new TradedHour(0L, Collections.<Integer, TradedPriceClient.Bucket>emptyMap(), 0L);
@@ -2739,44 +2235,28 @@ public class PriceStore
 		 * @param buckets         item id to that hour's averages and volumes; copied, null keys or values dropped
 		 * @param fetchedAtMillis when it was fetched, epoch millis
 		 */
-		public TradedHour(final long startSeconds, @Nullable final Map<Integer, TradedPriceClient.Bucket> buckets,
-			final long fetchedAtMillis)
-		{
+		public TradedHour(long startSeconds, @Nullable Map<Integer, TradedPriceClient.Bucket> buckets,
+			long fetchedAtMillis) {
 			this.startSeconds = Math.max(0L, startSeconds);
 			this.buckets = held(buckets);
 			this.fetchedAtMillis = fetchedAtMillis;
 		}
 
 		/** The hour's start, unix seconds; 0 only for {@link #EMPTY}. */
-		public long startSeconds()
-		{
-			return startSeconds;
-		}
+		public long startSeconds() { return startSeconds; }
 
 		/** One item's bucket for that hour, or null when nothing traded it. */
 		@Nullable
-		public TradedPriceClient.Bucket get(final int id)
-		{
-			return buckets.get(id);
-		}
+		public TradedPriceClient.Bucket get(int id) { return buckets.get(id); }
 
 		/** Every bucket, unmodifiable. */
-		public Map<Integer, TradedPriceClient.Bucket> buckets()
-		{
-			return buckets;
-		}
+		public Map<Integer, TradedPriceClient.Bucket> buckets() { return buckets; }
 
 		/** When the bucket was fetched, epoch millis; 0 when it came from nowhere. */
-		public long fetchedAtMillis()
-		{
-			return fetchedAtMillis;
-		}
+		public long fetchedAtMillis() { return fetchedAtMillis; }
 
 		/** True when there is no hour or nothing traded in it. */
-		public boolean isEmpty()
-		{
-			return startSeconds <= 0L || buckets.isEmpty();
-		}
+		public boolean isEmpty() { return startSeconds <= 0L || buckets.isEmpty(); }
 	}
 
 	/**
@@ -2789,8 +2269,7 @@ public class PriceStore
 	 * tooltip, the card's footnote, {@code state.live.windowDays} - prints the day it names, so a set of numbers
 	 * with no day attached could neither be used nor shown.
 	 */
-	public static final class TradedDay
-	{
+	public static final class TradedDay {
 		/** No bucket: no day, no items, no stamp. Safe to share - this is immutable. */
 		public static final TradedDay EMPTY = new TradedDay(null, Collections.<Integer, TradedPriceClient.Bucket>emptyMap(), 0L);
 
@@ -2804,9 +2283,8 @@ public class PriceStore
 		 * @param buckets         item id to that day's averages and volumes; copied, null keys or values dropped
 		 * @param fetchedAtMillis when it was fetched, epoch millis
 		 */
-		public TradedDay(@Nullable final LocalDate day, @Nullable final Map<Integer, TradedPriceClient.Bucket> buckets,
-			final long fetchedAtMillis)
-		{
+		public TradedDay(@Nullable LocalDate day, @Nullable Map<Integer, TradedPriceClient.Bucket> buckets,
+			long fetchedAtMillis) {
 			this.day = day;
 			this.buckets = held(buckets);
 			this.fetchedAtMillis = fetchedAtMillis;
@@ -2814,35 +2292,20 @@ public class PriceStore
 
 		/** The UTC calendar day these buckets are of; null only for {@link #EMPTY}. */
 		@Nullable
-		public LocalDate day()
-		{
-			return day;
-		}
+		public LocalDate day() { return day; }
 
 		/** One item's bucket for that day, or null when nothing traded it. */
 		@Nullable
-		public TradedPriceClient.Bucket get(final int id)
-		{
-			return buckets.get(id);
-		}
+		public TradedPriceClient.Bucket get(int id) { return buckets.get(id); }
 
 		/** Every bucket, unmodifiable. */
-		public Map<Integer, TradedPriceClient.Bucket> buckets()
-		{
-			return buckets;
-		}
+		public Map<Integer, TradedPriceClient.Bucket> buckets() { return buckets; }
 
 		/** When the bucket was fetched, epoch millis; 0 when it came from nowhere. */
-		public long fetchedAtMillis()
-		{
-			return fetchedAtMillis;
-		}
+		public long fetchedAtMillis() { return fetchedAtMillis; }
 
 		/** True when there is no day or nothing traded - the reading that sends every window back to the guide. */
-		public boolean isEmpty()
-		{
-			return day == null || buckets.isEmpty();
-		}
+		public boolean isEmpty() { return day == null || buckets.isEmpty(); }
 	}
 
 	/**
@@ -2850,8 +2313,7 @@ public class PriceStore
 	 * immutable with private fields and a Gson without an adapter cannot rebuild it - and giving a model class a
 	 * no-arg constructor purely to satisfy a serialiser is how a "never null" invariant gets lost.
 	 */
-	static class RevEntry
-	{
+	static class RevEntry {
 		/** The wiki revision id. An entry without one is skipped on load. */
 		public long revId;
 
@@ -2864,8 +2326,7 @@ public class PriceStore
 		/** The edit comment; null when the edit had none. */
 		public String comment;
 
-		public RevEntry()
-		{
+		public RevEntry() {
 		}
 	}
 }

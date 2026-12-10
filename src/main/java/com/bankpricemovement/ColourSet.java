@@ -9,8 +9,7 @@ import java.awt.Color;
  * changed after it. The menu ticks the first preset whose pair is the one in use (part J), which the colours decide and a
  * click does not. Slot 1, the fourth preset row, is not a constant of this enum: its pair is the reader's.
  */
-enum ColourSet
-{
+enum ColourSet {
 	/** The colours the sidebar is drawn in until the reader chooses others: the built-in green and the lifted red. */
 	CLASSIC("Classic", Widgets.MOVE_UP_DEFAULT, Widgets.MOVE_DOWN_TEXT),
 	/** The 2hBuilds pair: #30E533 and #73BDFF (the user's pick, 2026-10-04). */
@@ -25,28 +24,18 @@ enum ColourSet
 	private final Color up;
 	private final Color down;
 
-	ColourSet(String label, Color up, Color down)
-	{
+	ColourSet(String label, Color up, Color down) {
 		this.label = label;
 		this.up = up;
 		this.down = down;
 	}
 
 	/** The row's words. */
-	String label()
-	{
-		return label;
-	}
+	String label() { return label; }
 
 	/** The colour of a rise this set sets. */
-	Color up()
-	{
-		return up;
-	}
+	Color up() { return up; }
 
 	/** The colour of a fall this set sets. */
-	Color down()
-	{
-		return down;
-	}
+	Color down() { return down; }
 }

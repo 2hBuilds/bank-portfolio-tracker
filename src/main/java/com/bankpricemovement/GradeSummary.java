@@ -13,8 +13,7 @@ import java.util.Objects;
  * row's stack move taken WITHOUT its sign, so a rise and a fall cannot cancel into a soft share of nothing. Immutable;
  * {@link #NONE} for a computation that graded nothing (live prices off, or no usable snapshot), which is never soft.
  */
-public final class GradeSummary
-{
+public final class GradeSummary {
 	/** Nothing graded: live prices off or unusable. Never soft. */
 	public static final GradeSummary NONE = new GradeSummary(false, 0, 0, 0, 0L, 0L, 0L, 0L);
 
@@ -35,9 +34,8 @@ public final class GradeSummary
 	/** Every counted row's stack move, summed without its sign, gp. */
 	final long totalMoveGp;
 
-	GradeSummary(final boolean graded, final int solidRows, final int softRows, final int noneRows,
-		final long solidValue, final long countedValue, final long softMoveGp, final long totalMoveGp)
-	{
+	GradeSummary(boolean graded, int solidRows, int softRows, int noneRows,
+		long solidValue, long countedValue, long softMoveGp, long totalMoveGp) {
 		this.graded = graded;
 		this.solidRows = Math.max(0, solidRows);
 		this.softRows = Math.max(0, softRows);
@@ -52,8 +50,7 @@ public final class GradeSummary
 	 * Gathers one computation's counted rows into a {@link GradeSummary} - what {@code PriceService} adds each counted
 	 * stack's row to as it builds the bank value.
 	 */
-	static final class Tally
-	{
+	static final class Tally {
 		private final boolean graded;
 		private int solid;
 		private int soft;
@@ -64,77 +61,50 @@ public final class GradeSummary
 		private long totalMove;
 
 		/** @param graded whether this computation grades its rows at all */
-		Tally(final boolean graded)
-		{
-			this.graded = graded;
-		}
+		Tally(boolean graded) { this.graded = graded; }
 
 		/**
 		 * One counted stack's row: its holding joins the counted value, its grade and stack move the shares. A row with
 		 * no price at all is no row on the list and counts nothing.
 		 */
-		void add(final MovementRow row)
-		{
-			if (row == null || row.unitPrice() == null)
-			{
-				return;
-			}
+		void add(MovementRow row) {
+			if (row == null || row.unitPrice() == null) { return; }
 			countedValue = PortfolioMath.clampedAdd(countedValue, Math.max(0L, row.holdingValue()));
-			final GradedMove move = row.graded();
-			final long stackMove = row.hasMovement() ? abs(row.holdingDeltaGp()) : 0L;
+			GradedMove move = row.graded();
+			long stackMove = row.hasMovement() ? abs(row.holdingDeltaGp()) : 0L;
 			totalMove = PortfolioMath.clampedAdd(totalMove, stackMove);
-			if (move == null)
-			{
-				return;
-			}
-			if (move.grade() == Grade.SOLID)
-			{
+			if (move == null) { return; }
+			if (move.grade() == Grade.SOLID) {
 				solid++;
 				solidValue = PortfolioMath.clampedAdd(solidValue, Math.max(0L, row.holdingValue()));
-			}
-			else if (move.grade() == Grade.SOFT)
-			{
+			} else if (move.grade() == Grade.SOFT) {
 				soft++;
 				softMove = PortfolioMath.clampedAdd(softMove, stackMove);
-			}
-			else
-			{
+			} else {
 				none++;
 			}
 		}
 
-		GradeSummary done()
-		{
+		GradeSummary done() {
 			return graded ? new GradeSummary(true, solid, soft, none, solidValue, countedValue, softMove, totalMove)
 				: NONE;
 		}
 
-		private static long abs(final long gp)
-		{
-			return gp == Long.MIN_VALUE ? Long.MAX_VALUE : Math.abs(gp);
-		}
+		private static long abs(long gp) { return gp == Long.MIN_VALUE ? Long.MAX_VALUE : Math.abs(gp); }
 	}
 
 	@Override
-	public boolean equals(final Object o)
-	{
-		if (this == o)
-		{
-			return true;
-		}
-		if (!(o instanceof GradeSummary))
-		{
-			return false;
-		}
-		final GradeSummary other = (GradeSummary) o;
+	public boolean equals(Object o) {
+		if (this == o) { return true; }
+		if (!(o instanceof GradeSummary)) { return false; }
+		GradeSummary other = (GradeSummary) o;
 		return graded == other.graded && solidRows == other.solidRows && softRows == other.softRows
 			&& noneRows == other.noneRows && solidValue == other.solidValue && countedValue == other.countedValue
 			&& softMoveGp == other.softMoveGp && totalMoveGp == other.totalMoveGp;
 	}
 
 	@Override
-	public int hashCode()
-	{
+	public int hashCode() {
 		return Objects.hash(graded, solidRows, softRows, noneRows, solidValue, countedValue, softMoveGp, totalMoveGp);
 	}
 }

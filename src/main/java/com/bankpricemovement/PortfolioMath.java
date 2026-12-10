@@ -74,10 +74,8 @@ import javax.annotation.Nullable;
  * the baselines as projected {@code Map<MovementWindow, PriceMap>}s, was an overload that only tests called; release
  * 1.2.2 took it out, and the tests build the resolvers themselves.)
  */
-public final class PortfolioMath
-{
-	private PortfolioMath()
-	{
+public final class PortfolioMath {
+	private PortfolioMath() {
 	}
 
 	/**
@@ -112,18 +110,17 @@ public final class PortfolioMath
 	 * @param liveRows        how many stacks the caller priced from the live traded series ({@link
 	 *                        PortfolioSummary#liveRows()}); 0 when the switch is off
 	 */
-	public static PortfolioSummary summariseResolved(@Nullable final List<BankItem> items,
-		final Function<Integer, Long> nowPrice, @Nullable final Map<MovementWindow, Function<Integer, Long>> thenPrices,
-		@Nullable final Map<MovementWindow, Function<Integer, Long>> windowNowPrices,
-		@Nullable final Map<MovementWindow, LocalDate> thenDays, final long currencyGp, final int liveRows)
-	{
-		final long cash = Math.max(0L, currencyGp);
-		final List<BankItem> stacks = items == null ? Collections.<BankItem>emptyList() : items;
-		final Function<Integer, Long> now = nowPrice == null ? id -> null : nowPrice;
-		final Map<MovementWindow, Function<Integer, Long>> thens =
+	public static PortfolioSummary summariseResolved(@Nullable List<BankItem> items,
+		Function<Integer, Long> nowPrice, @Nullable Map<MovementWindow, Function<Integer, Long>> thenPrices,
+		@Nullable Map<MovementWindow, Function<Integer, Long>> windowNowPrices,
+		@Nullable Map<MovementWindow, LocalDate> thenDays, long currencyGp, int liveRows) {
+		long cash = Math.max(0L, currencyGp);
+		List<BankItem> stacks = items == null ? Collections.<BankItem>emptyList() : items;
+		Function<Integer, Long> now = nowPrice == null ? id -> null : nowPrice;
+		Map<MovementWindow, Function<Integer, Long>> thens =
 			thenPrices == null ? Collections.<MovementWindow, Function<Integer, Long>>emptyMap() : thenPrices;
-		final Map<MovementWindow, LocalDate> days = thenDays == null ? Collections.<MovementWindow, LocalDate>emptyMap() : thenDays;
-		final Map<MovementWindow, Function<Integer, Long>> windowNows = windowNowPrices == null
+		Map<MovementWindow, LocalDate> days = thenDays == null ? Collections.<MovementWindow, LocalDate>emptyMap() : thenDays;
+		Map<MovementWindow, Function<Integer, Long>> windowNows = windowNowPrices == null
 			? Collections.<MovementWindow, Function<Integer, Long>>emptyMap()
 			: windowNowPrices;
 
@@ -131,74 +128,57 @@ public final class PortfolioMath
 		// PortfolioSummary adds it to valueNow(), and the loop below to each window that covers something.
 		// The id is boxed here too, once per stack rather than once per (window, stack): both resolvers are keyed
 		// by Integer, and a five-window bank of 500 stacks would otherwise box 2,500 of them per summary.
-		final int count = stacks.size();
-		final Long[] nowOf = new Long[count];
-		final Integer[] idOf = new Integer[count];
+		int count = stacks.size();
+		Long[] nowOf = new Long[count];
+		Integer[] idOf = new Integer[count];
 		long valueStacks = 0L;
 		int itemsPriced = 0;
 		int itemsTotal = 0;
-		for (int i = 0; i < count; i++)
-		{
-			final BankItem item = stacks.get(i);
-			if (item == null)
-			{
-				continue;
-			}
+		for (int i = 0; i < count; i++) {
+			BankItem item = stacks.get(i);
+			if (item == null) { continue; }
 			itemsTotal++;
 			idOf[i] = item.id;
 			// R2/R3: an untradeable stack RuneLite maps onto tradeable parts is priced like any other stack - the
 			// caller resolves the parts SUM and answers it under this stack's own id - so it is asked for here with
 			// the rest. A stack with no parts at all is not asked: nothing could answer for it.
-			final Long gp = item.untradeable && !item.hasParts() ? null : priced(now.apply(idOf[i]));
+			Long gp = item.untradeable && !item.hasParts() ? null : priced(now.apply(idOf[i]));
 			// Q5: an untradeable stack that could not be parts-priced is worth its High Alchemy value and nothing
 			// else. It counts in the total and in itemsTotal, it is NOT "priced" - that word means "has a guide
 			// price", and the card's "over N of M stacks" is the count of the market prices behind the figure - and
 			// it enters no window, so nowOf stays null and every loop below skips it. Whether such a stack is in
 			// this list at all is the "Include alch-only untradeables" switch, decided by the caller (PriceService,
 			// AV2).
-			if (gp == null && item.untradeable)
-			{
+			if (gp == null && item.untradeable) {
 				valueStacks = clampedAdd(valueStacks, MovementMath.holdingValue(item.alchPrice(), item.quantity));
 				continue;
 			}
 			nowOf[i] = gp;
-			if (gp != null)
-			{
+			if (gp != null) {
 				itemsPriced++;
 				valueStacks = clampedAdd(valueStacks, MovementMath.holdingValue(gp, item.quantity));
 			}
 		}
 
-		final Map<MovementWindow, WindowMove> moves = new EnumMap<>(MovementWindow.class);
-		for (final MovementWindow window : MovementWindow.values())
-		{
-			final Function<Integer, Long> then = thens.get(window);
-			if (then == null)
-			{
-				continue;
-			}
-			final Function<Integer, Long> windowNow = windowNows.get(window);
+		Map<MovementWindow, WindowMove> moves = new EnumMap<>(MovementWindow.class);
+		for (MovementWindow window : MovementWindow.values()) {
+			Function<Integer, Long> then = thens.get(window);
+			if (then == null) { continue; }
+			Function<Integer, Long> windowNow = windowNows.get(window);
 			long coveredThen = 0L;
 			long coveredNow = 0L;
 			int covered = 0;
-			for (int i = 0; i < count; i++)
-			{
-				final BankItem item = stacks.get(i);
-				final Long gpNow = nowOf[i];
-				if (item == null || gpNow == null)
-				{
-					continue;
-				}
-				final Long gpThen = priced(then.apply(idOf[i]));
-				if (gpThen == null)
-				{
-					continue;
-				}
+			for (int i = 0; i < count; i++) {
+				BankItem item = stacks.get(i);
+				Long gpNow = nowOf[i];
+				if (item == null || gpNow == null) { continue; }
+				Long gpThen = priced(then.apply(idOf[i]));
+				if (gpThen == null) { continue; }
 				// T5: this window's own "now" where the caller has one - the guide price for a stack whose traded
 				// bucket for this window was missing or thin, so the two ends are one series. The shared "now" is
 				// the fallback, which is what every window read before addendum T and what every window reads with
 				// the switch off.
-				final Long windowNowGp = windowNow == null ? gpNow : orElse(priced(windowNow.apply(idOf[i])), gpNow);
+				Long windowNowGp = windowNow == null ? gpNow : orElse(priced(windowNow.apply(idOf[i])), gpNow);
 				covered++;
 				coveredThen = clampedAdd(coveredThen, MovementMath.holdingValue(gpThen, item.quantity));
 				coveredNow = clampedAdd(coveredNow, MovementMath.holdingValue(windowNowGp, item.quantity));
@@ -209,9 +189,9 @@ public final class PortfolioMath
 			// The cash rides on both sides of a window that covers something, so it moves no gp and only widens the
 			// base the percentage is measured against (P1). A window covering nothing keeps today's dash: with the
 			// cash added, valueThen would be positive and a move of 0.0 % would be reported where none was measured.
-			final long valueThen = covered == 0 ? coveredThen : clampedAdd(coveredThen, cash);
-			final long valueNowCovered = covered == 0 ? coveredNow : clampedAdd(coveredNow, cash);
-			final Double deltaPct = valueThen == 0L ? null : deltaGp * 100.0d / valueThen;
+			long valueThen = covered == 0 ? coveredThen : clampedAdd(coveredThen, cash);
+			long valueNowCovered = covered == 0 ? coveredNow : clampedAdd(coveredNow, cash);
+			Double deltaPct = valueThen == 0L ? null : deltaGp * 100.0d / valueThen;
 			moves.put(window, new WindowMove(window, days.get(window), valueThen, valueNowCovered, deltaGp, deltaPct, covered));
 		}
 		return new PortfolioSummary(valueStacks, itemsPriced, itemsTotal, moves, cash, liveRows);
@@ -219,8 +199,7 @@ public final class PortfolioMath
 
 	/** {@code value}, or {@code fallback} when it is null - the per-window "now" rule, spelled once. */
 	@Nullable
-	private static Long orElse(@Nullable final Long value, @Nullable final Long fallback)
-	{
+	private static Long orElse(@Nullable Long value, @Nullable Long fallback) {
 		return value == null ? fallback : value;
 	}
 
@@ -228,22 +207,13 @@ public final class PortfolioMath
 	 * {@code a + b} clamped at {@link Long#MAX_VALUE} rather than wrapped (M1). Both operands are sums or holdings
 	 * and never negative, so only the upper bound can be crossed.
 	 */
-	public static long clampedAdd(final long a, final long b)
-	{
-		try
-		{
+	public static long clampedAdd(long a, long b) {
+		try {
 			return Math.addExact(a, b);
-		}
-		catch (final ArithmeticException overflow)
-		{
-			return Long.MAX_VALUE;
-		}
+		} catch (ArithmeticException overflow) { return Long.MAX_VALUE; }
 	}
 
 	/** A guide price that counts: present and positive (L1: 0 is "no price"); anything else is null. */
 	@Nullable
-	private static Long priced(@Nullable final Long gp)
-	{
-		return gp == null || gp <= 0L ? null : gp;
-	}
+	private static Long priced(@Nullable Long gp) { return gp == null || gp <= 0L ? null : gp; }
 }

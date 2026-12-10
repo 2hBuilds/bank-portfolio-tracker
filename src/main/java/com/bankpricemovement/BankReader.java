@@ -100,8 +100,7 @@ import org.slf4j.LoggerFactory;
  * <p>Deliberately NOT final, and {@link #read} deliberately not final: the plugin's wiring test mocks this
  * class, and Mockito 4.11 without {@code mockito-inline} cannot mock a final class or stub a final method.
  */
-public class BankReader
-{
+public class BankReader {
 	private static final Logger log = LoggerFactory.getLogger(BankReader.class);
 
 	/**
@@ -135,11 +134,10 @@ public class BankReader
 	 * ones folded together (Y3) - in this same order, and two lists the sidebar draws from must not be ordered by
 	 * two different rules.
 	 */
-	static final Comparator<BankItem> BY_NAME_THEN_ID = (a, b) ->
-	{
+	static final Comparator<BankItem> BY_NAME_THEN_ID = (a, b) -> {
 		final String left = a.name == null ? "" : a.name;
 		final String right = b.name == null ? "" : b.name;
-		final int byName = left.compareTo(right);
+		int byName = left.compareTo(right);
 		return byName != 0 ? byName : Integer.compare(a.id, b.id);
 	};
 
@@ -149,9 +147,8 @@ public class BankReader
 	 * codes and so differs from one JVM run to the next. An order of our own keeps a captured stack - and the
 	 * tooltip sentence built from it - the same on every launch.
 	 */
-	private static final Comparator<BankItem.Part> BY_PART_ID = (a, b) ->
-	{
-		final int byId = Integer.compare(a.id, b.id);
+	private static final Comparator<BankItem.Part> BY_PART_ID = (a, b) -> {
+		int byId = Integer.compare(a.id, b.id);
 		return byId != 0 ? byId : Long.compare(a.quantity, b.quantity);
 	};
 
@@ -166,8 +163,7 @@ public class BankReader
 	 * <p>Public final fields and no accessors, like the snapshot it is folded into: it is one read's answer, handed
 	 * straight on. Never mutated after {@link #readContainers} builds it; the three lists are unmodifiable.
 	 */
-	public static final class Carried
-	{
+	public static final class Carried {
 		/** Nothing carried and nothing worn, read at no particular time - what a logged-out read answers. */
 		public static final Carried EMPTY = new Carried(Collections.emptyList(), Collections.emptyList(), 0L, 0L);
 
@@ -212,9 +208,8 @@ public class BankReader
 		 * @param exchangeGp   the coins and platinum tokens among the offers' items, in gp; a negative reads as 0
 		 * @param readAtMillis wall clock at the read; a negative reads as 0
 		 */
-		public Carried(final List<BankItem> inventory, final List<BankItem> worn, final List<BankItem> exchange,
-			final long carriedGp, final long exchangeGp, final long readAtMillis)
-		{
+		public Carried(List<BankItem> inventory, List<BankItem> worn, List<BankItem> exchange,
+			long carriedGp, long exchangeGp, long readAtMillis) {
 			this.inventory = inventory == null
 				? Collections.<BankItem>emptyList() : Collections.unmodifiableList(inventory);
 			this.worn = worn == null ? Collections.<BankItem>emptyList() : Collections.unmodifiableList(worn);
@@ -235,9 +230,8 @@ public class BankReader
 		 * @param carriedGp    the coins and platinum tokens in hand, in gp; a negative reads as 0
 		 * @param readAtMillis wall clock at the read; a negative reads as 0
 		 */
-		public Carried(final List<BankItem> inventory, final List<BankItem> worn, final long carriedGp,
-			final long readAtMillis)
-		{
+		public Carried(List<BankItem> inventory, List<BankItem> worn, long carriedGp,
+			long readAtMillis) {
 			this(inventory, worn, null, carriedGp, 0L, readAtMillis);
 		}
 
@@ -245,25 +239,17 @@ public class BankReader
 		 * True when the player holds and wears nothing priceable, carries no cash and has nothing in the Grand
 		 * Exchange.
 		 */
-		public boolean isEmpty()
-		{
+		public boolean isEmpty() {
 			return inventory.isEmpty() && worn.isEmpty() && exchange.isEmpty() && carriedGp <= 0L && exchangeGp <= 0L;
 		}
 
 		@Override
-		public boolean equals(final Object o)
-		{
-			if (this == o)
-			{
-				return true;
-			}
+		public boolean equals(Object o) {
+			if (this == o) { return true; }
 
-			if (!(o instanceof Carried))
-			{
-				return false;
-			}
+			if (!(o instanceof Carried)) { return false; }
 
-			final Carried other = (Carried) o;
+			Carried other = (Carried) o;
 			return carriedGp == other.carriedGp
 				&& exchangeGp == other.exchangeGp
 				&& readAtMillis == other.readAtMillis
@@ -273,10 +259,7 @@ public class BankReader
 		}
 
 		@Override
-		public int hashCode()
-		{
-			return Objects.hash(inventory, worn, exchange, carriedGp, exchangeGp, readAtMillis);
-		}
+		public int hashCode() { return Objects.hash(inventory, worn, exchange, carriedGp, exchangeGp, readAtMillis); }
 	}
 
 	private final ItemManager itemManager;
@@ -303,10 +286,7 @@ public class BankReader
 	 * @param itemManager RuneLite's item manager, used for {@code canonicalize} and {@code getItemComposition}
 	 *                    only - never for prices, which come from the wiki client
 	 */
-	public BankReader(final ItemManager itemManager)
-	{
-		this.itemManager = itemManager;
-	}
+	public BankReader(ItemManager itemManager) { this.itemManager = itemManager; }
 
 	/**
 	 * Whether an item-container event is the BANK, and so worth a capture. The plugin ignores every other
@@ -319,8 +299,7 @@ public class BankReader
 	 * @param event the event, may be null
 	 * @return true only when {@code event} is non-null and its container id is {@link #BANK_CONTAINER_ID}
 	 */
-	public static boolean isBank(final ItemContainerChanged event)
-	{
+	public static boolean isBank(ItemContainerChanged event) {
 		return event != null && event.getContainerId() == BANK_CONTAINER_ID;
 	}
 
@@ -344,14 +323,13 @@ public class BankReader
 	 *         of as {@link BankSnapshot#currencyGp} (B097), and the placeholders this read dropped although they held
 	 *         a quantity as {@link BankSnapshot#placeholderSlots} (1.1.1 part B)
 	 */
-	public BankSnapshot read(final Item[] items, final long accountHash, final String profileType, final long nowMillis)
-	{
-		final Map<Integer, BankItem> folded = new LinkedHashMap<>();
+	public BankSnapshot read(Item[] items, long accountHash, String profileType, long nowMillis) {
+		Map<Integer, BankItem> folded = new LinkedHashMap<>();
 		placeholdersFolded = 0;
-		final long currencyGp = fold(items, folded);
+		long currencyGp = fold(items, folded);
 		placeholdersSkipped = placeholdersFolded;
 
-		final BankSnapshot snapshot = new BankSnapshot(rowsOf(folded), nowMillis, accountHash,
+		BankSnapshot snapshot = new BankSnapshot(rowsOf(folded), nowMillis, accountHash,
 			profileType == null ? "" : profileType, currencyGp);
 		// 1.1.1 part B: the count rides the snapshot it describes, so the Net Worth History can tell a fresh read from a
 		// bank loaded from disk, and a player whose placeholders were counted from one whose were not.
@@ -365,10 +343,7 @@ public class BankReader
 	 * the worn items and the offers do not add to it. 0 before any read, and for every player whose placeholders hold 0,
 	 * which is what RuneLite's own bank code assumes; the plugin logs it so a client that does send one can be told.
 	 */
-	public int placeholdersSkipped()
-	{
-		return placeholdersSkipped;
-	}
+	public int placeholdersSkipped() { return placeholdersSkipped; }
 
 	/**
 	 * The bond pouch's count in one column of the "Your Bonds" screen (1.2.4, CLIENT THREAD): the one picture of the bond
@@ -381,33 +356,20 @@ public class BankReader
 	 * @param carried how many of that bond the inventory holds now
 	 * @return the count, or -1 when the column does not look as expected
 	 */
-	static int pouchCount(@Nullable final Widget column, final int bondId, final int carried)
-	{
-		final Widget[] children = column == null ? null : column.getDynamicChildren();
-		if (children == null)
-		{
-			return -1;
-		}
+	static int pouchCount(@Nullable Widget column, int bondId, int carried) {
+		Widget[] children = column == null ? null : column.getDynamicChildren();
+		if (children == null) { return -1; }
 		Widget pouch = null;
 		int pictures = 0;
 		boolean carriedShown = false;
-		for (final Widget child : children)
-		{
-			if (child == null || child.getItemId() != bondId)
-			{
-				continue;
-			}
+		for (Widget child : children) {
+			if (child == null || child.getItemId() != bondId) { continue; }
 			pictures++;
-			if (child.getXPositionMode() != WidgetPositionMode.ABSOLUTE_LEFT)
-			{
+			if (child.getXPositionMode() != WidgetPositionMode.ABSOLUTE_LEFT) {
 				carriedShown |= Math.max(0, child.getItemQuantity()) == carried;
-			}
-			else if (pouch != null)
-			{
+			} else if (pouch != null) {
 				return -1;
-			}
-			else
-			{
+			} else {
 				pouch = child;
 			}
 		}
@@ -449,17 +411,16 @@ public class BankReader
 	 * @return what the player carries, wears and has in the Grand Exchange; {@link Carried#EMPTY} is never answered -
 	 *         an empty read is still a read, and is stamped with {@code nowMillis}
 	 */
-	public Carried readContainers(@Nullable final Item[] inventory, @Nullable final Item[] worn,
-		@Nullable final ExchangeOffers offers, final long nowMillis)
-	{
-		final Map<Integer, BankItem> heldFold = new LinkedHashMap<>();
-		final Map<Integer, BankItem> wornFold = new LinkedHashMap<>();
-		final Map<Integer, BankItem> exchangeFold = new LinkedHashMap<>();
-		final long held = fold(inventory, heldFold);
-		final long onBody = fold(worn, wornFold);
-		final long inOffers = fold(offers == null ? null : offers.items(), exchangeFold);
+	public Carried readContainers(@Nullable Item[] inventory, @Nullable Item[] worn,
+		@Nullable ExchangeOffers offers, long nowMillis) {
+		Map<Integer, BankItem> heldFold = new LinkedHashMap<>();
+		Map<Integer, BankItem> wornFold = new LinkedHashMap<>();
+		Map<Integer, BankItem> exchangeFold = new LinkedHashMap<>();
+		long held = fold(inventory, heldFold);
+		long onBody = fold(worn, wornFold);
+		long inOffers = fold(offers == null ? null : offers.items(), exchangeFold);
 
-		final long offerCoins = offers == null ? 0L : offers.cashGp();
+		long offerCoins = offers == null ? 0L : offers.cashGp();
 
 		return new Carried(rowsOf(heldFold), rowsOf(wornFold), rowsOf(exchangeFold),
 			PortfolioMath.clampedAdd(held, onBody), PortfolioMath.clampedAdd(offerCoins, inOffers), nowMillis);
@@ -474,27 +435,18 @@ public class BankReader
 	 * @param folded the fold map, mutated in place; may already hold another container's stacks
 	 * @return the coins and platinum tokens among those slots, in gp
 	 */
-	private long fold(@Nullable final Item[] items, final Map<Integer, BankItem> folded)
-	{
-		if (items == null)
-		{
-			return 0L;
-		}
+	private long fold(@Nullable Item[] items, Map<Integer, BankItem> folded) {
+		if (items == null) { return 0L; }
 
 		long currencyGp = 0L;
-		for (final Item item : items)
-		{
-			if (item == null)
-			{
-				continue;
-			}
+		for (Item item : items) {
+			if (item == null) { continue; }
 
 			// Currency leaves as a NUMBER, never as a row: it has no market to move (D6), but it is half of
 			// what the player calls their bank value (B097). Taken on the RAW id, before canonicalisation, and
 			// the same shape the dev bridge's synthetic bank= verb uses so the two cannot drift apart.
-			final long currency = currencyWorth(item.getId(), item.getQuantity());
-			if (currency > 0L)
-			{
+			long currency = currencyWorth(item.getId(), item.getQuantity());
+			if (currency > 0L) {
 				currencyGp = PortfolioMath.clampedAdd(currencyGp, currency);
 				continue;
 			}
@@ -506,9 +458,8 @@ public class BankReader
 	}
 
 	/** A fold map's stacks in the one row order this plugin has ({@link #BY_NAME_THEN_ID}). */
-	private static List<BankItem> rowsOf(final Map<Integer, BankItem> folded)
-	{
-		final List<BankItem> rows = new ArrayList<>(folded.values());
+	private static List<BankItem> rowsOf(Map<Integer, BankItem> folded) {
+		List<BankItem> rows = new ArrayList<>(folded.values());
 		rows.sort(BY_NAME_THEN_ID);
 		return rows;
 	}
@@ -530,22 +481,12 @@ public class BankReader
 	 * @param id       a raw item id, before canonicalisation
 	 * @param quantity the slot's quantity; 0 or less is worth nothing
 	 */
-	public static long currencyWorth(final int id, final int quantity)
-	{
-		if (quantity <= 0)
-		{
-			return 0L;
-		}
+	public static long currencyWorth(int id, int quantity) {
+		if (quantity <= 0) { return 0L; }
 
-		if (id == ItemID.COINS)
-		{
-			return quantity;
-		}
+		if (id == ItemID.COINS) { return quantity; }
 
-		if (id == ItemID.PLATINUM)
-		{
-			return quantity * 1000L;
-		}
+		if (id == ItemID.PLATINUM) { return quantity * 1000L; }
 
 		return 0L;
 	}
@@ -568,38 +509,22 @@ public class BankReader
 	 * @param folded the fold map, mutated in place
 	 * @param item   one container slot, never null
 	 */
-	private void accept(final Map<Integer, BankItem> folded, final Item item)
-	{
-		final int id = item.getId();
-		if (id <= 0)
-		{
-			return;
-		}
+	private void accept(Map<Integer, BankItem> folded, Item item) {
+		int id = item.getId();
+		if (id <= 0) { return; }
 
-		final int quantity = item.getQuantity();
-		if (quantity <= 0)
-		{
-			return;
-		}
+		int quantity = item.getQuantity();
+		if (quantity <= 0) { return; }
 
-		if (id == ItemID.BANK_FILLER)
-		{
-			return;
-		}
+		if (id == ItemID.BANK_FILLER) { return; }
 
-		try
-		{
+		try {
 			foldSlot(folded, id, quantity);
-		}
-		catch (final RuntimeException e)
-		{
-			if (!warnedRead)
-			{
+		} catch (RuntimeException e) {
+			if (!warnedRead) {
 				warnedRead = true;
 				log.warn("bank-portfolio-tracker: could not read item {} - skipped", id, e);
-			}
-			else
-			{
+			} else {
 				log.debug("bank-portfolio-tracker: could not read item {} - skipped", id, e);
 			}
 		}
@@ -610,23 +535,20 @@ public class BankReader
 	 * canonical id, the composition and what is built from them. Split out so that one {@code try} in {@link #accept}
 	 * covers every client read of a slot.
 	 */
-	private void foldSlot(final Map<Integer, BankItem> folded, final int id, final int quantity)
-	{
+	private void foldSlot(Map<Integer, BankItem> folded, int id, int quantity) {
 		// 1.1.1 (GitHub issue #1): a bank placeholder is dropped by its DEFINITION, before canonicalize folds it onto the
 		// real item it stands for and the ghost is counted. The quantity rule in accept only catches the ones whose
 		// quantity is 0; a client that puts a quantity on a placeholder slipped past it. -1 is the template id of every
 		// other item, the real item that owns a placeholder included. A null composition reads as "not a placeholder".
-		final ItemComposition raw = itemManager.getItemComposition(id);
-		if (raw != null && raw.getPlaceholderTemplateId() != -1)
-		{
+		ItemComposition raw = itemManager.getItemComposition(id);
+		if (raw != null && raw.getPlaceholderTemplateId() != -1) {
 			placeholdersFolded++;
 			return;
 		}
 
-		final int canonical = itemManager.canonicalize(id);
-		final ItemComposition composition = itemManager.getItemComposition(canonical);
-		if (composition == null)
-		{
+		int canonical = itemManager.canonicalize(id);
+		ItemComposition composition = itemManager.getItemComposition(canonical);
+		if (composition == null) {
 			// Unreachable against a live client - getItemDefinition is @Nonnull (Client.java:393-394) - but
 			// this loop runs inside an @Subscribe handler on the client thread, where one thrown NPE would
 			// abandon the whole capture. One odd id costs one row instead.
@@ -637,18 +559,14 @@ public class BankReader
 		// Q5: not listed by the Grand Exchange is no longer the end of it - a stack with a High Alchemy value is
 		// kept and marked, and the service decides whether to show it. getHaPrice is read only on this branch, so
 		// an ordinary bank costs exactly the cache lookups it did before.
-		final boolean untradeable = !composition.isGeTradeable();
-		final int haPrice = untradeable ? composition.getHaPrice() : 0;
+		boolean untradeable = !composition.isGeTradeable();
+		int haPrice = untradeable ? composition.getHaPrice() : 0;
 		// Release 1.2.4: the untradeable bond has no alch value and is kept all the same - the service prices it at 90% of
 		// a tradeable bond, whatever else it is.
-		if (untradeable && haPrice <= 0 && canonical != ItemID.OSRS_BOND_UNTRADEABLE)
-		{
-			return;
-		}
+		if (untradeable && haPrice <= 0 && canonical != ItemID.OSRS_BOND_UNTRADEABLE) { return; }
 
-		final BankItem existing = folded.get(canonical);
-		if (existing != null)
-		{
+		BankItem existing = folded.get(canonical);
+		if (existing != null) {
 			existing.quantity = addClamped(existing.quantity, quantity);
 			return;
 		}
@@ -659,7 +577,7 @@ public class BankReader
 		// price of every members item in their bank. Addendum L line L8 (b) makes this the composition name the
 		// plugin uses. There is deliberately no fallback to getName() when this is empty: falling back would put
 		// the suffix straight back into the lookup for exactly the items it breaks.
-		final String name = composition.getMembersName();
+		String name = composition.getMembersName();
 		folded.put(canonical, new BankItem(
 			canonical,
 			quantity,
@@ -689,48 +607,31 @@ public class BankReader
 	 * @param canonical the stack's canonical id
 	 */
 	@Nullable
-	private List<BankItem.Part> partsOf(final int canonical)
-	{
-		final Collection<ItemMapping> mappings;
-		try
-		{
+	private List<BankItem.Part> partsOf(int canonical) {
+		Collection<ItemMapping> mappings;
+		try {
 			mappings = ItemMapping.map(canonical);
-		}
-		catch (final RuntimeException | LinkageError e)
-		{
+		} catch (RuntimeException | LinkageError e) {
 			// Read as "not mapped", which is the pre-R behaviour: the stack keeps its alch value. Mirrors
 			// PriceService.rewrittenByItemMapping, the other caller of this enum.
 			log.debug("bank-portfolio-tracker: ItemMapping could not be consulted for item {}", canonical, e);
 			return null;
 		}
 
-		if (mappings == null || mappings.isEmpty())
-		{
-			return null;
-		}
+		if (mappings == null || mappings.isEmpty()) { return null; }
 
-		final List<BankItem.Part> parts = new ArrayList<>(mappings.size());
-		for (final ItemMapping mapping : mappings)
-		{
-			if (mapping == null)
-			{
-				continue;
-			}
+		List<BankItem.Part> parts = new ArrayList<>(mappings.size());
+		for (ItemMapping mapping : mappings) {
+			if (mapping == null) { continue; }
 
-			final int partId = mapping.getTradeableItem();
-			final long partQuantity = mapping.getQuantity();
-			if (partId <= 0 || partQuantity <= 0L)
-			{
-				continue;
-			}
+			int partId = mapping.getTradeableItem();
+			long partQuantity = mapping.getQuantity();
+			if (partId <= 0 || partQuantity <= 0L) { continue; }
 
 			parts.add(new BankItem.Part(partId, partQuantity, partName(partId)));
 		}
 
-		if (parts.isEmpty())
-		{
-			return null;
-		}
+		if (parts.isEmpty()) { return null; }
 
 		parts.sort(BY_PART_ID);
 		return parts;
@@ -742,16 +643,12 @@ public class BankReader
 	 * escaped exception would abandon the whole bank for the sake of one part's name, and a nameless part is still
 	 * priced by its id.
 	 */
-	private String partName(final int partId)
-	{
-		try
-		{
-			final ItemComposition part = itemManager.getItemComposition(partId);
-			final String name = part == null ? null : part.getMembersName();
+	private String partName(int partId) {
+		try {
+			ItemComposition part = itemManager.getItemComposition(partId);
+			String name = part == null ? null : part.getMembersName();
 			return name == null ? "" : name;
-		}
-		catch (final RuntimeException e)
-		{
+		} catch (RuntimeException e) {
 			log.debug("bank-portfolio-tracker: no composition for mapped part {}", partId, e);
 			return "";
 		}
@@ -771,8 +668,7 @@ public class BankReader
 	 * @param b a non-negative quantity
 	 * @return {@code a + b}, or {@link Integer#MAX_VALUE} when that would overflow
 	 */
-	static int addClamped(final int a, final int b)
-	{
+	static int addClamped(int a, int b) {
 		final long sum = (long) a + (long) b;
 		return sum > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) sum;
 	}

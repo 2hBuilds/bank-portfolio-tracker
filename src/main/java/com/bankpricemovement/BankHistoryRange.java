@@ -12,8 +12,7 @@ import javax.annotation.Nullable;
  * {@link #forWindow(MovementWindow)}. Since release 1.2.1 part 2 the range the chart was left on is stored (the hidden key
  * {@code historyRange}, its {@link #label()}), and at start the stored one wins over the window's.
  */
-public enum BankHistoryRange
-{
+public enum BankHistoryRange {
 	D7("7d", 7),
 	D30("30d", 30),
 	D90("90d", 90),
@@ -23,34 +22,25 @@ public enum BankHistoryRange
 	private final String label;
 	private final int days;
 
-	BankHistoryRange(final String label, final int days)
-	{
+	BankHistoryRange(String label, int days) {
 		this.label = label;
 		this.days = days;
 	}
 
 	/** How many calendar days back the range reaches: 7, 30, 90, or 0 for {@link #ALL}. */
-	public int days()
-	{
-		return days;
-	}
+	public int days() { return days; }
 
 	/** The chip text: "7d", "30d", "90d", "all". */
-	public String label()
-	{
-		return label;
-	}
+	public String label() { return label; }
 
 	/**
 	 * The range the card's window chip selects (plan 7.2 item 6): 1d and 7d both show a week - one day is not a
 	 * line - 30d and 90d show themselves, and 180d shows everything, because a history that reaches half a year is
 	 * the whole of it for a long while. A null window reads as {@link MovementWindow#DEFAULT}.
 	 */
-	public static BankHistoryRange forWindow(@Nullable final MovementWindow window)
-	{
-		final MovementWindow w = window == null ? MovementWindow.DEFAULT : window;
-		switch (w)
-		{
+	public static BankHistoryRange forWindow(@Nullable MovementWindow window) {
+		MovementWindow w = window == null ? MovementWindow.DEFAULT : window;
+		switch (w) {
 			case D30:
 				return D30;
 			case D90:
@@ -66,22 +56,14 @@ public enum BankHistoryRange
 
 	/** The range whose {@link #label()} is {@code word}, matched without regard to case, or null for any other word - the stored key's and the bridge's reading. */
 	@Nullable
-	public static BankHistoryRange parse(@Nullable final String word)
-	{
-		final String w = word == null ? "" : word.trim();
-		for (final BankHistoryRange r : values())
-		{
-			if (r.label.equalsIgnoreCase(w))
-			{
-				return r;
-			}
+	public static BankHistoryRange parse(@Nullable String word) {
+		String w = word == null ? "" : word.trim();
+		for (BankHistoryRange r : values()) {
+			if (r.label.equalsIgnoreCase(w)) { return r; }
 		}
 		return null;
 	}
 
 	@Override
-	public String toString()
-	{
-		return label;
-	}
+	public String toString() { return label; }
 }

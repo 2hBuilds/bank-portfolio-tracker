@@ -20,8 +20,7 @@ import java.io.IOException;
  * (MediaWiki reports every API error that way, and the prices API did the same for a misaligned timestamp -
  * research C10 addition 2 - so the code alone can never be the failure test).</p>
  */
-public class WikiPriceException extends IOException
-{
+public class WikiPriceException extends IOException {
 	private static final long serialVersionUID = 1L;
 
 	/**
@@ -32,23 +31,13 @@ public class WikiPriceException extends IOException
 
 	private final int httpCode;
 
-	public WikiPriceException(final String message)
-	{
-		this(message, NO_HTTP_CODE, null);
-	}
+	public WikiPriceException(String message) { this(message, NO_HTTP_CODE, null); }
 
-	public WikiPriceException(final String message, final int httpCode)
-	{
-		this(message, httpCode, null);
-	}
+	public WikiPriceException(String message, int httpCode) { this(message, httpCode, null); }
 
-	public WikiPriceException(final String message, final Throwable cause)
-	{
-		this(message, NO_HTTP_CODE, cause);
-	}
+	public WikiPriceException(String message, Throwable cause) { this(message, NO_HTTP_CODE, cause); }
 
-	public WikiPriceException(final String message, final int httpCode, final Throwable cause)
-	{
+	public WikiPriceException(String message, int httpCode, Throwable cause) {
 		super(message, cause);
 		this.httpCode = httpCode;
 	}
@@ -58,17 +47,11 @@ public class WikiPriceException extends IOException
 	 * 403 is the one worth branching on: the prices API pre-emptively blocks default user agents (research C3),
 	 * so a 403 means the User-Agent never reached it, not that the item data is missing.
 	 */
-	public int getHttpCode()
-	{
-		return httpCode;
-	}
+	public int getHttpCode() { return httpCode; }
 
 	/**
 	 * True when {@link #getHttpCode()} is a real status. Kept separate from {@code getHttpCode() != 0} so callers
 	 * do not have to know that 0 is the sentinel.
 	 */
-	public boolean hasHttpCode()
-	{
-		return httpCode != NO_HTTP_CODE;
-	}
+	public boolean hasHttpCode() { return httpCode != NO_HTTP_CODE; }
 }

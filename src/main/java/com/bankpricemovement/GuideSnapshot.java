@@ -45,8 +45,7 @@ import org.slf4j.LoggerFactory;
  * service's executor and read while rows are computed, so it is copied once here and handed out
  * {@link Collections#unmodifiableMap unmodifiable}.
  */
-public final class GuideSnapshot
-{
+public final class GuideSnapshot {
 	private static final Logger log = LoggerFactory.getLogger(GuideSnapshot.class);
 
 	/** The "no guide table yet" snapshot: no revision, no day, no stamp, no prices. Immutable, safe to share. */
@@ -84,24 +83,17 @@ public final class GuideSnapshot
 	 *                        {@link #key(String)}, null keys and values are dropped, and a value at or above
 	 *                        {@link #NO_PRICE} is dropped because it is the table's "unpriced" marker, not a price
 	 */
-	public GuideSnapshot(final long revId, final long revisionSeconds, final long dataSeconds,
-		final long fetchedAtMillis, final Map<String, Long> pricesByName)
-	{
-		final Map<String, Long> copy = new HashMap<>();
-		if (pricesByName != null)
-		{
-			for (final Map.Entry<String, Long> entry : pricesByName.entrySet())
-			{
-				final String folded = key(entry.getKey());
-				final Long price = entry.getValue();
-				if (folded == null || folded.isEmpty() || price == null || price >= NO_PRICE)
-				{
-					continue;
-				}
+	public GuideSnapshot(long revId, long revisionSeconds, long dataSeconds,
+		long fetchedAtMillis, Map<String, Long> pricesByName) {
+		Map<String, Long> copy = new HashMap<>();
+		if (pricesByName != null) {
+			for (Map.Entry<String, Long> entry : pricesByName.entrySet()) {
+				String folded = key(entry.getKey());
+				Long price = entry.getValue();
+				if (folded == null || folded.isEmpty() || price == null || price >= NO_PRICE) { continue; }
 
-				final Long clash = copy.putIfAbsent(folded, price);
-				if (clash != null && !clash.equals(price))
-				{
+				Long clash = copy.putIfAbsent(folded, price);
+				if (clash != null && !clash.equals(price)) {
 					// Never seen: the fold was collision-free on all six sampled revisions (L-F). If the wiki
 					// ever ships two spellings of one name with two prices, one of them wins arbitrarily and
 					// this line is the only record of it - a wrong-by-a-rename row is still better than a throw
@@ -123,30 +115,21 @@ public final class GuideSnapshot
 	 * The wiki revision id this table is the content of. Never 0 for a fetched snapshot -
 	 * {@code GuidePriceClient} drops a revision it could not identify rather than report one.
 	 */
-	public long revId()
-	{
-		return revId;
-	}
+	public long revId() { return revId; }
 
 	/**
 	 * When the revision was SAVED, in unix seconds. Cache identity, not a day marker: a body whose
 	 * {@link #dataSeconds()} disagrees with it by up to two days is an ordinary human edit (L-E), which is why
 	 * nothing user-facing prints this value any more (L7).
 	 */
-	public long revisionSeconds()
-	{
-		return revisionSeconds;
-	}
+	public long revisionSeconds() { return revisionSeconds; }
 
 	/**
 	 * The table's own {@code %LAST_UPDATE%} in unix seconds - the moment Jagex stamped the guide prices in this
 	 * body. This is the authoritative day marker (L7): the status line and the tooltip print its DAY, and L5's
 	 * "is this really day T's table?" check compares {@link #dataDay()} against the target date.
 	 */
-	public long dataSeconds()
-	{
-		return dataSeconds;
-	}
+	public long dataSeconds() { return dataSeconds; }
 
 	/**
 	 * The UTC calendar day these prices belong to, or null when the body carried no marker ({@link #EMPTY}).
@@ -164,46 +147,30 @@ public final class GuideSnapshot
 	 * date its table one day late. Since contract 1.1.2 nothing selects by this date any more - the service picks by
 	 * {@link #dataSeconds()} - so the case costs at most a label one day out, never a wrong table.
 	 */
-	public LocalDate dataDay()
-	{
-		return dataSeconds <= 0L ? null : RevisionRef.dayOf(dataSeconds);
-	}
+	public LocalDate dataDay() { return dataSeconds <= 0L ? null : RevisionRef.dayOf(dataSeconds); }
 
 	/**
 	 * When this snapshot was read from the network, in epoch millis. The index and the newest table are refetched
 	 * when this is more than six hours old (L10), because the table only changes about once a day.
 	 */
-	public long fetchedAtMillis()
-	{
-		return fetchedAtMillis;
-	}
+	public long fetchedAtMillis() { return fetchedAtMillis; }
 
 	/**
 	 * The guide price for one wiki item name, or null when the table does not list it or lists it as unpriced.
 	 * The name is folded through {@link #key(String)} first, so the caller may pass the {@code /mapping} name,
 	 * the item composition name, or the table's own spelling in any case (L8).
 	 */
-	public Long get(final String name)
-	{
-		final String folded = key(name);
+	public Long get(String name) {
+		String folded = key(name);
 		return folded == null ? null : pricesByName.get(folded);
 	}
 
 	/** Every folded-name-to-gp entry, unmodifiable. Keys are {@link #key(String)} output, not wiki spelling. */
-	public Map<String, Long> pricesByName()
-	{
-		return pricesByName;
-	}
+	public Map<String, Long> pricesByName() { return pricesByName; }
 
-	public int size()
-	{
-		return pricesByName.size();
-	}
+	public int size() { return pricesByName.size(); }
 
-	public boolean isEmpty()
-	{
-		return pricesByName.isEmpty();
-	}
+	public boolean isEmpty() { return pricesByName.isEmpty(); }
 
 	/**
 	 * The one name-folding rule (L8): NFC normalise, collapse every run of whitespace to a single space, trim,
@@ -222,32 +189,21 @@ public final class GuideSnapshot
 	 * @param name any name, including null
 	 * @return the folded key, or null when {@code name} is null
 	 */
-	static String key(final String name)
-	{
-		if (name == null)
-		{
-			return null;
-		}
+	static String key(String name) {
+		if (name == null) { return null; }
 
-		final String composed = Normalizer.normalize(name, Normalizer.Form.NFC);
-		final String collapsed = WHITESPACE.matcher(composed).replaceAll(" ").trim();
+		String composed = Normalizer.normalize(name, Normalizer.Form.NFC);
+		String collapsed = WHITESPACE.matcher(composed).replaceAll(" ").trim();
 		return collapsed.toLowerCase(Locale.ROOT);
 	}
 
 	@Override
-	public boolean equals(final Object o)
-	{
-		if (this == o)
-		{
-			return true;
-		}
+	public boolean equals(Object o) {
+		if (this == o) { return true; }
 
-		if (!(o instanceof GuideSnapshot))
-		{
-			return false;
-		}
+		if (!(o instanceof GuideSnapshot)) { return false; }
 
-		final GuideSnapshot other = (GuideSnapshot) o;
+		GuideSnapshot other = (GuideSnapshot) o;
 		return revId == other.revId
 			&& revisionSeconds == other.revisionSeconds
 			&& dataSeconds == other.dataSeconds
@@ -256,8 +212,5 @@ public final class GuideSnapshot
 	}
 
 	@Override
-	public int hashCode()
-	{
-		return Objects.hash(revId, revisionSeconds, dataSeconds, fetchedAtMillis, pricesByName);
-	}
+	public int hashCode() { return Objects.hash(revId, revisionSeconds, dataSeconds, fetchedAtMillis, pricesByName); }
 }

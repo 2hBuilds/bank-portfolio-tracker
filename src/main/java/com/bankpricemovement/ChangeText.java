@@ -15,8 +15,7 @@ import javax.annotation.Nullable;
  * reads 20 to 100; anything outside reads as the default ({@link #readBrightness}), which is what a stored value nobody
  * can have typed in the menu - a hand-edited profile - is made of.
  */
-public final class ChangeText
-{
+public final class ChangeText {
 	/** The least brightness the menu accepts: below it the figure is no longer plainly green or red. */
 	public static final int MIN_BRIGHTNESS = 20;
 	/** The most: the percentage's own colour. */
@@ -31,80 +30,46 @@ public final class ChangeText
 	private final ChangeSize pct;
 	private final int brightness;
 
-	private ChangeText(final ChangeSize gp, final ChangeSize pct, final int brightness)
-	{
+	private ChangeText(ChangeSize gp, ChangeSize pct, int brightness) {
 		this.gp = gp;
 		this.pct = pct;
 		this.brightness = brightness;
 	}
 
 	/** The value for these three; a null size reads as Normal and a brightness outside 20 to 100 as the default. */
-	public static ChangeText of(@Nullable final ChangeSize gp, @Nullable final ChangeSize pct, final int brightness)
-	{
+	public static ChangeText of(@Nullable ChangeSize gp, @Nullable ChangeSize pct, int brightness) {
 		return new ChangeText(gp == null ? ChangeSize.NORMAL : gp, pct == null ? ChangeSize.NORMAL : pct,
 			readBrightness(brightness));
 	}
 
 	/** Whether {@code percent} is a brightness the menu takes: a whole number from 20 to 100. */
-	public static boolean isBrightness(final int percent)
-	{
+	public static boolean isBrightness(int percent) {
 		return percent >= MIN_BRIGHTNESS && percent <= MAX_BRIGHTNESS;
 	}
 
 	/** {@code stored} when it is a brightness, the default when it is not. */
-	public static int readBrightness(final int stored)
-	{
-		return isBrightness(stored) ? stored : DEFAULT_BRIGHTNESS;
-	}
+	public static int readBrightness(int stored) { return isBrightness(stored) ? stored : DEFAULT_BRIGHTNESS; }
 
-	public ChangeSize gp()
-	{
-		return gp;
-	}
+	public ChangeSize gp() { return gp; }
 
-	public ChangeSize pct()
-	{
-		return pct;
-	}
+	public ChangeSize pct() { return pct; }
 
-	public int brightness()
-	{
-		return brightness;
-	}
+	public int brightness() { return brightness; }
 
-	public ChangeText withGp(@Nullable final ChangeSize size)
-	{
-		return of(size, pct, brightness);
-	}
+	public ChangeText withGp(@Nullable ChangeSize size) { return of(size, pct, brightness); }
 
-	public ChangeText withPct(@Nullable final ChangeSize size)
-	{
-		return of(gp, size, brightness);
-	}
+	public ChangeText withPct(@Nullable ChangeSize size) { return of(gp, size, brightness); }
 
-	public ChangeText withBrightness(final int percent)
-	{
-		return of(gp, pct, percent);
-	}
+	public ChangeText withBrightness(int percent) { return of(gp, pct, percent); }
 
 	@Override
-	public boolean equals(final Object o)
-	{
-		if (this == o)
-		{
-			return true;
-		}
-		if (!(o instanceof ChangeText))
-		{
-			return false;
-		}
-		final ChangeText that = (ChangeText) o;
+	public boolean equals(Object o) {
+		if (this == o) { return true; }
+		if (!(o instanceof ChangeText)) { return false; }
+		ChangeText that = (ChangeText) o;
 		return gp == that.gp && pct == that.pct && brightness == that.brightness;
 	}
 
 	@Override
-	public int hashCode()
-	{
-		return Objects.hash(gp, pct, brightness);
-	}
+	public int hashCode() { return Objects.hash(gp, pct, brightness); }
 }
