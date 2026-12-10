@@ -9,7 +9,7 @@
 ## What it shows
 
 - **Bank value.** Everything you own and how much it moved over 1, 7, 30, 90 or 180 days.
-- **Items.** Every item's worth and its change in gp and %.
+- **Items.** Every item's worth and its change in gp and %, with a price chart.
 - **Net Worth History.** Your total once a day, as a chart and a list.
 
 ## Features
@@ -26,7 +26,7 @@
 ## Quick start
 
 1. **Open your bank once.** After that it works with the bank closed.
-2. **Click an item** to see its exact figures.
+2. **Click an item** to see its exact figures and its price chart. Opening an item asks the OSRS wiki for that item's price history.
 3. **Settings icon:** colours, and under *Prices and what counts*, what is counted.
 4. **Bonds:** open *Your Bonds* once to count your pouch. A gold dot shows until you do.
 
@@ -37,6 +37,25 @@
 <br>
 
 <img width="242" src="images/sidebar.png" alt="The Items tab">
+
+</td>
+</tr>
+</table>
+
+<br>
+
+<table width="100%">
+<tr><td><img width="930" height="1" src="images/divider.png" alt=""></td></tr>
+<tr>
+<td valign="top">
+
+## Price charts
+
+- **Click an item** for its price over 1d, 7d, 30d, 90d or 180d. Green is above where the range began, red below.
+- **Hover the line** for that moment's date, price and how many traded.
+- **Click two points** to measure between them: how far apart, the price difference and the percent. Right-click clears.
+
+<p align="center"><img width="708" src="images/chart.png" alt="An item's price chart: at rest, hovered, and measuring between two points"></p>
 
 </td>
 </tr>

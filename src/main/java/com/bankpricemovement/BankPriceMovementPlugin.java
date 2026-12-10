@@ -344,6 +344,8 @@ public class BankPriceMovementPlugin extends Plugin {
 	 * {@code service.stop()}, so this field is a handle for the lifecycle and nothing else reads it.
 	 */
 	private volatile TradedPriceClient traded;
+	/** The wiki price history behind an open row's chart (release 1.3.0); asked only by a click, dropped by shutDown. */
+	private volatile PriceHistoryClient priceHistory;
 	private volatile BankReader bankReader;
 	private volatile PriceService service;
 	private volatile BankPriceMovementPanel panel;
@@ -593,6 +595,8 @@ public class BankPriceMovementPlugin extends Plugin {
 		// that is switched off must leave the next one's sidebar (and every other painter in this process) as it found it.
 		Widgets.setMoveColours(config.upColour(), config.downColour());
 		panel = new BankPriceMovementPanel(itemManager, service, configPrefs());
+		priceHistory = new PriceHistoryClient(okHttpClient, gson, System::currentTimeMillis, SwingUtilities::invokeLater);
+		panel.setPriceHistory(priceHistory);
 		// ...and RuneLite's colour picker behind the menu's two colour rows (null manager = the rows do nothing).
 		panel.setColourPicker(new RuneLiteColourPicker(colorPickerManager));
 		// 1.0.9: a press in the sidebar that leaves a text box hands the keyboard back to the game, as a click on the
@@ -720,8 +724,14 @@ public class BankPriceMovementPlugin extends Plugin {
 			// AS: the Refresh hook points back at this plugin, whose fields are about to be cleared - dropped
 			// before stop(), for the reason the carried reader below is dropped before the service's.
 			panel.setBankRefresh(null);
+			panel.setPriceHistory(null);
 			panel.stop();
 			panel = null;
+		}
+		if (priceHistory != null) {
+			// Cancels what is in flight and drops the memory; a late answer is dropped when it lands.
+			priceHistory.stop();
+			priceHistory = null;
 		}
 		if (service != null) {
 			// The hook points back at this plugin, whose fields are about to be nulled (Y2). Dropped before

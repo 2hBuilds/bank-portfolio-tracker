@@ -6265,14 +6265,22 @@ public class BankPriceMovementPanel extends PluginPanel {
 		}
 	};
 
+	/** The wiki price history behind an open row's chart (release 1.3.0); null = rows show their text block only. */
+	@Nullable
+	private volatile PriceHistoryClient priceHistory;
+
+	void setPriceHistory(@Nullable PriceHistoryClient client) { priceHistory = client; }
+
 	/** Builds the next page of rows (contract C32: never every row at once). */
 	private void addPage() {
 		int end = Math.min(matching.size(), shown + ROWS_PER_PAGE);
 		for (int i = shown; i < end; i++) {
 			MovementRow row = matching.get(i);
 			// 1.1.0 part E: every row is built in the mask the reader chose - its texts and its picture both.
-			rowsColumn.add(new MovementRowPanel(row, image(row), list.window, list.thenDay, list.thenSeconds, options,
-				LinkBrowser::browse, expandedRows, hideAmounts, itemsSettings.text()));
+			MovementRowPanel card = new MovementRowPanel(row, image(row), list.window, list.thenDay, list.thenSeconds, options,
+				LinkBrowser::browse, expandedRows, hideAmounts, itemsSettings.text());
+			if (priceHistory != null) { card.setHistory(priceHistory); }
+			rowsColumn.add(card);
 		}
 		shown = end;
 	}

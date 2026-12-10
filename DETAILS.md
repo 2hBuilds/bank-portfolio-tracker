@@ -127,6 +127,18 @@ Click the row for the exact number.
 
   Click it again and the row folds back to its usual height. It opens as tall as it needs to be and pushes the
   rows under it down - nothing covers anything, and it stays open while you read it and scroll past it.
+
+  **The price chart** (1.3.0). A row for an item the wiki has a price history for - anything priced as a tradeable item, and
+  an untradeable item valued as ONE kind of part - opens into the item's chart instead of that text: the price over the
+  range you pick (buttons *1d 7d 30d 90d 180d*, starting on 30d whatever the window chips say; the range you pick is remembered for that
+  item while the panel is open), a dashed line at the range's first price with the line and its fill in your up colour above
+  it and your down colour below it, the high and the low marked, a *Low ... High* bar showing where the price sits, then the
+  exact price each, what the range changed (gp and percent) and - for a stack - *You have 7 = 32,326 gp*, and the parts and
+  places notes. Rest the pointer on the chart and a dot marks the nearest point, while the row under the chart names its date, its exact price and how many traded then. Click a point and then a second to measure between them: gold dots, and that row gives how far apart they are, the price difference and the percent. A third click, a right click or the small x clears it. **Opening a row asks the OSRS
+  wiki for that item's price history** (`prices.runescape.wiki`, one request for each of up to three steps: 1h for 1d and 7d,
+  6h for 30d and 90d, 24h for 180d); closed rows ask for nothing, answers are kept in memory for ten minutes and never
+  written to disk. While the amounts are hidden every figure in the chart is masked. A row with nothing to chart - alch-only
+  items, coins, several kinds of part, or a wiki that cannot be reached - shows the text above.
 - Open as many rows as you like. Each one remembers, so refreshing, re-sorting, changing the window or setting
   a price band leaves them open. Nothing in the panel opens a hover over a row - the detail is on the page, one
   click away, which is also where you read an item's name when it is too long to fit on the row.

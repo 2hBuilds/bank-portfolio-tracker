@@ -569,6 +569,21 @@ public class MovementRowPanel extends JPanel {
 	 */
 	private boolean detailBuilt;
 
+	/** Release 1.3.0: where the price chart comes from; null = this row never charts. */
+	@Nullable
+	private PriceHistoryClient history;
+	/** What to chart - the wiki id, then the factor each price is scaled by, num over den - or null for nothing. */
+	@Nullable
+	private long[] chart;
+	/** The chart's block, made when the row is first opened; null until then. */
+	@Nullable
+	private RowChartBlock chartBlock;
+	/** True once the prices could not be had or held fewer than two points: the row shows its text block. */
+	private boolean chartFailed;
+	/** Counts the requests this row made, so only the last one's answer is drawn. */
+	private int loadTicket;
+	private MouseAdapter pointer;
+
 	/** Where this row's clicked/unclicked state lives, so it survives the next publish rebuilding the page. */
 	private final Expansion expansion;
 	private boolean hovered;
@@ -761,7 +776,7 @@ public class MovementRowPanel extends JPanel {
 		menu.add(open);
 		setComponentPopupMenu(menu);
 
-		MouseAdapter hover = new MouseAdapter() {
+		pointer = new MouseAdapter() {
 			@Override
 			public void mouseEntered(MouseEvent e) { setHovered(true); }
 
@@ -775,15 +790,14 @@ public class MovementRowPanel extends JPanel {
 			@Override
 			public void mouseClicked(MouseEvent e) {
 				if (SwingUtilities.isLeftMouseButton(e) && !e.isPopupTrigger()
-					&& e.getSource() instanceof JComponent) {
+					&& e.getSource() instanceof JComponent && !inChart(e.getSource())) {
 					toggleExpanded((JComponent) e.getSource(), e);
 				}
 			}
 		};
-		addMouseListener(hover);
+		addMouseListener(pointer);
 		for (JComponent c : children()) {
-			c.setInheritsPopupMenu(true);
-			c.addMouseListener(hover);
+			wire(c);
 		}
 		clearHovers();
 		// AI: draw whatever the seam already says. A page is rebuilt from new instances on every publish - a
@@ -1138,7 +1152,13 @@ public class MovementRowPanel extends JPanel {
 	 */
 	private void applyExpansion() {
 		boolean open = expanded();
-		if (open && !detailBuilt) {
+		boolean charting = open && chart != null && !chartFailed;
+		if (charting && chartBlock == null) {
+			openChart();
+			// A cached answer that was no chart has already put the text block up through a nested call.
+			charting = !chartFailed;
+		}
+		if (open && !charting && !detailBuilt) {
 			// AK's rule, which is why this cannot run before the face is built: the name is repeated above the
 			// table only when the face had to CUT it, and that is read off the label the face drew.
 			boolean showName = !row.name().equals(nameLabel.getText());
@@ -1146,8 +1166,12 @@ public class MovementRowPanel extends JPanel {
 				: detail(row, window, thenDay, thenSeconds, view, showName));
 			detailBuilt = true;
 		}
-		detailLabel.setVisible(open);
-		Widgets.fixed(this, ROW_WIDTH, open ? closedHeight + detailHeight() : closedHeight);
+		detailLabel.setVisible(open && !charting);
+		if (chartBlock != null) {
+			chartBlock.setVisible(charting);
+		}
+		Widgets.fixed(this, ROW_WIDTH,
+			charting ? closedHeight + chartBlock.getPreferredSize().height : open ? closedHeight + detailHeight() : closedHeight);
 		revalidate();
 		repaint();
 		Container parent = getParent();
@@ -1155,6 +1179,81 @@ public class MovementRowPanel extends JPanel {
 			parent.revalidate();
 			parent.repaint();
 		}
+	}
+
+	/**
+	 * Gives the row the source of its item's price chart (release 1.3.0): an open row of an item the wiki has a history for
+	 * then shows {@link RowChartBlock} in place of the text block. A row never given one, and any row with nothing to chart,
+	 * is the row as it was before the chart existed.
+	 */
+	void setHistory(PriceHistoryClient source) {
+		history = source;
+		chart = chartTarget(row);
+		if (expanded()) { applyExpansion(); }
+	}
+
+	/** The hover colour and the click on {@code c}, and the row's right-click menu over it. */
+	private void wire(JComponent c) {
+		c.setInheritsPopupMenu(true);
+		c.addMouseListener(pointer);
+	}
+
+	/** Whether {@code source} is the chart block or inside it: a click there never closes the row. */
+	private boolean inChart(Object source) {
+		return chartBlock != null && source instanceof Component && SwingUtilities.isDescendingFrom((Component) source, chartBlock);
+	}
+
+	/**
+	 * What to chart for {@code row}: {id, num, den}, or null. A tradeable row charts its own item; a row valued as the
+	 * parts of exactly ONE kind of part charts that part, each price times the part's count per item (the bond's nine tenths
+	 * is 9 over 10); everything else - alch-only, coins, several kinds of part - has nothing to chart.
+	 */
+	@Nullable
+	private static long[] chartTarget(MovementRow row) {
+		if (row.unitPrice() == null) { return null; }
+		MovementRow.PriceSource source = row.source();
+		if (source == MovementRow.PriceSource.GUIDE || source == MovementRow.PriceSource.LIVE) {
+			return row.id() > 0 ? new long[]{row.id(), 1L, 1L} : null;
+		}
+		List<BankItem.Part> parts = row.parts();
+		if (source != MovementRow.PriceSource.PARTS || parts == null || parts.size() != 1) { return null; }
+		BankItem.Part part = parts.get(0);
+		return part == null || part.id <= 0 || part.quantity <= 0L ? null
+			: new long[]{part.id, part.quantity, Math.max(1L, part.per)};
+	}
+
+	/** The first opening of a chart row: the block is built, put under the face and asked for its prices. */
+	private void openChart() {
+		PriceHistoryRange picked = history.picked.get(row.id());
+		PriceHistoryRange start = picked == null ? PriceHistoryRange.D30 : picked;
+		chartBlock = new RowChartBlock(row, hide, view, start, r -> {
+			history.picked.put(row.id(), r);
+			load(r);
+		});
+		add(chartBlock, BorderLayout.SOUTH);
+		wire(chartBlock);
+		List<JComponent> inside = new ArrayList<>(8);
+		collect(chartBlock, inside);
+		for (JComponent c : inside) {
+			wire(c);
+		}
+		load(start);
+	}
+
+	/** Asks for {@code range}'s prices and draws them when they come; an older answer is dropped. */
+	private void load(PriceHistoryRange range) {
+		int ticket = ++loadTicket;
+		chartBlock.show(range, null, 0L);
+		history.load((int) chart[0], range.step, whole -> {
+			if (ticket != loadTicket) { return; }
+			if (whole == null || whole.size() < 2) {
+				chartFailed = true;
+				applyExpansion();
+			} else {
+				long end = Math.max(whole.t[whole.size() - 1], history.seconds() - range.days * 10_800L);
+				chartBlock.show(range, whole.cut(end, range.days).scaled(chart[1], chart[2]), end);
+			}
+		});
 	}
 
 	/**

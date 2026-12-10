@@ -21,9 +21,10 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -133,7 +134,7 @@ public final class BankHistoryView extends JPanel {
 
 	// ---- the chart block
 	private final ChartBlock block;
-	private final RangeBar bar;
+	private final RangeBar<BankHistoryRange> bar;
 	private final JLabel changeDays;
 	private final JLabel changeGp;
 	private final JLabel changePct;
@@ -165,7 +166,7 @@ public final class BankHistoryView extends JPanel {
 		setOpaque(false);
 		setLayout(new Stack(BLOCK_GAP));
 
-		bar = new RangeBar(this::pickRange);
+		bar = new RangeBar<>(BankHistoryRange.values(), BankHistoryRange::label, this::pickRange);
 		changeDays = Widgets.label("", CHANGE_DAYS_FONT, ColorScheme.LIGHT_GRAY_COLOR);
 		changeGp = Widgets.label("", CHANGE_GP_FONT, ColorScheme.LIGHT_GRAY_COLOR);
 		changePct = Widgets.label("", CHANGE_PCT_FONT, ColorScheme.LIGHT_GRAY_COLOR);
@@ -583,7 +584,7 @@ public final class BankHistoryView extends JPanel {
 	 * toggle. Nothing here decides which cell is lit: the view says so through {@link #light}. No hover text
 	 * (amendment 9.13).
 	 */
-	static final class RangeBar extends JPanel {
+	static final class RangeBar<T> extends JPanel {
 		/** The bar's height, its frame included. */
 		static final int HEIGHT = 18;
 		/** The card left on either side of the bar, and under it. */
@@ -593,22 +594,36 @@ public final class BankHistoryView extends JPanel {
 		/** A word's baseline, 13 px under the bar's top: 3 px of cell over its 9 px of ink and 4 px under it. */
 		static final int TEXT_BASELINE = 13;
 
-		private final Map<BankHistoryRange, JLabel> cells = new EnumMap<>(BankHistoryRange.class);
+		private final Map<T, JLabel> cells = new LinkedHashMap<>();
 		@Nullable
-		private BankHistoryRange lit;
-		private Set<BankHistoryRange> dim = EnumSet.noneOf(BankHistoryRange.class);
+		private T lit;
+		private Set<T> dim = new HashSet<>();
 		/** Each cell's ground, inside the frame: its left edge and width, from the last layout. */
-		private final int[] groundX = new int[BankHistoryRange.values().length];
-		private final int[] groundWidth = new int[BankHistoryRange.values().length];
+		private final int[] groundX;
+		private final int[] groundWidth;
+		private final Font litFont;
+		private final Font unlitFont;
+		private final int baseline;
 
-		RangeBar(Consumer<BankHistoryRange> onPick) {
+		/** The History tab's bar: 18 px tall, its words at 12 px. */
+		RangeBar(T[] values, Function<T, String> label, Consumer<T> onPick) {
+			this(values, label, onPick, HEIGHT, 12);
+		}
+
+		/** A bar {@code height} px tall with its words {@code size} px: the open Items row's (release 1.3.0). */
+		RangeBar(T[] values, Function<T, String> label, Consumer<T> onPick, int height, int size) {
 			super(null);
 			Objects.requireNonNull(onPick, "onPick");
+			litFont = size == 12 ? LIT_FONT : Widgets.sansBold(size);
+			unlitFont = size == 12 ? UNLIT_FONT : Widgets.sans(size);
+			baseline = height - (HEIGHT - TEXT_BASELINE);
+			groundX = new int[values.length];
+			groundWidth = new int[values.length];
 			setOpaque(true);
 			// The frame and the dividers: the bar's own ground, round and between the cells' grounds.
 			setBackground(ColorScheme.MEDIUM_GRAY_COLOR);
-			for (BankHistoryRange r : BankHistoryRange.values()) {
-				JLabel cell = new JLabel(r.label());
+			for (T r : values) {
+				JLabel cell = new JLabel(label.apply(r));
 				cell.setHorizontalAlignment(SwingConstants.CENTER);
 				cell.setVerticalAlignment(SwingConstants.TOP);
 				cell.setOpaque(false);
@@ -634,29 +649,29 @@ public final class BankHistoryView extends JPanel {
 				add(cell);
 				paintCell(r);
 			}
-			setPreferredSize(new Dimension(Widgets.CONTENT_WIDTH - 2 * SIDE, HEIGHT));
+			setPreferredSize(new Dimension(Widgets.CONTENT_WIDTH - 2 * SIDE, height));
 		}
 
 		/** Lights {@code range}'s cell and dims those in {@code dimmed} (the view never dims the lit one). */
-		void light(BankHistoryRange range, Set<BankHistoryRange> dimmed) {
+		void light(T range, Set<T> dimmed) {
 			lit = range;
-			dim = dimmed.isEmpty() ? EnumSet.noneOf(BankHistoryRange.class) : EnumSet.copyOf(dimmed);
-			for (BankHistoryRange r : BankHistoryRange.values()) {
+			dim = new HashSet<>(dimmed);
+			for (T r : cells.keySet()) {
 				paintCell(r);
 			}
 		}
 
-		private void paintCell(BankHistoryRange r) {
+		private void paintCell(T r) {
 			JLabel cell = cells.get(r);
 			final boolean on = r == lit;
 			cell.setBackground(on ? ColorScheme.BRAND_ORANGE : ColorScheme.DARKER_GRAY_COLOR);
 			cell.setForeground(on ? ColorScheme.DARKER_GRAY_COLOR
 				: dim.contains(r) ? ColorScheme.MEDIUM_GRAY_COLOR : ColorScheme.LIGHT_GRAY_COLOR);
-			Font font = on ? LIT_FONT : UNLIT_FONT;
+			Font font = on ? litFont : unlitFont;
 			cell.setFont(font);
-			// The word stands on TEXT_BASELINE: a top inset in a cell as tall as the bar, not the label's own centring,
+			// The word stands on the baseline: a top inset in a cell as tall as the bar, not the label's own centring,
 			// which would set it a pixel low in a face whose ascent is the logical font's (its fallbacks' included).
-			int inset = Math.max(0, TEXT_BASELINE - cell.getFontMetrics(font).getAscent());
+			int inset = Math.max(0, baseline - cell.getFontMetrics(font).getAscent());
 			if (!(cell.getBorder() instanceof EmptyBorder) || cell.getBorder().getBorderInsets(cell).top != inset) {
 				cell.setBorder(new EmptyBorder(inset, 0, 0, 0));
 			}
@@ -665,23 +680,24 @@ public final class BankHistoryView extends JPanel {
 		}
 
 		/**
-		 * Four equal cells inside the 1 px frame, 1 px apart; the last ones take any odd pixel. Each word's label spans
+		 * Equal cells inside the 1 px frame, 1 px apart; the last ones take any odd pixel. Each word's label spans
 		 * its cell's width and the bar's whole height; its ground is painted by {@link #paintComponent}.
 		 */
 		@Override
 		public void doLayout() {
-			BankHistoryRange[] ranges = BankHistoryRange.values();
-			final int n = ranges.length;
+			final int n = groundX.length;
 			int room = getWidth() - 2 - (n - 1);
 			final int base = room / n;
 			final int odd = room % n;
 			int x = 1;
-			for (int k = 0; k < n; k++) {
+			int k = 0;
+			for (JLabel cell : cells.values()) {
 				int w = Math.max(0, base + (k >= n - odd ? 1 : 0));
 				groundX[k] = x;
 				groundWidth[k] = w;
-				cells.get(ranges[k]).setBounds(x, 0, w, getHeight());
+				cell.setBounds(x, 0, w, getHeight());
 				x += w + 1;
+				k++;
 			}
 		}
 
@@ -689,10 +705,11 @@ public final class BankHistoryView extends JPanel {
 		@Override
 		protected void paintComponent(Graphics g) {
 			super.paintComponent(g);
-			BankHistoryRange[] ranges = BankHistoryRange.values();
-			for (int k = 0; k < ranges.length; k++) {
-				g.setColor(cells.get(ranges[k]).getBackground());
+			int k = 0;
+			for (JLabel cell : cells.values()) {
+				g.setColor(cell.getBackground());
 				g.fillRect(groundX[k], 1, groundWidth[k], Math.max(0, getHeight() - 2));
+				k++;
 			}
 		}
 	}
