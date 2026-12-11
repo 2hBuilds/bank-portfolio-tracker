@@ -73,4 +73,23 @@ public class PriceSeriesTest
 		assertEquals(2, s.nearest(s.t[2] + 100));
 		assertEquals(6, s.nearest(Long.MAX_VALUE / 2));
 	}
+
+	@Test
+	public void twoSeriesAddUpOverBothTimesEachKeepingItsLastPrice()
+	{
+		final PriceSeries a = new PriceSeries(new long[]{10, 20, 40}, new long[]{100, 110, 130});
+		final PriceSeries b = new PriceSeries(new long[]{15, 40, 50}, new long[]{1_000, 2_000, 3_000});
+		final PriceSeries sum = a.plus(b);
+		assertEquals("it starts where both have a price", 15L, sum.t[0]);
+		assertEquals(4, sum.size());
+		assertEquals(1_100L, sum.p[0]);
+		assertEquals("b holds 1,000 while a moves", 1_110L, sum.p[1]);
+		assertEquals(20L, sum.t[1]);
+		assertEquals("both move at 40", 2_130L, sum.p[2]);
+		assertEquals("a holds 130 while b moves", 3_130L, sum.p[3]);
+		assertEquals("no traded count for a sum", -1L, sum.v[0]);
+		assertEquals("the same either way round", 3_130L, b.plus(a).p[3]);
+		assertEquals("nothing in common yet: nothing to draw", 0,
+			new PriceSeries(new long[0], new long[0]).plus(a).size());
+	}
 }

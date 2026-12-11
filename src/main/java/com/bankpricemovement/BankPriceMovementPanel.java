@@ -338,6 +338,15 @@ public class BankPriceMovementPanel extends PluginPanel {
 		void save(RowFilter filter);
 
 		/**
+		 * Release 1.3.0: whether the price chart's one-time hint is done - the player has opened a row. True unless a seam
+		 * says otherwise, so only the plugin's own shows the hint.
+		 */
+		default boolean chartHintSeen() { return true; }
+
+		/** The player opened a row: the hint is done for good. */
+		default void saveChartHintSeen() { }
+
+		/**
 		 * The saved switches (the config's {@code showBankValue} / {@code showBankMoveGp} /
 		 * {@code showBankMovePct}); null reads as {@link HeroVisibility#ALL} (O2).
 		 */
@@ -1255,6 +1264,15 @@ public class BankPriceMovementPanel extends PluginPanel {
 	private final JPanel listView;
 	final JPanel listColumn;
 	private final JPanel rowsColumn;
+	/**
+	 * Release 1.3.0, the user's pick "i": until a row is first opened, a gold line above the list and a gold box pulsing on
+	 * every row say that a click opens the item's price chart. Then it goes for good ({@link Prefs#saveChartHintSeen}).
+	 */
+	private boolean chartHint;
+	private final JLabel chartHintLabel = Widgets.label("New: click an item for its price chart", Widgets.sans(11),
+		Widgets.CHART_COLOUR_DEFAULT);
+	private Timer chartHintTimer;
+	private long chartHintSince;
 	final JPanel showMoreRow;
 	final JLabel showMoreLabel;
 	/**
@@ -1584,7 +1602,14 @@ public class BankPriceMovementPanel extends PluginPanel {
 		emptyCard = Widgets.north(emptyColumn);
 
 		// The 2 px gutter between row cards is the DARK_GRAY ground showing through (N section 3.4).
-		rowsColumn = Widgets.column(ROWS_GAP);
+		rowsColumn = new JPanel(new DynamicGridLayout(0, 1, 0, ROWS_GAP)) {
+			@Override
+			protected void paintChildren(Graphics g) {
+				super.paintChildren(g);
+				paintChartHint(g);
+			}
+		};
+		rowsColumn.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		showMoreLabel = Widgets.linkLabel("", Widgets.sans(12), ColorScheme.LIGHT_GRAY_COLOR, Color.WHITE,
 			this::showMore);
 		showMoreLabel.setHorizontalAlignment(SwingConstants.CENTER);
@@ -1594,6 +1619,11 @@ public class BankPriceMovementPanel extends PluginPanel {
 		Widgets.fixed(showMoreRow, W, SHOW_MORE_HEIGHT);
 		listColumn = Widgets.column(3);
 		listColumn.setBorder(new EmptyBorder(0, MARGIN, MARGIN, MARGIN));
+		chartHint = !prefs.chartHintSeen();
+		if (chartHint) {
+			chartHintLabel.setBorder(new EmptyBorder(0, 3, 1, 0));
+			listColumn.add(chartHintLabel);
+		}
 		listColumn.add(rowsColumn);
 		listView = Widgets.north(listColumn);
 
@@ -3847,6 +3877,7 @@ public class BankPriceMovementPanel extends PluginPanel {
 		releaseHeld();
 		// ...and the ring, if a change is owed: the reader can see the link again.
 		syncGlow();
+		syncChartHint();
 		service.setVisible(true);
 	}
 
@@ -3861,6 +3892,7 @@ public class BankPriceMovementPanel extends PluginPanel {
 		closeMenus();
 		active = false;
 		syncGlow();
+		syncChartHint();
 		if (!stopped) {
 			service.setVisible(false);
 		}
@@ -3876,6 +3908,7 @@ public class BankPriceMovementPanel extends PluginPanel {
 		closeMenus();
 		clearRefreshAck();
 		stopGlow();
+		syncChartHint();
 		bankRefresh = null;
 		gameFocus = NO_HAND_OVER;
 		service.removeListener(listener);
@@ -6250,6 +6283,47 @@ public class BankPriceMovementPanel extends PluginPanel {
 	 */
 	private final Set<Integer> expandedIds = new HashSet<>();
 
+	/** Runs the hint's pulse only while the hint shows and the sidebar is open. */
+	private void syncChartHint() {
+		boolean run = chartHint && active && !stopped;
+		if (run && chartHintTimer == null) {
+			chartHintSince = glowClock.getAsLong();
+			chartHintTimer = new Timer(50, e -> rowsColumn.repaint());
+			chartHintTimer.start();
+		} else if (!run && chartHintTimer != null) {
+			chartHintTimer.stop();
+			chartHintTimer = null;
+		}
+	}
+
+	/** The hint's gold box on every row: full strength first, then breathing (2.4 s), never gone - as the bonds buttons'. */
+	private void paintChartHint(Graphics g) {
+		if (!chartHint) { return; }
+		double wave = (1d + Math.cos(2d * Math.PI * (glowClock.getAsLong() - chartHintSince) / 2400d)) / 2d;
+		int alpha = 70 + (int) Math.round(185 * wave);
+		Color gold = Widgets.CHART_COLOUR_DEFAULT;
+		for (Component c : rowsColumn.getComponents()) {
+			Rectangle b = c.getBounds();
+			// Two solid lines, then two fainter ones inside them: the box and its glow.
+			for (int ring = 0; ring < 4; ring++) {
+				g.setColor(new Color(gold.getRed(), gold.getGreen(), gold.getBlue(),
+					ring < 2 ? alpha : alpha * (ring == 2 ? 45 : 20) / 100));
+				g.drawRect(b.x + ring, b.y + ring, b.width - 1 - 2 * ring, b.height - 1 - 2 * ring);
+			}
+		}
+	}
+
+	/** The first row opened: the hint goes, and for good. */
+	private void chartHintDone() {
+		if (!chartHint) { return; }
+		chartHint = false;
+		syncChartHint();
+		listColumn.remove(chartHintLabel);
+		listColumn.revalidate();
+		rowsColumn.repaint();
+		prefs.saveChartHintSeen();
+	}
+
 	/** The panel's one {@link MovementRowPanel.Expansion}, handed to every row it builds. */
 	private final MovementRowPanel.Expansion expandedRows = new MovementRowPanel.Expansion() {
 		@Override
@@ -6259,6 +6333,7 @@ public class BankPriceMovementPanel extends PluginPanel {
 		public void setExpanded(int itemId, boolean expanded) {
 			if (expanded) {
 				expandedIds.add(itemId);
+				chartHintDone();
 			} else {
 				expandedIds.remove(Integer.valueOf(itemId));
 			}

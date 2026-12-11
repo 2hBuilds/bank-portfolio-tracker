@@ -47,9 +47,9 @@ final class RowChartBlock extends JPanel {
 	private static final int BAR = LOW + 17;
 	private static final int ONE = BAR + 20;
 	private static final int LINE = 15;
-	private static final Font TEXT = Widgets.sans(11);
-	private static final Font SMALL = Widgets.sans(10);
-	private static final Font MARK = Widgets.sans(9);
+	private static final Font TEXT = Widgets.sans(12);
+	private static final Font SMALL = Widgets.sans(11);
+	private static final Font MARK = Widgets.sans(10);
 	private static final Color GREY = ColorScheme.LIGHT_GRAY_COLOR;
 
 	private final boolean hide;
@@ -69,12 +69,15 @@ final class RowChartBlock extends JPanel {
 	/** The two points the player clicked to measure between, as indexes of {@link #s}; -1 = not pinned. */
 	private int pinA = -1;
 	private int pinB = -1;
+	/** Told when the first point is pinned and when the last is cleared: the row takes its right-click menu off meanwhile. */
+	private final Runnable onPin;
 	private boolean empty;
 
 	RowChartBlock(MovementRow row, boolean hide, ViewOptions view, PriceHistoryRange start,
-		Consumer<PriceHistoryRange> onPick) {
+		Consumer<PriceHistoryRange> onPick, Runnable onPin) {
 		super(null);
 		this.hide = hide;
+		this.onPin = onPin;
 		setOpaque(false);
 		price = amount(MovementMath.formatExact(row.unitPrice())) + " gp each";
 		have = row.quantity() < 2 ? null : MovementRowPanel.L_HAVE + " " + AmountMask.quantity(hide,
@@ -103,7 +106,7 @@ final class RowChartBlock extends JPanel {
 			}
 		}
 		setPreferredSize(new Dimension(W, ONE + LINE * (1 + (have == null ? 0 : 1) + notes.size()) + 2));
-		bar = new BankHistoryView.RangeBar<>(PriceHistoryRange.values(), r -> r.label, onPick, 16, 10);
+		bar = new BankHistoryView.RangeBar<>(PriceHistoryRange.values(), r -> r.label, onPick, 16, 11);
 		bar.setBounds(0, BAR, W, 16);
 		add(bar);
 		show(start, null, 0L);
@@ -114,22 +117,19 @@ final class RowChartBlock extends JPanel {
 			@Override
 			public void mouseExited(MouseEvent e) { hover(-1); }
 
-			/** A left press on the plot pins a point, a second pins the other, a third clears; so does the x. */
+			/**
+			 * A left press on the plot pins a point and a second pins the other; with both pinned a press anywhere on the
+			 * block clears, and so does the x with one.
+			 */
 			@Override
 			public void mousePressed(MouseEvent e) {
 				if (!SwingUtilities.isLeftMouseButton(e)) { return; }
 				int at = at(e);
-				if (pinA >= 0 && e.getY() >= LOW && e.getY() < BAR && e.getX() >= W - 14) {
+				if (pinB >= 0 || (pinA >= 0 && e.getY() >= LOW && e.getY() < BAR && e.getX() >= W - 14)) {
 					pin(-1, -1);
 				} else if (at >= 0) {
-					pin(pinA < 0 ? at : pinB < 0 ? pinA : -1, pinA < 0 || pinB >= 0 || at == pinA ? -1 : at);
+					pin(pinA < 0 ? at : pinA, pinA < 0 || at == pinA ? -1 : at);
 				}
-			}
-
-			/** A right click clears a measure, at one point or two; with none pinned it is the row's menu as before. */
-			@Override
-			public void mouseReleased(MouseEvent e) {
-				if (pinA >= 0 && SwingUtilities.isRightMouseButton(e)) { pin(-1, -1); }
 			}
 		};
 		addMouseMotionListener(pointer);
@@ -145,10 +145,22 @@ final class RowChartBlock extends JPanel {
 
 	/** Sets the pinned points. While one is pinned the row's right-click menu stays shut over the block. */
 	private void pin(int a, int b) {
+		boolean was = pinA >= 0;
 		pinA = a;
 		pinB = b;
-		setInheritsPopupMenu(a < 0);
+		if (was != a >= 0) { onPin.run(); }
 		repaint();
+	}
+
+	/** Whether a point is pinned. */
+	boolean pinned() { return pinA >= 0; }
+
+	/** Whether both ends of a measure are pinned. */
+	boolean measured() { return pinB >= 0; }
+
+	/** Takes the pinned points off; the live dot is back. */
+	void clear() {
+		if (pinA >= 0) { pin(-1, -1); }
 	}
 
 	private void hover(int at) {
@@ -199,7 +211,7 @@ final class RowChartBlock extends JPanel {
 		return new String[]{Instant.ofEpochSecond(s.t[i]).atZone(ZoneId.systemDefault()).format(
 			DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH)),
 			amount(step < 2 ? MovementMath.formatExact(s.p[i]) : MovementMath.formatGp(s.p[i])) + " gp",
-			first ? "click a 2nd" : MovementMath.formatExact(s.v[i]) + " traded"};
+			first ? "click a 2nd" : s.v[i] < 0L ? "" : MovementMath.formatExact(s.v[i]) + " traded"};
 	}
 
 	/**
@@ -222,12 +234,15 @@ final class RowChartBlock extends JPanel {
 			s.p[a] == 0L ? MovementMath.DASH : MovementMath.formatPct(100.0d * diff / s.p[a], diff), diff < 0L ? "-" : ""};
 	}
 
-	/** What line 1 says: the row's exact price, and the range's change once the prices are in. */
+	/** What line 1 says: the row's exact price, and the range's change once the prices are in; the two always fit. */
 	String[] lineOne() {
 		if (s == null) { return new String[]{price, ""}; }
 		long change = s.last() - s.first();
-		return new String[]{price, (change == 0L ? "" : AmountMask.change(hide, MovementRowPanel.signedGp(change)) + "  ")
-			+ (s.first() == 0L ? MovementMath.DASH : MovementMath.formatPct(100.0d * change / s.first(), change))};
+		String move = (change == 0L ? "" : AmountMask.change(hide, MovementRowPanel.signedGp(change)) + "  ")
+			+ (s.first() == 0L ? MovementMath.DASH : MovementMath.formatPct(100.0d * change / s.first(), change));
+		FontMetrics fm = MovementRowPanel.metrics(TEXT);
+		// A price in the billions beside a long change: the word "each" goes so the two never touch.
+		return new String[]{fm.stringWidth(price) + fm.stringWidth(move) + 6 > W ? price.replace(" each", "") : price, move};
 	}
 
 	@Override

@@ -96,6 +96,22 @@ public class HideAmountsTest
 		Boolean hide;
 		final List<Boolean> hideSaves = new ArrayList<>();
 		int otherWrites;
+		/** Release 1.3.0: the price chart's one-time hint, as the config holds it; seen unless a test says otherwise. */
+		boolean hintSeen = true;
+		int hintSaves;
+
+		@Override
+		public boolean chartHintSeen()
+		{
+			return hintSeen;
+		}
+
+		@Override
+		public void saveChartHintSeen()
+		{
+			hintSeen = true;
+			hintSaves++;
+		}
 
 		@Override
 		public RowFilter load()
@@ -1167,5 +1183,64 @@ public class HideAmountsTest
 			verify(items).getImage(11, 1, false);
 		});
 		assertTrue("seeding writes nothing", stored.hideSaves.isEmpty());
+	}
+
+	/** The colour the rows column paints at {@code (x, y)}. */
+	private int painted(int x, int y)
+	{
+		final JComponent column = panel.rowsColumn();
+		final BufferedImage image = new BufferedImage(column.getWidth(), column.getHeight(), BufferedImage.TYPE_INT_RGB);
+		final java.awt.Graphics2D g = image.createGraphics();
+		column.paint(g);
+		g.dispose();
+		return image.getRGB(x, y) & 0xFFFFFF;
+	}
+
+	/**
+	 * Release 1.3.0, the user's pick "i": until a row is first opened, a gold line stands above the list and a gold box
+	 * pulses on every row - full strength first - and after that click it is gone for good.
+	 */
+	@Test
+	public void thePriceChartHintShowsUntilARowIsFirstOpenedAndThenNeverAgain() throws Exception
+	{
+		final Memory prefs = new Memory();
+		prefs.hintSeen = false;
+		build(prefs);
+		publish(Arrays.asList(CLAWS, PENNY), VALUE_NOW, rising());
+		final int gold = Widgets.CHART_COLOUR_DEFAULT.getRGB() & 0xFFFFFF;
+		onEdt(() ->
+		{
+			panel.setGlowClock(() -> 5_000L);
+			panel.onActivate();
+			layout(panel);
+			final Component first = panel.listColumn.getComponent(0);
+			assertEquals("the gold line stands above the rows", "New: click an item for its price chart", ((JLabel) first).getText());
+			assertEquals(Widgets.CHART_COLOUR_DEFAULT, first.getForeground());
+			for (int i = 0; i < 2; i++)
+			{
+				final Rectangle b = row(i).getBounds();
+				assertEquals("row " + i + " wears the gold box at full strength the moment it shows", gold, painted(b.x, b.y));
+				assertEquals("all the way round", gold, painted(b.x + b.width - 1, b.y + b.height - 1));
+				assertNotEquals("and the row's face is left alone", gold, painted(b.x + b.width / 2, b.y + b.height / 2));
+			}
+			assertEquals("nothing is written until a row is opened", 0, prefs.hintSaves);
+
+			row(0).toggleExpanded(row(0), null);
+			layout(panel);
+			assertEquals("the first row opened: that is stored, once", 1, prefs.hintSaves);
+			assertSame("the line is gone and the rows are first again", panel.rowsColumn(), panel.listColumn.getComponent(0));
+			final Rectangle b = row(1).getBounds();
+			assertNotEquals("no box is painted any more", gold, painted(b.x, b.y));
+			row(0).toggleExpanded(row(0), null);
+			row(1).toggleExpanded(row(1), null);
+			assertEquals("later clicks write nothing more", 1, prefs.hintSaves);
+			panel.stop();
+		});
+		build(prefs);
+		publish(Arrays.asList(CLAWS, PENNY), VALUE_NOW, rising());
+		onEdt(() ->
+		{
+			assertSame("the next start finds it seen and shows nothing", panel.rowsColumn(), panel.listColumn.getComponent(0));
+		});
 	}
 }

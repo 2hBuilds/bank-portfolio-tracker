@@ -572,9 +572,9 @@ public class MovementRowPanel extends JPanel {
 	/** Release 1.3.0: where the price chart comes from; null = this row never charts. */
 	@Nullable
 	private PriceHistoryClient history;
-	/** What to chart - the wiki id, then the factor each price is scaled by, num over den - or null for nothing. */
+	/** What to chart, a part a line - the wiki id, then the factor each price is scaled by, num over den - or null for nothing. */
 	@Nullable
-	private long[] chart;
+	private long[][] chart;
 	/** The chart's block, made when the row is first opened; null until then. */
 	@Nullable
 	private RowChartBlock chartBlock;
@@ -583,6 +583,8 @@ public class MovementRowPanel extends JPanel {
 	/** Counts the requests this row made, so only the last one's answer is drawn. */
 	private int loadTicket;
 	private MouseAdapter pointer;
+	/** The row's right-click menu; taken off the row while a point is pinned on its chart, so that click clears instead. */
+	private JPopupMenu menu;
 
 	/** Where this row's clicked/unclicked state lives, so it survives the next publish rebuilding the page. */
 	private final Expansion expansion;
@@ -764,7 +766,7 @@ public class MovementRowPanel extends JPanel {
 		// Both items set their font: a menu item that is given none inherits the look and feel's default, which
 		// under RuneLiteLAF is the 16 px bitmap RuneScape face - so these two would be drawn in a different
 		// typeface from the sort menu one control row away (which sets Widgets.sans(12)).
-		JPopupMenu menu = new JPopupMenu();
+		menu = new JPopupMenu();
 		menu.setBorder(new EmptyBorder(5, 5, 5, 5));
 		JMenuItem openGe = new JMenuItem(OPEN_GE);
 		openGe.setFont(MENU_FONT);
@@ -791,8 +793,19 @@ public class MovementRowPanel extends JPanel {
 			public void mouseClicked(MouseEvent e) {
 				if (SwingUtilities.isLeftMouseButton(e) && !e.isPopupTrigger()
 					&& e.getSource() instanceof JComponent && !inChart(e.getSource())) {
-					toggleExpanded((JComponent) e.getSource(), e);
+					// A measure pinned at both ends is cleared by a click anywhere on the row; the row stays open.
+					if (chartBlock != null && chartBlock.measured()) {
+						chartBlock.clear();
+					} else {
+						toggleExpanded((JComponent) e.getSource(), e);
+					}
 				}
+			}
+
+			/** A right click anywhere on the row clears a measure, at one point or two (the menu is off meanwhile). */
+			@Override
+			public void mouseReleased(MouseEvent e) {
+				if (chartBlock != null && SwingUtilities.isRightMouseButton(e)) { chartBlock.clear(); }
 			}
 		};
 		addMouseListener(pointer);
@@ -1152,6 +1165,9 @@ public class MovementRowPanel extends JPanel {
 	 */
 	private void applyExpansion() {
 		boolean open = expanded();
+		setHovered(hovered);
+		// A collapsed row forgets its measure.
+		if (!open && chartBlock != null) { chartBlock.clear(); }
 		boolean charting = open && chart != null && !chartFailed;
 		if (charting && chartBlock == null) {
 			openChart();
@@ -1203,23 +1219,33 @@ public class MovementRowPanel extends JPanel {
 		return chartBlock != null && source instanceof Component && SwingUtilities.isDescendingFrom((Component) source, chartBlock);
 	}
 
+	/** The most kinds of part a row may chart the sum of: one request a part, so one click stays a handful of requests. */
+	static final int MAX_CHART_PARTS = 4;
+
 	/**
-	 * What to chart for {@code row}: {id, num, den}, or null. A tradeable row charts its own item; a row valued as the
-	 * parts of exactly ONE kind of part charts that part, each price times the part's count per item (the bond's nine tenths
-	 * is 9 over 10); everything else - alch-only, coins, several kinds of part - has nothing to chart.
+	 * What to chart for {@code row}: {id, num, den} a line, or null. A tradeable row charts its own item; a row valued as
+	 * its parts charts the SUM of them (the user, 2026-12-10), each part's price times its count per item (the bond's nine
+	 * tenths is 9 over 10), up to {@link #MAX_CHART_PARTS} kinds; everything else - alch-only, coins, more kinds of part
+	 * than that - has nothing to chart.
 	 */
 	@Nullable
-	private static long[] chartTarget(MovementRow row) {
+	private static long[][] chartTarget(MovementRow row) {
 		if (row.unitPrice() == null) { return null; }
 		MovementRow.PriceSource source = row.source();
 		if (source == MovementRow.PriceSource.GUIDE || source == MovementRow.PriceSource.LIVE) {
-			return row.id() > 0 ? new long[]{row.id(), 1L, 1L} : null;
+			return row.id() > 0 ? new long[][]{{row.id(), 1L, 1L}} : null;
 		}
 		List<BankItem.Part> parts = row.parts();
-		if (source != MovementRow.PriceSource.PARTS || parts == null || parts.size() != 1) { return null; }
-		BankItem.Part part = parts.get(0);
-		return part == null || part.id <= 0 || part.quantity <= 0L ? null
-			: new long[]{part.id, part.quantity, Math.max(1L, part.per)};
+		if (source != MovementRow.PriceSource.PARTS || parts == null || parts.isEmpty() || parts.size() > MAX_CHART_PARTS) {
+			return null;
+		}
+		long[][] out = new long[parts.size()][];
+		for (int i = 0; i < out.length; i++) {
+			BankItem.Part part = parts.get(i);
+			if (part == null || part.id <= 0 || part.quantity <= 0L) { return null; }
+			out[i] = new long[]{part.id, part.quantity, Math.max(1L, part.per)};
+		}
+		return out;
 	}
 
 	/** The first opening of a chart row: the block is built, put under the face and asked for its prices. */
@@ -1229,7 +1255,7 @@ public class MovementRowPanel extends JPanel {
 		chartBlock = new RowChartBlock(row, hide, view, start, r -> {
 			history.picked.put(row.id(), r);
 			load(r);
-		});
+		}, () -> setComponentPopupMenu(chartBlock.pinned() ? null : menu));
 		add(chartBlock, BorderLayout.SOUTH);
 		wire(chartBlock);
 		List<JComponent> inside = new ArrayList<>(8);
@@ -1240,20 +1266,34 @@ public class MovementRowPanel extends JPanel {
 		load(start);
 	}
 
-	/** Asks for {@code range}'s prices and draws them when they come; an older answer is dropped. */
+	/**
+	 * Asks for {@code range}'s prices - one request a part - and draws their sum when the last has come; an older answer
+	 * is dropped, and one part that could not be had leaves the row its text block.
+	 */
 	private void load(PriceHistoryRange range) {
 		int ticket = ++loadTicket;
 		chartBlock.show(range, null, 0L);
-		history.load((int) chart[0], range.step, whole -> {
-			if (ticket != loadTicket) { return; }
-			if (whole == null || whole.size() < 2) {
-				chartFailed = true;
-				applyExpansion();
-			} else {
-				long end = Math.max(whole.t[whole.size() - 1], history.seconds() - range.days * 10_800L);
-				chartBlock.show(range, whole.cut(end, range.days).scaled(chart[1], chart[2]), end);
-			}
-		});
+		PriceSeries[] got = new PriceSeries[chart.length];
+		int[] left = {chart.length};
+		for (int k = 0; k < chart.length; k++) {
+			long[] part = chart[k];
+			int at = k;
+			history.load((int) part[0], range.step, one -> {
+				got[at] = one == null ? null : one.scaled(part[1], part[2]);
+				if (--left[0] > 0 || ticket != loadTicket) { return; }
+				PriceSeries whole = got[0];
+				for (int i = 1; i < got.length && whole != null; i++) {
+					whole = got[i] == null ? null : whole.plus(got[i]);
+				}
+				if (whole == null || whole.size() < 2) {
+					chartFailed = true;
+					applyExpansion();
+				} else {
+					long end = Math.max(whole.t[whole.size() - 1], history.seconds() - range.days * 10_800L);
+					chartBlock.show(range, whole.cut(end, range.days), end);
+				}
+			});
+		}
 	}
 
 	/**
@@ -1779,9 +1819,13 @@ public class MovementRowPanel extends JPanel {
 
 	public boolean hovered() { return hovered; }
 
+	/**
+	 * The lighter ground under the pointer says "click to open", so only a CLOSED row wears it: an open row stays dark
+	 * until it is collapsed again (the user, 2026-12-10).
+	 */
 	private void setHovered(boolean on) {
 		hovered = on;
-		setBackground(on ? ColorScheme.DARKER_GRAY_HOVER_COLOR : ColorScheme.DARKER_GRAY_COLOR);
+		setBackground(on && !expanded() ? ColorScheme.DARKER_GRAY_HOVER_COLOR : ColorScheme.DARKER_GRAY_COLOR);
 	}
 
 	/** What the second right-click entry does: the wiki's history page for this item, through the row's browser. */

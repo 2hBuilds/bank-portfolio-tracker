@@ -2551,6 +2551,16 @@ public class BankPriceMovementPlugin extends Plugin {
 				saveColour(FOLD_OPEN_KEY, open);
 			}
 
+			// A stored flag with no settings item: nothing to show on the settings page, and nothing to reset.
+			@Override
+			public boolean chartHintSeen() {
+				ConfigManager cm = configManager;
+				return cm != null && "true".equals(cm.getConfiguration(BankPriceMovementConfig.GROUP, "chartHintSeen"));
+			}
+
+			@Override
+			public void saveChartHintSeen() { saveColour("chartHintSeen", true); }
+
 			@Override
 			public SidebarView loadStartTab() { return startTabFromConfig(); }
 

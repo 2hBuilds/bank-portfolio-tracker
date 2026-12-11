@@ -16,7 +16,9 @@ import java.awt.event.MouseMotionListener;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicLong;
 import javax.swing.JLabel;
@@ -185,6 +187,35 @@ public class RowChartTest
 	}
 
 	@Test
+	public void aPriceInTheBillionsBesideALongChangeDropsEachSoTheTwoNeverTouch() throws Exception
+	{
+		// 25 hourly points falling from 1.9b to 1.612b: line 1's right side reads "-288m  -15.1%".
+		final StringBuilder sb = new StringBuilder("{\"data\":[");
+		for (int i = 0; i < 25; i++)
+		{
+			final long price = 1_900_345_678L - i * 12_000_000L;
+			sb.append(i == 0 ? "" : ",").append("{\"timestamp\":").append(START + i * 3600L).append(",\"avgHighPrice\":")
+				.append(price).append(",\"avgLowPrice\":").append(price).append('}');
+		}
+		final String body = sb.append("]}").toString();
+		wiki.body = url -> body;
+		MovementRowPanelTest.onEdt(() ->
+		{
+			final MovementRow big = new MovementRow(20997, "Twisted bow", 1, false, 1_612_345_678L, 1_900_345_678L,
+				-288_000_000L, -15.1, 1_612_345_678L, MovementRow.PriceSource.GUIDE);
+			final MovementRowPanel p = row(big);
+			open(p);
+			final String[] one = block(p).lineOne();
+			final java.awt.FontMetrics fm = MovementRowPanel.metrics(Widgets.sans(12));
+			assertEquals("-288m  -15.1%", one[1]);
+			assertEquals("the word each goes", "1,612,345,678 gp", one[0]);
+			assertTrue("and the two fit the block with air between", fm.stringWidth(one[0]) + fm.stringWidth(one[1]) + 6 <= RowChartBlock.W);
+			assertTrue("the full wording would not have fitted",
+				fm.stringWidth("1,612,345,678 gp each") + fm.stringWidth(one[1]) + 6 > RowChartBlock.W);
+		});
+	}
+
+	@Test
 	public void theChartsChangeIsTheLastPointAgainstTheFirstOfTheRange() throws Exception
 	{
 		wiki.body = url -> FakeWiki.series(START, 30, 1_000L);
@@ -310,7 +341,7 @@ public class RowChartTest
 			assertNull("one point is no measure yet", b.measure(false));
 			assertEquals("the row names the pinned point", "150 gp", b.readout(0)[1]);
 			assertEquals("and asks for the second", "click a 2nd", b.readout(0)[2]);
-			assertFalse("the row's right-click menu stays shut over the block while a point is pinned", b.getInheritsPopupMenu());
+			assertNull("the row's right-click menu is off while a point is pinned", p.getComponentPopupMenu());
 
 			moveOver(b, RowChartBlock.W - 2, 30);
 			assertEquals("the measure follows the pointer", "24 hours", b.measure(false)[0]);
@@ -326,7 +357,7 @@ public class RowChartTest
 
 			click(b, MouseEvent.MOUSE_PRESSED, 100, 30);
 			assertNull("a third click clears", b.measure(false));
-			assertTrue(b.getInheritsPopupMenu());
+			assertNotNull("and the menu is back", p.getComponentPopupMenu());
 			moveOver(b, RowChartBlock.W - 2, 30);
 			assertEquals("and the live dot's row is back", "0 traded", b.readout(0)[2]);
 
@@ -342,7 +373,7 @@ public class RowChartTest
 			moveOver(b, 50, 150);
 			assertNull("and one dot, anywhere on the block", b.readout(0));
 			rightClick(b, 100, 30);
-			assertTrue("with nothing pinned a right click is the row's menu again", b.getInheritsPopupMenu());
+			assertNotNull("with nothing pinned a right click is the row's menu again", p.getComponentPopupMenu());
 
 			click(b, MouseEvent.MOUSE_PRESSED, 2, 30);
 			click(b, MouseEvent.MOUSE_PRESSED, RowChartBlock.W - 2, 30);
@@ -372,6 +403,97 @@ public class RowChartTest
 			assertEquals(AmountMask.SHORT, b.measure(false)[1]);
 			assertEquals("the percent and the gap stay", "+160.0%", b.measure(false)[2]);
 			assertEquals("24 hours", b.measure(false)[0]);
+		});
+	}
+
+	/**
+	 * The user's live look, 2026-12-10: with two dots a click ANYWHERE on the row clears them (the row stays open), a right
+	 * click anywhere clears one dot or two, and collapsing the row clears as well.
+	 */
+	@Test
+	public void aMeasureIsClearedFromAnywhereOnTheRowAndByCollapsingIt() throws Exception
+	{
+		wiki.body = url -> FakeWiki.series(START, 30, 100L);
+		MovementRowPanelTest.onEdt(() ->
+		{
+			final MovementRowPanel p = row(bow(1));
+			open(p);
+			final RowChartBlock b = block(p);
+			b.setSize(RowChartBlock.W, b.getPreferredSize().height);
+			final Runnable twoDots = () ->
+			{
+				click(b, MouseEvent.MOUSE_PRESSED, 2, 30);
+				click(b, MouseEvent.MOUSE_PRESSED, RowChartBlock.W - 2, 30);
+				assertNotNull(b.measure(false));
+			};
+
+			twoDots.run();
+			click(p, MouseEvent.MOUSE_CLICKED, 3, 3);
+			assertNull("two dots: a click on the row's face clears them", b.measure(false));
+			assertTrue("and the row stays open", p.expanded());
+
+			twoDots.run();
+			click(b, MouseEvent.MOUSE_PRESSED, 50, b.getHeight() - 4);
+			assertNull("so does a click on the block's text, under the chart", b.measure(false));
+
+			twoDots.run();
+			rightClick(p, 3, 3);
+			assertNull("a right click on the face clears two dots", b.measure(false));
+			assertNotNull(p.getComponentPopupMenu());
+
+			click(b, MouseEvent.MOUSE_PRESSED, 2, 30);
+			assertNull("one dot: the menu is off over the whole row", p.getComponentPopupMenu());
+			rightClick(p, 3, 3);
+			assertNull("and a right click on the face clears it", b.readout(0));
+
+			click(b, MouseEvent.MOUSE_PRESSED, 2, 30);
+			click(p, MouseEvent.MOUSE_CLICKED, 3, 3);
+			assertFalse("one dot: a click on the face collapses the row as always", p.expanded());
+			click(p, MouseEvent.MOUSE_CLICKED, 3, 3);
+			assertTrue(p.expanded());
+			assertNull("and the collapse took the dot with it", block(p).readout(0));
+
+			twoDots.run();
+			p.toggleExpanded(p, null);
+			p.toggleExpanded(p, null);
+			assertNull("a collapse clears two dots as well", block(p).measure(false));
+			assertNotNull(p.getComponentPopupMenu());
+		});
+	}
+
+	/** The user, 2026-12-10: the grey under the pointer is for a closed row; an open one stays dark until collapsed. */
+	@Test
+	public void anOpenRowStaysDarkUnderThePointerAndLightensAgainOnceCollapsed() throws Exception
+	{
+		MovementRowPanelTest.onEdt(() ->
+		{
+			final MovementRowPanel p = row(bow(1));
+			final MouseEvent over = new MouseEvent(p, MouseEvent.MOUSE_ENTERED, 0L, 0, 3, 3, 0, false);
+			for (MouseListener l : p.getMouseListeners())
+			{
+				l.mouseEntered(over);
+			}
+			assertEquals("closed and under the pointer: the lighter ground", net.runelite.client.ui.ColorScheme.DARKER_GRAY_HOVER_COLOR,
+				p.getBackground());
+			click(p, MouseEvent.MOUSE_CLICKED, 3, 3);
+			assertTrue(p.expanded());
+			assertEquals("opened: dark at once, the pointer still on it", net.runelite.client.ui.ColorScheme.DARKER_GRAY_COLOR,
+				p.getBackground());
+			for (MouseListener l : p.getMouseListeners())
+			{
+				l.mouseEntered(over);
+			}
+			assertEquals("and it stays dark as the pointer moves over it", net.runelite.client.ui.ColorScheme.DARKER_GRAY_COLOR,
+				p.getBackground());
+			click(p, MouseEvent.MOUSE_CLICKED, 3, 3);
+			assertFalse(p.expanded());
+			assertEquals("collapsed with the pointer still on it: lighter again", net.runelite.client.ui.ColorScheme.DARKER_GRAY_HOVER_COLOR,
+				p.getBackground());
+			for (MouseListener l : p.getMouseListeners())
+			{
+				l.mouseExited(over);
+			}
+			assertEquals(net.runelite.client.ui.ColorScheme.DARKER_GRAY_COLOR, p.getBackground());
 		});
 	}
 
@@ -497,18 +619,71 @@ public class RowChartTest
 		});
 	}
 
-	@Test
-	public void severalKindsOfPartAndCoinsHaveNoChart() throws Exception
+	private static MovementRow made(int kinds)
 	{
-		final BankItem.Part a = new BankItem.Part(1, 1L, "A");
-		final BankItem.Part b = new BankItem.Part(2, 1L, "B");
+		final List<BankItem.Part> parts = new ArrayList<>();
+		for (int i = 1; i <= kinds; i++)
+		{
+			parts.add(new BankItem.Part(i, i == 2 ? 2L : 1L, "Part " + i));
+		}
+		return new MovementRow(5, "Made", 1, false, 1_000L, 900L, 100L, 11.1, 1_000L, MovementRow.PriceSource.PARTS, parts,
+			null, 0, 0, 0, 0, null);
+	}
+
+	/**
+	 * The user, 2026-12-10, on Dinh's blazing bulwark: an item valued as several parts charts their SUM - one request a
+	 * part, each part times its count - and its hover names no traded count.
+	 */
+	@Test
+	public void aRowMadeOfSeveralPartsChartsTheirSum() throws Exception
+	{
+		wiki.body = url -> url.endsWith("id=1") ? FakeWiki.series(START, 30, 100L) : FakeWiki.series(START, 30, 1_000L);
 		MovementRowPanelTest.onEdt(() ->
 		{
-			final MovementRow two = new MovementRow(5, "Two", 1, false, 1_000L, 900L, 100L, 11.1, 1_000L,
-				MovementRow.PriceSource.PARTS, java.util.Arrays.asList(a, b), null, 0, 0, 0, 0, null);
-			final MovementRowPanel p = row(two);
+			final MovementRowPanel p = row(made(2));
 			open(p);
-			assertNull(block(p));
+			assertEquals("one request a part: " + wiki.urls, 2, wiki.urls.size());
+			assertTrue(wiki.urls.get(0).endsWith("id=1") && wiki.urls.get(1).endsWith("id=2"));
+			final RowChartBlock b = block(p);
+			assertNotNull("the sum is charted", b);
+			b.setSize(RowChartBlock.W, b.getPreferredSize().height);
+			// The last 24 hours: part 1 runs 150..390, two of part 2 run 2,100..2,580.
+			assertEquals("+720  +32.0%", b.lineOne()[1]);
+			moveOver(b, RowChartBlock.W - 2, 30);
+			assertEquals("the last point is the sum of both parts", "2,970 gp", b.readout(0)[1]);
+			assertEquals("a sum has no traded count", "", b.readout(0)[2]);
+			moveOver(b, 2, 30);
+			assertEquals("2,250 gp", b.readout(0)[1]);
+		});
+	}
+
+	@Test
+	public void aPartThatCannotBeHadLeavesTheRowItsText() throws Exception
+	{
+		wiki.body = url -> url.endsWith("id=2") ? null : FakeWiki.series(START, 30, 100L);
+		MovementRowPanelTest.onEdt(() ->
+		{
+			final MovementRowPanel p = row(made(2));
+			open(p);
+			assertEquals(2, wiki.urls.size());
+			assertFalse("no chart from half the parts", block(p) != null && block(p).isVisible());
+			assertTrue("today's text instead", text(p).contains(MovementRowPanel.L_NOW));
+		});
+	}
+
+	@Test
+	public void moreKindsOfPartThanTheCapHaveNoChartAndAskNothing() throws Exception
+	{
+		MovementRowPanelTest.onEdt(() ->
+		{
+			final MovementRowPanel four = row(made(MovementRowPanel.MAX_CHART_PARTS));
+			open(four);
+			assertNotNull("four kinds still chart", block(four));
+			assertEquals(4, wiki.urls.size());
+			wiki.urls.clear();
+			final MovementRowPanel five = row(made(MovementRowPanel.MAX_CHART_PARTS + 1));
+			open(five);
+			assertNull(block(five));
 			assertEquals(0, wiki.urls.size());
 		});
 	}
