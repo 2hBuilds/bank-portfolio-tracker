@@ -15,6 +15,7 @@
 ## Features
 
 - **Counts everything:** bank, inventory, worn items, Grand Exchange offers, coins and bonds. Untradeables made from tradeable items count at their parts' prices.
+- **Untradeables like Crystal shards:** right-click one to choose where its price comes from.
 - **Live prices:** guide prices plus the last 24 hours of trades.
 - **Sort, search and filter:** by change, price or stack value; by name; 100k+, 1m+, 10m+ or your own range.
 - **Your colours:** presets, including one for colour-blind players, or your own.

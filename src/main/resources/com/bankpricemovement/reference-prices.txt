@@ -1,0 +1,112 @@
+# What an untradeable can be made into (1.4.0): item | level | words | product*num/den | -ingredient*num/den ...
+# Made and checked by docs/handoff/lab/price-picker-2026-12-22/make_list.py; amounts are per ONE of the item.
+# Crystal shard
+23962|97|Divine super combat|23685*5/2|-12695*5/2
+23962|74|Divine ranging|23733*5/2|-2444*5/2
+23962|86|Divine bastion|24635*5/2|-22461*5/2
+23962|78|Divine magic|23745*5/2|-3040*5/2
+23962|86|Divine battlemage|24623*5/2|-22449*5/2
+23962|70|Divine super defence|23721*5/2|-2442*5/2
+23962|70|Divine super strength|23709*5/2|-2440*5/2
+23962|70|Divine super attack|23697*5/2|-2436*5/2
+# Crystal dust
+23964|97|Divine super combat|23685*1/4|-12695*1/4
+23964|74|Divine ranging|23733*1/4|-2444*1/4
+23964|86|Divine bastion|24635*1/4|-22461*1/4
+23964|78|Divine magic|23745*1/4|-3040*1/4
+23964|86|Divine battlemage|24623*1/4|-22449*1/4
+23964|70|Divine super defence|23721*1/4|-2442*1/4
+23964|70|Divine super strength|23709*1/4|-2440*1/4
+23964|70|Divine super attack|23697*1/4|-2436*1/4
+# Ultor vestige
+28285|90|Ultor ring|28307*1/1|-28276*3/1|-28295*1/1|-565*500/1
+# Ultor icon
+28287|90|Ultor ring|28307*1/1|-28276*3/1
+# Magus vestige
+28281|90|Magus ring|28313*1/1|-28276*3/1|-28304*1/1|-565*500/1
+# Magus icon
+28291|90|Magus ring|28313*1/1|-28276*3/1
+# Venator vestige
+28283|90|Venator ring|28310*1/1|-28276*3/1|-28298*1/1|-565*500/1
+# Venator icon
+28289|90|Venator ring|28310*1/1|-28276*3/1
+# Bellator vestige
+28279|90|Bellator ring|28316*1/1|-28276*3/1|-28301*1/1|-565*500/1
+# Bellator icon
+28293|90|Bellator ring|28316*1/1|-28276*3/1
+# Mokhaiotl cloth
+31109|83|Confliction gauntlets|31106*1/1|-19544*1/1|-31111*10000/1
+# Guthixian icon
+24217|0|Staff of balance|24144*1/1|-11791*1/1
+# Dizana's quiver
+28947|0|Sunfire splinters|28924*4000/1
+28951|0|Sunfire splinters|28924*4000/1
+# Ancient icon
+27627|0|Ancient essence|27616*5000/1
+# Godsword shards 1 & 2
+11794|80|Godsword blade|11798*1/1|-11822*1/1
+# Godsword shards 2 & 3
+11800|80|Godsword blade|11798*1/1|-11818*1/1
+# Godsword shards 1 & 3
+11796|80|Godsword blade|11798*1/1|-11820*1/1
+# Daeyalt essence
+24704|77|Blood rune|565*1/1
+24704|65|Death rune|560*1/1
+24704|44|Nature rune|561*1/1
+24704|40|Astral rune|9075*1/1
+24704|54|Law rune|563*1/1
+24704|35|Chaos rune|562*1/1
+24704|95|Wrath rune|21880*1/1
+24704|27|Cosmic rune|564*1/1
+# Dark essence block
+13446|23|Battlefront tablet|22949*1/1|-563*1/1|-557*1/1|-554*1/1
+13446|17|Draynor manor tablet|19615*1/1|-563*1/1|-557*1/1|-555*1/1
+13446|48|Fenkenstrain's castle tablet|19621*1/1|-563*1/1|-566*1/1|-557*1/1
+13446|90|Ape atoll tablet|19631*1/1|-563*2/1|-566*2/1|-565*2/1
+13446|40|Salve graveyard tablet|19619*1/1|-563*1/1|-566*2/1
+13446|83|Barrows tablet|19629*1/1|-563*2/1|-566*2/1|-565*1/1
+13446|90|Soul rune|566*4/1
+13446|77|Blood rune|565*4/1
+# Scarred extract
+28599|95|Wrath rune|21880*60/1
+28599|90|Soul rune|566*60/1
+28599|77|Blood rune|565*60/1
+# Mangled extract
+28597|65|Death rune|560*60/1
+28597|60|Nature rune|561*60/1
+28597|60|Astral rune|9075*60/1
+28597|60|Law rune|563*60/1
+# Twisted extract
+28595|60|Cosmic rune|564*60/1
+28595|60|Chaos rune|562*60/1
+# Warped extract
+28593|60|Air rune|556*250/1
+28593|60|Water rune|555*250/1
+28593|60|Fire rune|554*250/1
+28593|60|Earth rune|557*250/1
+28593|60|Body rune|559*250/1
+28593|60|Mind rune|558*250/1
+# Snake weed
+1526|65|Sanfew serum|10925*1/1|-3024*1/1|-235*1/1|-10937*1/1
+# Kbd heads
+7980|90|Ensouled dragon heads|13511*3/1
+# Sawmill coupon (wood plank)
+32083|0|Plank|960*1/1|-1511*1/1
+# Sawmill coupon (oak plank)
+32085|0|Oak plank|8778*1/1|-1521*1/1
+# Sawmill coupon (teak plank)
+34068|0|Teak plank|8780*1/1|-6333*1/1
+# Sawmill coupon (mahogany plank)
+34070|0|Mahogany plank|8782*1/1|-6332*1/1
+# Sawmill coupon (camphor plank)
+34072|0|Camphor plank|31432*1/1|-32904*1/1
+# Sawmill coupon (ironwood plank)
+34074|0|Ironwood plank|31435*1/1|-32907*1/1
+# Sacred eel
+13339|72|Zulrah's scales|12934*7/1
+# Infernal shale
+30846|0|Crushed infernal shale|30848*7/5
+# Desiccated page
+30640|50|Burnt page|20718*1/1
+30640|50|Soiled page|30068*1/1
+30640|50|Soaked page|25578*1/1

@@ -910,6 +910,6 @@ public class ChartColourTest
 	@Test
 	public void c7_theVersionIs110()
 	{
-		assertEquals("1.3.1", Version.CURRENT);
+		assertEquals("1.4.0", Version.CURRENT);
 	}
 }

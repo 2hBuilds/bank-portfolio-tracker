@@ -346,6 +346,12 @@ public class BankPriceMovementPanel extends PluginPanel {
 		/** The player opened a row: the hint is done for good. */
 		default void saveChartHintSeen() { }
 
+		/** Release 1.4.0: this account's picked reference prices, item id to product id; never null. */
+		default Map<Integer, Integer> references() { return Collections.emptyMap(); }
+
+		/** Picks the product that prices an item for this account; 0 goes back to High alch. No account, no write. */
+		default void saveReference(int itemId, int productId) { }
+
 		/**
 		 * The saved switches (the config's {@code showBankValue} / {@code showBankMoveGp} /
 		 * {@code showBankMovePct}); null reads as {@link HeroVisibility#ALL} (O2).
@@ -6355,6 +6361,13 @@ public class BankPriceMovementPanel extends PluginPanel {
 			MovementRowPanel card = new MovementRowPanel(row, image(row), list.window, list.thenDay, list.thenSeconds, options,
 				LinkBrowser::browse, expandedRows, hideAmounts, itemsSettings.text());
 			if (priceHistory != null) { card.setHistory(priceHistory); }
+			if (!ReferencePrices.shipped().options(row.id()).isEmpty()) {
+				// A pick is the reader's own act: its answer is drawn even with the bank open.
+				card.setReferences(new ReferenceMenu(row, () -> status, hideAmounts, itemManager, product -> {
+					liftBankHold();
+					prefs.saveReference(row.id(), product);
+				}));
+			}
 			rowsColumn.add(card);
 		}
 		shown = end;

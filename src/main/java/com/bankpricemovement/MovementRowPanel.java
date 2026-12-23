@@ -25,6 +25,8 @@ import javax.swing.JPopupMenu;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
+import javax.swing.event.PopupMenuEvent;
+import javax.swing.event.PopupMenuListener;
 import net.runelite.api.Constants;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.util.AsyncBufferedImage;
@@ -1057,6 +1059,7 @@ public class MovementRowPanel extends JPanel {
 		MovementWindow w = window == null ? MovementWindow.DEFAULT : window;
 		final boolean oneDay = w == MovementWindow.D1;
 		if (!graded.hasFigure()) {
+			if (graded.word().isEmpty()) { return ""; }
 			return oneDay ? PROVENANCE_NONE
 				: "No trades to compare with over " + w.label() + ", so there is no figure for it.";
 		}
@@ -1208,6 +1211,26 @@ public class MovementRowPanel extends JPanel {
 		if (expanded()) { applyExpansion(); }
 	}
 
+	/** Gives the row the "Get reference price from" entry (1.4.0), which its menu has only while the list is offered. */
+	void setReferences(ReferenceMenu references) {
+		menu.addPopupMenuListener(new PopupMenuListener() {
+			@Override
+			public void popupMenuWillBecomeVisible(PopupMenuEvent e) {
+				if (references.offered()) {
+					menu.add(references);
+				} else {
+					menu.remove(references);
+				}
+			}
+
+			@Override
+			public void popupMenuWillBecomeInvisible(PopupMenuEvent e) { }
+
+			@Override
+			public void popupMenuCanceled(PopupMenuEvent e) { }
+		});
+	}
+
 	/** The hover colour and the click on {@code c}, and the row's right-click menu over it. */
 	private void wire(JComponent c) {
 		c.setInheritsPopupMenu(true);
@@ -1242,7 +1265,7 @@ public class MovementRowPanel extends JPanel {
 		long[][] out = new long[parts.size()][];
 		for (int i = 0; i < out.length; i++) {
 			BankItem.Part part = parts.get(i);
-			if (part == null || part.id <= 0 || part.quantity <= 0L) { return null; }
+			if (part == null || part.id <= 0 || part.quantity == 0L) { return null; }
 			out[i] = new long[]{part.id, part.quantity, Math.max(1L, part.per)};
 		}
 		return out;
@@ -1285,6 +1308,8 @@ public class MovementRowPanel extends JPanel {
 				for (int i = 1; i < got.length && whole != null; i++) {
 					whole = got[i] == null ? null : whole.plus(got[i]);
 				}
+				// A picked price takes ingredients away (1.4.0): a time they outweigh the product is no price.
+				if (whole != null) { whole = whole.positive(); }
 				if (whole == null || whole.size() < 2) {
 					chartFailed = true;
 					applyExpansion();
@@ -1670,6 +1695,8 @@ public class MovementRowPanel extends JPanel {
 	public static String partsLine(MovementRow row) {
 		List<BankItem.Part> parts = row.parts();
 		if (parts == null || parts.isEmpty()) { return ""; }
+		ReferencePrices.Option picked = ReferencePrices.shipped().picked(row);
+		if (picked != null) { return "Price from " + picked.words; }
 		if (parts.size() == 1 && parts.get(0) != null && parts.get(0).per > 1L) { return BOND_NOTE; }
 		StringBuilder sb = new StringBuilder(64).append(PARTS_PREFIX);
 		boolean first = true;

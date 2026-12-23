@@ -31,6 +31,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.gameval.ItemID;
@@ -658,6 +659,11 @@ public class PriceService {
 	 * figures were not built with.
 	 */
 	private ViewOptions optionsUsed = ViewOptions.DEFAULT;
+	/** Each account's own picked reference prices (1.4.0), by {@link #ownerKey}: item id to product id. */
+	private final Map<String, Map<Integer, Integer>> picks = new HashMap<>();
+	private Map<Integer, Integer> picksUsed = Collections.emptyMap();
+	private Map<Integer, Long[]> referencesUsed = Collections.emptyMap();
+	private Map<Integer, Integer> highAlchUsed = Collections.emptyMap();
 	private List<MovementRow> rows = Collections.emptyList();
 	/** The bank value line of the last computation (M3); {@link PortfolioSummary#EMPTY} until one has run. */
 	private PortfolioSummary portfolio = PortfolioSummary.EMPTY;
@@ -1060,6 +1066,9 @@ public class PriceService {
 		/** How the counted rows graded (contract 1.2.0, L3); {@link GradeSummary#NONE} when none is offered. */
 		private final GradeSummary grades;
 		private final boolean pouchUnread;
+		/** Set once, where the service builds the status. */
+		private Map<Integer, Long[]> references = Collections.emptyMap();
+		private Map<Integer, Integer> highAlch = Collections.emptyMap();
 
 		/**
 		 * @param pricesAtMillis          when the guide prices in the rows were read (the last computation that
@@ -1159,6 +1168,15 @@ public class PriceService {
 			this.nowSeconds = Math.max(0L, nowSeconds);
 			this.grades = grades == null ? GradeSummary.NONE : grades;
 		}
+
+		/**
+		 * For each held item the built-in list prices (1.4.0), one price per option in the list's order - what the row
+		 * would show with that option picked, null where it has none. Empty when nothing listed is held.
+		 */
+		public Map<Integer, Long[]> references() { return references; }
+
+		/** The High Alchemy value of one of an item {@link #references()} lists; 0 for any other. */
+		public int highAlch(int itemId) { return highAlch.getOrDefault(itemId, 0); }
 
 		/** The logged-in account's held bank has never had its bond pouch read (1.2.4, the pouch hint); false when logged out. */
 		public boolean pouchUnread() { return pouchUnread; }
@@ -1547,6 +1565,8 @@ public class PriceService {
 		 * real bank ({@link #bankPersist}), and its RAW cash, bank and carried apart, whatever the switches say.
 		 */
 		final PricedBank priced;
+		/** The picked reference prices of the snapshot's account (1.4.0). */
+		Map<Integer, Integer> picks = Collections.emptyMap();
 
 		Inputs(Stacks stacks, Stacks everything, List<BankItem> droppedAlch, long currencyGp,
 			RowFilter filter,
@@ -1735,7 +1755,7 @@ public class PriceService {
 						// Sorted, so the ids leave in a fixed order however the bank was walked.
 						names = new TreeMap<>();
 					}
-					names.putIfAbsent(part.id, part.name == null ? "" : part.name);
+					names.merge(part.id, part.name == null ? "" : part.name, (held, next) -> held.isEmpty() ? next : held);
 				}
 			}
 			if (names == null) { return EMPTY; }
@@ -2097,6 +2117,9 @@ public class PriceService {
 		final BankHistoryCells bankHistoryCells;
 		/** How the counted rows graded for the window on screen, and whether the card is soft (contract 1.2.0, L3). */
 		final GradeSummary grades;
+		/** {@link Status#references()} and {@link Status#highAlch}; set by {@link #finish}. */
+		Map<Integer, Long[]> references = Collections.emptyMap();
+		Map<Integer, Integer> highAlch = Collections.emptyMap();
 
 		Computed(List<MovementRow> rows, PortfolioSummary summary, int priced, int live,
 			int alch, int leftOut, int alchStacks, GradeSummary grades) {
@@ -2704,6 +2727,40 @@ public class PriceService {
 			});
 		}
 		scheduleRecompute();
+	}
+
+	/**
+	 * The reference prices the player picked (1.4.0), item id to product id, for the account logged in - or, logged out,
+	 * the one whose bank is drawn. A pair the built-in list does not name is ignored. Another account's bank is never
+	 * priced by them.
+	 */
+	public void setReferences(@Nullable Map<Integer, Integer> chosen) {
+		Map<Integer, Integer> next = new HashMap<>();
+		if (chosen != null) {
+			chosen.forEach((item, product) -> {
+				if (item != null && product != null && ReferencePrices.shipped().find(item, product) != null) {
+					next.put(item, product);
+				}
+			});
+		}
+		synchronized (lock) {
+			if (stopped) { return; }
+			boolean in = BankSnapshot.isAccount(loginHash);
+			long hash = in ? loginHash : bank.accountHash;
+			if (!BankSnapshot.isAccount(hash)) { return; }
+			String owner = ownerKey(hash, in ? loginProfile : bank.profileType);
+			if (next.equals(picks.getOrDefault(owner, Collections.<Integer, Integer>emptyMap()))) { return; }
+			picks.put(owner, Collections.unmodifiableMap(next));
+		}
+		scheduleRecompute();
+	}
+
+	private static String ownerKey(long accountHash, String profile) { return accountHash + "/" + profile; }
+
+	/** Under the lock. The picks of the snapshot's own account. */
+	private Map<Integer, Integer> picksFor(BankSnapshot snapshot) {
+		return picks.getOrDefault(ownerKey(snapshot.accountHash, snapshot.profileType),
+			Collections.<Integer, Integer>emptyMap());
 	}
 
 	/**
@@ -4142,22 +4199,24 @@ public class PriceService {
 			// the Grand Exchange offers when theirs is, folded into one list) and the cash they may count. AV: EVERY
 			// stack is priced all the same - the second list is the snapshot with every switch on, and it is the one
 			// the client-thread trip below reads.
-			Stacks counted = stacksOf(bank, options);
+			Map<Integer, Integer> chosen = picksFor(bank);
+			Stacks counted = stacksOf(bank, options, chosen);
 			ViewOptions allOn = options.withCountCash(true).withCountUntradeables(true).withCountInventory(true)
 				.withCountGrandExchange(true).withCountBonds(true);
-			Stacks everything = allOn.equals(options) ? counted : stacksOf(bank, allOn);
+			Stacks everything = allOn.equals(options) ? counted : stacksOf(bank, allOn, chosen);
 			// 1.1.0 part G: the Items list can show the alch rows whatever "Include alch-only untradeables" says, so the
 			// alch-only stacks that switch keeps out of `counted` are handed to the rows as well - and to nothing else.
 			List<BankItem> droppedAlch = options.countUntradeables() ? Collections.<BankItem>emptyList()
-				: alchOnlyOf(stacksOf(bank, options.withCountUntradeables(true)).items);
+				: alchOnlyOf(stacksOf(bank, options.withCountUntradeables(true), chosen).items);
 			in = new Inputs(counted, everything, droppedAlch, cashOf(bank, options),
 				filter, options, snapshotBaselines, snapshotTables, inMemory, index, r0, r0Map, mapping, foldedNames, owners,
 				snapshotQuotes, snapshotTraded, liveDay, liveOn, liveFailed, nowMillis / 1000L,
 				new PricedBank(bank, bankPersist), snapshotD2, snapshotHour, snapshotPrints);
+			in.picks = chosen;
 		}
 		List<BankItem> all = in.everything.items;
 		if (all.isEmpty()) {
-			finish(generation, in, Lookups.EMPTY);
+			finish(generation, in, Lookups.EMPTY, Collections.<BankItem>emptyList());
 			return;
 		}
 		boolean anyTable = in.anyTable();
@@ -4175,7 +4234,14 @@ public class PriceService {
 		}
 		// R2: the tradeable parts of every untradeable stack in the snapshot, priced by exactly the same per-id
 		// rules - RuneLite's table, or the newest guide table for an id RuneLite rewrites (B001).
-		Parts parts = Parts.of(all);
+		// 1.4.0: the list's options of every held listed item are priced with them, picked or not.
+		List<BankItem> offers = offersOf(all, in.picks);
+		List<BankItem> partStacks = all;
+		if (!offers.isEmpty()) {
+			partStacks = new ArrayList<>(all);
+			partStacks.addAll(offers);
+		}
+		Parts parts = Parts.of(partStacks);
 		for (int i = 0; i < parts.ids.length; i++) {
 			parts.rewritten[i] = rewrittenByItemMapping(parts.ids[i]);
 		}
@@ -4196,7 +4262,8 @@ public class PriceService {
 			for (int i = 0; i < parts.ids.length; i++) {
 				parts.guide[i] = parts.rewritten[i] ? 0 : guidePrice(parts.ids[i]);
 			}
-			execute(() -> guarded(generation, () -> finish(generation, in, new Lookups(all, rewritten, guide, names, parts))));
+			execute(() -> guarded(generation,
+				() -> finish(generation, in, new Lookups(all, rewritten, guide, names, parts), offers)));
 		}));
 	}
 
@@ -4284,7 +4351,7 @@ public class PriceService {
 	 * @param lookups what the client-thread trip read, by canonical id: RuneLite's guide price, the members name,
 	 *                the B001 flag and the parts' guide prices; {@link Lookups#EMPTY} for an empty snapshot
 	 */
-	private void finish(long generation, Inputs in, Lookups lookups) {
+	private void finish(long generation, Inputs in, Lookups lookups, List<BankItem> offers) {
 		long[] guide = lookups.guideFor(in.items);
 		String[] names = lookups.namesFor(in.items);
 		Agreement against = agreement(in, guide, names);
@@ -4308,7 +4375,49 @@ public class PriceService {
 			warn("history-cells", "bank-portfolio-tracker: the net worth reading could not be worked out"
 				+ " - not recorded this time", e);
 		}
-		commit(generation, in, computed.withBankHistoryCells(cells), now, against, degraded);
+		Computed done = computed.withBankHistoryCells(cells);
+		done.references = references(in, offers, lookups, degraded, partPrices, figures);
+		done.highAlch = offers.stream().collect(Collectors.toMap(item -> item.id, item -> item.haPrice, (a, b) -> a));
+		commit(generation, in, done, now, against, degraded);
+	}
+
+	/**
+	 * One stack per option of every held listed item that has no parts of its own (1.4.0), grouped by item in the list's
+	 * order, each priced as if that option were picked.
+	 */
+	private static List<BankItem> offersOf(List<BankItem> stacks, Map<Integer, Integer> chosen) {
+		List<BankItem> offers = new ArrayList<>();
+		for (BankItem item : stacks) {
+			if (item == null || !item.untradeable) { continue; }
+			List<ReferencePrices.Option> options = ReferencePrices.shipped().options(item.id);
+			if (options.isEmpty()) { continue; }
+			// Parts it has from the pick are not its own.
+			Integer pick = chosen.get(item.id);
+			ReferencePrices.Option used = pick == null ? null : ReferencePrices.shipped().find(item.id, pick);
+			if (item.hasParts() && (used == null || !used.parts.equals(item.parts))) { continue; }
+			for (ReferencePrices.Option option : options) {
+				offers.add(withParts(item, option.parts));
+			}
+		}
+		return offers;
+	}
+
+	/** {@link Status#references()}: what each of {@link #offersOf}'s stacks came out worth; null where it did not. */
+	private Map<Integer, Long[]> references(Inputs in, List<BankItem> offers, Lookups lookups, boolean degraded,
+		PartPrices partPrices, Figures figures) {
+		if (offers.isEmpty()) { return Collections.emptyMap(); }
+		StackPrice[] prices = priceStacks(in, offers, lookups, null, degraded, partPrices, figures);
+		Map<Integer, Long[]> out = new HashMap<>();
+		int i = 0;
+		while (i < prices.length) {
+			int id = offers.get(i).id;
+			Long[] values = new Long[ReferencePrices.shipped().options(id).size()];
+			for (int n = 0; n < values.length; n++, i++) {
+				values[n] = prices[i].kind == StackKind.PARTS ? prices[i].cardUnit : null;
+			}
+			out.put(id, values);
+		}
+		return Collections.unmodifiableMap(out);
 	}
 
 	/**
@@ -4549,10 +4658,12 @@ public class PriceService {
 				Long unit = partsSum(item.parts, partPrices.now::get);
 				if (unit != null) {
 					// L4 for a parts stack: each part at the price its own row would carry. Every part with a guide price
-					// has a row price, so this sum is there whenever the guide sum is.
+					// has a row price, so only a picked price (1.4.0) can have no sum here: its ingredients cost more than the
+					// product sells for right now, and it is worth its alch value, never the guide's higher figure.
 					Long card = figures.active() ? partsSum(item.parts, partPrices.price::get) : unit;
-					boolean live = card != null && anyGraded(item.parts, partPrices.graded);
-					return new StackPrice(StackKind.PARTS, unit, card != null ? card : unit, live);
+					if (card != null) {
+						return new StackPrice(StackKind.PARTS, unit, card, anyGraded(item.parts, partPrices.graded));
+					}
 				}
 			}
 			Long alch = item.alchPrice();
@@ -4884,7 +4995,7 @@ public class PriceService {
 		if (parts == null || parts.isEmpty()) { return null; }
 		long sum = 0L;
 		for (BankItem.Part part : parts) {
-			if (part == null || part.quantity <= 0L) { return null; }
+			if (part == null || part.quantity == 0L) { return null; }
 			Long gp = price.apply(part.id);
 			if (gp == null || gp <= 0L) { return null; }
 			sum = PortfolioMath.clampedAdd(sum, clampedMultiply(gp, part.quantity) / part.divisor());
@@ -4892,7 +5003,7 @@ public class PriceService {
 		return sum <= 0L ? null : Long.valueOf(sum);
 	}
 
-	/** {@code gp x quantity} clamped at {@link Long#MAX_VALUE}; both operands are positive where this is called. */
+	/** {@code gp x quantity} clamped at {@link Long#MAX_VALUE}; a quantity is negative for an ingredient taken off (1.4.0). */
 	private static long clampedMultiply(long gp, long quantity) {
 		try {
 			return Math.multiplyExact(gp, quantity);
@@ -4940,6 +5051,9 @@ public class PriceService {
 			// The switches these figures were built under, published beside them (Q): a later setOptions has
 			// already scheduled its own computation, and this status must not claim its settings.
 			optionsUsed = in.options;
+			picksUsed = in.picks;
+			referencesUsed = computed.references;
+			highAlchUsed = computed.highAlch;
 			liveOnUsed = in.liveOn;
 			liveRows = computed.live;
 			guideRows = computed.guide();
@@ -5645,7 +5759,7 @@ public class PriceService {
 			reason = null;
 		}
 		Problem problem = problemOverride != null ? problemOverride : problemLocked();
-		return new Status(
+		Status built = new Status(
 			guideReadAtMillis,
 			bank.capturedAtMillis,
 			bank.capturedAtMillis > 0L,
@@ -5656,7 +5770,7 @@ public class PriceService {
 			rows.size(),
 			// Counted under the options the rows were computed with (Q5), so "n of m stacks" and the summary's own
 			// itemsTotal are the same m - less the stacks AV2 left out after pricing, which the snapshot cannot know of.
-			Math.max(0, itemCount(bank, optionsUsed) - leftOutRows),
+			Math.max(0, itemCount(bank, optionsUsed, picksUsed) - leftOutRows),
 			window,
 			loaded,
 			loaded ? baseline.bucketSeconds() : 0L,
@@ -5694,6 +5808,9 @@ public class PriceService {
 			// 1.2.4: the pouch hint - this account's held bank, never read off the bond screen.
 			loggedIn && bank.accountHash == loginHash && loginProfile.equals(bank.profileType)
 				&& BankSnapshot.isAccount(loginHash) && bank.pouchAtMillis <= 0L);
+		built.references = referencesUsed;
+		built.highAlch = highAlchUsed;
+		return built;
 	}
 
 	/**
@@ -5966,6 +6083,10 @@ public class PriceService {
 	 * untradeable follows that switch exactly as a banked one does ({@link #keep}).
 	 */
 	private static Stacks stacksOf(@Nullable BankSnapshot snapshot, ViewOptions options) {
+		return stacksOf(snapshot, options, Collections.<Integer, Integer>emptyMap());
+	}
+
+	private static Stacks stacksOf(@Nullable BankSnapshot snapshot, ViewOptions options, Map<Integer, Integer> chosen) {
 		boolean bonds = options.countBonds();
 		boolean carried = carriedMerges(snapshot, options);
 		boolean offered = exchangeMerges(snapshot, options);
@@ -5975,7 +6096,7 @@ public class PriceService {
 			if (!bonds) {
 				own.removeIf(item -> item != null && isBond(item.id));
 			}
-			return new Stacks(keep(ruled(own), options), Collections.<Integer, int[]>emptyMap());
+			return new Stacks(keep(ruled(own, chosen), options), Collections.<Integer, int[]>emptyMap());
 		}
 
 		Map<Integer, BankItem> merged = new LinkedHashMap<>();
@@ -5997,7 +6118,7 @@ public class PriceService {
 		}
 		List<BankItem> rows = new ArrayList<>(merged.values());
 		rows.sort(BankReader.BY_NAME_THEN_ID);
-		return new Stacks(keep(ruled(rows), options), splits);
+		return new Stacks(keep(ruled(rows, chosen), options), splits);
 	}
 
 	/** Whether {@code id} is one of the two bonds the "Include bonds" switch covers (release 1.2.4). */
@@ -6013,20 +6134,35 @@ public class PriceService {
 	private static BankItem bondRule(BankItem item) {
 		BankItem.Part part = new BankItem.Part(ItemID.OSRS_BOND, BOND_RULE_NUMERATOR, BOND_NAME);
 		part.per = BOND_RULE_DENOMINATOR;
-		return new BankItem(item.id, item.quantity, item.name, item.stackable, true, item.haPrice,
-			Collections.singletonList(part));
+		return withParts(item, Collections.singletonList(part));
 	}
 
-	/** {@code stacks} with every untradeable bond put under the bond rule; the list itself when it holds none. */
-	private static List<BankItem> ruled(List<BankItem> stacks) {
+	/** A copy of an untradeable stack priced by {@code parts}; the snapshot's own stack is never written to. */
+	private static BankItem withParts(BankItem item, List<BankItem.Part> parts) {
+		return new BankItem(item.id, item.quantity, item.name, item.stackable, true, item.haPrice, parts);
+	}
+
+	/**
+	 * {@code stacks} with every untradeable bond put under the bond rule, and every untradeable stack with no parts of
+	 * its own and a picked reference price (1.4.0) given that option's parts; the list itself when there is neither.
+	 */
+	private static List<BankItem> ruled(List<BankItem> stacks, Map<Integer, Integer> chosen) {
 		List<BankItem> out = null;
 		for (int i = 0; i < stacks.size(); i++) {
 			BankItem item = stacks.get(i);
-			if (item != null && item.id == ItemID.OSRS_BOND_UNTRADEABLE) {
+			if (item == null) { continue; }
+			BankItem changed = null;
+			if (item.id == ItemID.OSRS_BOND_UNTRADEABLE) {
+				changed = bondRule(item);
+			} else if (item.untradeable && !item.hasParts() && chosen.containsKey(item.id)) {
+				ReferencePrices.Option option = ReferencePrices.shipped().find(item.id, chosen.get(item.id));
+				changed = option == null ? null : withParts(item, option.parts);
+			}
+			if (changed != null) {
 				if (out == null) {
 					out = new ArrayList<>(stacks);
 				}
-				out.set(i, bondRule(item));
+				out.set(i, changed);
 			}
 		}
 		return out == null ? stacks : out;
@@ -6179,22 +6315,16 @@ public class PriceService {
 	 * rule is counted here and taken off again by {@link #buildStatusLocked} ({@link #leftOutRows}, AV2): only
 	 * pricing can tell.
 	 */
-	private static int itemCount(@Nullable BankSnapshot snapshot, ViewOptions options) {
+	private static int itemCount(@Nullable BankSnapshot snapshot, ViewOptions options, Map<Integer, Integer> chosen) {
 		if (snapshot == null || snapshot.items == null) { return 0; }
 		if (carriedMerges(snapshot, options) || exchangeMerges(snapshot, options) || pouchMerges(snapshot, options)
 			|| !options.countBonds()) {
-			return stacksOf(snapshot, options).items.size();
+			return stacksOf(snapshot, options, chosen).items.size();
 		}
 		if (options.countUntradeables()) { return snapshot.items.size(); }
-		// AV1: an untradeable stack with tradeable parts is offered to the computation whatever the switch says,
-		// so it is one of the stacks counted here too; only the alch-only ones wait for the switch.
-		int count = 0;
-		for (BankItem item : snapshot.items) {
-			if (!alchOnly(item)) {
-				count++;
-			}
-		}
-		return count;
+		// AV1: an untradeable stack with tradeable parts, or a picked price (1.4.0), is offered to the computation whatever
+		// the switch says; only the alch-only ones wait for the switch.
+		return keep(ruled(snapshot.items, chosen), options).size();
 	}
 
 	/**

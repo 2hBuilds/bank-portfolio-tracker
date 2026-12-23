@@ -1,6 +1,7 @@
 package com.bankpricemovement;
 
 import java.util.Arrays;
+import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 
 /**
@@ -74,6 +75,14 @@ final class PriceSeries {
 		long[] none = new long[n];
 		Arrays.fill(none, -1L);
 		return new PriceSeries(Arrays.copyOf(times, n), Arrays.copyOf(sum, n), none);
+	}
+
+	/** The points whose price is above nothing; this series itself when they all are. */
+	PriceSeries positive() {
+		int[] keep = IntStream.range(0, t.length).filter(i -> p[i] > 0L).toArray();
+		if (keep.length == t.length) { return this; }
+		return new PriceSeries(Arrays.stream(keep).mapToLong(i -> t[i]).toArray(),
+			Arrays.stream(keep).mapToLong(i -> p[i]).toArray(), Arrays.stream(keep).mapToLong(i -> v[i]).toArray());
 	}
 
 	/** The index of the point nearest in time to {@code seconds}. */

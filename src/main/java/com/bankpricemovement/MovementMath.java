@@ -321,9 +321,9 @@ public final class MovementMath {
 	 * with dashes), and equal keys fall back to name then id so the list never shuffles between two
 	 * recomputes of the same data.
 	 *
-	 * <p><b>An ALCH row sorts after every other row</b> (1.1.0 part G, G-5), those with no key included, in all four
-	 * columns and both directions: it never moved and its price is a constant, so it has no place among the items whose
-	 * price is a series. Among themselves the alch rows order by the rules above.
+	 * <p><b>In the two CHANGE columns an ALCH row sorts after every other row</b>, those with no key included, in both
+	 * directions: it never moved. In the two PRICE columns it stands where its value puts it (the user, 2026-12-22: 20m of
+	 * Crystal shards counted in the total and stood at the bottom of "Stack price"; 1.1.0's G-5 had it last everywhere).
 	 *
 	 * <p><b>The % and gp columns are ONE list</b> (the user, 2026-10-07, on the first live look at 1.2.0: "sort as 1
 	 * list and not a separate second list for problem ones"): a {@link Grade#SOFT} figure sorts by its figure like any
@@ -345,10 +345,11 @@ public final class MovementMath {
 	 */
 	public static Comparator<MovementRow> comparator(SortMode sort, boolean descending) {
 		SortMode used = sort == null ? SortMode.PERCENT_MOVE : sort;
+		boolean alchLast = used == SortMode.PERCENT_MOVE || used == SortMode.GP_MOVE;
 
 		return (a, b) -> {
-			boolean alchA = isAlch(a);
-			boolean alchB = isAlch(b);
+			boolean alchA = alchLast && isAlch(a);
+			boolean alchB = alchLast && isAlch(b);
 			if (alchA != alchB) { return alchA ? 1 : -1; }
 
 			Double keyA = key(a, used);

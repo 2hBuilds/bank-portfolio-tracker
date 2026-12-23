@@ -7,6 +7,8 @@ import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Named;
 import javax.swing.SwingUtilities;
+import java.util.TreeMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -35,6 +37,7 @@ import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ClientShutdown;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.ProfileChanged;
+import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
@@ -1024,6 +1027,7 @@ public class BankPriceMovementPlugin extends Plugin {
 		sentHash = hash;
 		sentProfile = p;
 		s.setLoggedIn(true, hash, p);
+		s.setReferences(storedReferences());
 	}
 
 	/**
@@ -2562,6 +2566,12 @@ public class BankPriceMovementPlugin extends Plugin {
 			public void saveChartHintSeen() { saveColour("chartHintSeen", true); }
 
 			@Override
+			public Map<Integer, Integer> references() { return storedReferences(); }
+
+			@Override
+			public void saveReference(int itemId, int productId) { storeReference(itemId, productId); }
+
+			@Override
 			public SidebarView loadStartTab() { return startTabFromConfig(); }
 
 			@Override
@@ -2691,6 +2701,50 @@ public class BankPriceMovementPlugin extends Plugin {
 			cm.setConfiguration(BankPriceMovementConfig.GROUP, key, value);
 		} finally {
 			prefsWriter = outer;
+		}
+	}
+
+	/** A stored setting of RuneLite's own per account, with no settings item (1.4.0). */
+	private static final String REFERENCES_KEY = "references";
+
+	private Map<Integer, Integer> storedReferences() {
+		ConfigManager cm = configManager;
+		if (cm == null || !BankSnapshot.isAccount(accountHash)) { return new TreeMap<>(); }
+		return ReferencePrices.shipped().parse(cm.getRSProfileConfiguration(BankPriceMovementConfig.GROUP, REFERENCES_KEY));
+	}
+
+	private void storeReference(int itemId, int productId) {
+		ConfigManager cm = configManager;
+		if (cm == null || !BankSnapshot.isAccount(accountHash)) { return; }
+		Map<Integer, Integer> picks = storedReferences();
+		if (productId > 0) {
+			picks.put(itemId, productId);
+		} else {
+			picks.remove(itemId);
+		}
+		Thread outer = prefsWriter;
+		prefsWriter = Thread.currentThread();
+		try {
+			if (picks.isEmpty()) {
+				cm.unsetRSProfileConfiguration(BankPriceMovementConfig.GROUP, REFERENCES_KEY);
+			} else {
+				cm.setRSProfileConfiguration(BankPriceMovementConfig.GROUP, REFERENCES_KEY, ReferencePrices.format(picks));
+			}
+		} finally {
+			prefsWriter = outer;
+		}
+		PriceService s = service;
+		if (s != null) {
+			s.setReferences(picks);
+		}
+	}
+
+	/** RuneLite has moved to another account's settings: its picks are read again. At a logout it moves to none: they stand. */
+	@Subscribe
+	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event) {
+		PriceService s = service;
+		if (s != null && sentLoggedIn && event.getNewProfile() != null) {
+			s.setReferences(storedReferences());
 		}
 	}
 

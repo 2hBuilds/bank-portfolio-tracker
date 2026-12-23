@@ -617,13 +617,12 @@ public class ListOptionsTest
 	// ---------------------------------------------------------------- G5: the sort
 
 	/**
-	 * G5: an alch row sorts after every other row - a row with no key and a row with no price included - in all four columns and
-	 * both directions; among themselves the alch rows keep the rules the other rows have.
+	 * G5: in the two CHANGE columns an alch row sorts after every other row - a row with no key and a row with no price
+	 * included - in both directions; among themselves the alch rows keep the rules the other rows have.
 	 */
 	@Test
-	public void g5_anAlchRowSortsAfterEveryOtherRowInEveryColumnAndDirection()
+	public void g5_anAlchRowSortsAfterEveryOtherRowInTheChangeColumns()
 	{
-		// A cheap alch row (500) and a dear one (900,000): by price the dear one would lead every ascending or descending list.
 		final MovementRow dear = alch(23_975, "Crystal body", 1, 900_000L);
 		final MovementRow flat = new MovementRow(13, "Flat", 5, false, 2_000L, 2_000L, 0L, 0.0d, 10_000L,
 			MovementRow.PriceSource.GUIDE);
@@ -632,7 +631,8 @@ public class ListOptionsTest
 		final MovementRow noPrice = new MovementRow(15, "No price", 1, false, null, null, null, null, 0L,
 			MovementRow.PriceSource.NONE);
 		final List<MovementRow> all = Arrays.asList(CAPE, dear, CLAWS, noPrice, PENNY, DRAMEN, noMove, flat);
-		for (SortMode sort : SortMode.values())
+		final List<SortMode> changes = Arrays.asList(SortMode.PERCENT_MOVE, SortMode.GP_MOVE);
+		for (SortMode sort : changes)
 		{
 			for (boolean descending : new boolean[]{true, false})
 			{
@@ -649,7 +649,7 @@ public class ListOptionsTest
 			}
 		}
 		// Through the filter the service applies, too: the same rows, the same place.
-		for (SortMode sort : SortMode.values())
+		for (SortMode sort : changes)
 		{
 			final List<MovementRow> applied = MovementMath.apply(all, RowFilter.DEFAULT.withSort(sort).withDescending(false));
 			assertEquals(sort + ": the four rows with a price and the three alch rows (the row with no price is dropped)", 7,
@@ -657,6 +657,35 @@ public class ListOptionsTest
 			assertTrue(sort + ": the last three are alch", MovementMath.isAlch(applied.get(4)) && MovementMath.isAlch(applied.get(5))
 				&& MovementMath.isAlch(applied.get(6)));
 		}
+	}
+
+	/**
+	 * The user's Crystal shards (2026-12-22): in the two PRICE columns an alch row stands where its value puts it, like any
+	 * other row, both ways round; a row with no price is still last.
+	 */
+	@Test
+	public void anAlchRowStandsAtItsValueInThePriceColumns()
+	{
+		final MovementRow shards = alch(23_962, "Crystal shard", 3_334, 6_000L);
+		final MovementRow whip = new MovementRow(4_151, "Abyssal whip", 1, false, 665_115L, 665_115L, 0L, 0.0d, 665_115L,
+			MovementRow.PriceSource.GUIDE);
+		final MovementRow sharks = new MovementRow(385, "Shark", 787, false, 734L, 734L, 0L, 0.0d, 577_658L,
+			MovementRow.PriceSource.GUIDE);
+		final MovementRow noPrice = new MovementRow(15, "No price", 1, false, null, null, null, null, 0L,
+			MovementRow.PriceSource.NONE);
+		final List<MovementRow> all = Arrays.asList(noPrice, sharks, shards, whip);
+
+		assertEquals(Arrays.asList(shards, whip, sharks, noPrice), sortedBy(all, SortMode.STACK_VALUE, true));
+		assertEquals(Arrays.asList(sharks, whip, shards, noPrice), sortedBy(all, SortMode.STACK_VALUE, false));
+		assertEquals(Arrays.asList(whip, shards, sharks, noPrice), sortedBy(all, SortMode.UNIT_PRICE, true));
+		assertEquals(Arrays.asList(sharks, shards, whip, noPrice), sortedBy(all, SortMode.UNIT_PRICE, false));
+	}
+
+	private static List<MovementRow> sortedBy(List<MovementRow> rows, SortMode sort, boolean descending)
+	{
+		final List<MovementRow> sorted = new ArrayList<>(rows);
+		sorted.sort(MovementMath.comparator(sort, descending));
+		return sorted;
 	}
 
 	private static int indexOfFirstAlch(List<MovementRow> rows)

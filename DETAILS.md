@@ -128,8 +128,8 @@ Click the row for the exact number.
   Click it again and the row folds back to its usual height. It opens as tall as it needs to be and pushes the
   rows under it down - nothing covers anything, and it stays open while you read it and scroll past it.
 
-  **The price chart** (1.3.0). A row for an item the wiki has a price history for - anything priced as a tradeable item, and
-  an untradeable item valued as ONE kind of part - opens into the item's chart instead of that text: the price over the
+  **The price chart** (1.3.0; parts sums and larger text in 1.3.1). A row for an item the wiki has a price history for - anything priced as a tradeable item, and
+  an untradeable item valued as up to four kinds of tradeable part - opens into the item's chart instead of that text: the price over the
   range you pick (buttons *1d 7d 30d 90d 180d*, starting on 30d whatever the window chips say; the range you pick is remembered for that
   item while the panel is open), a dashed line at the range's first price with the line and its fill in your up colour above
   it and your down colour below it, the high and the low marked, a *Low ... High* bar showing where the price sits, then the
@@ -138,7 +138,7 @@ Click the row for the exact number.
   wiki for that item's price history** (`prices.runescape.wiki`, one request for each of up to three steps: 1h for 1d and 7d,
   6h for 30d and 90d, 24h for 180d); closed rows ask for nothing, answers are kept in memory for ten minutes and never
   written to disk. While the amounts are hidden every figure in the chart is masked. A row with nothing to chart - alch-only
-  items, coins, several kinds of part, or a wiki that cannot be reached - shows the text above.
+  items, coins, more than four kinds of part, or a wiki that cannot be reached - shows the text above.
 - Open as many rows as you like. Each one remembers, so refreshing, re-sorting, changing the window or setting
   a price band leaves them open. Nothing in the panel opens a hover over a row - the detail is on the page, one
   click away, which is also where you read an item's name when it is too long to fit on the row.
@@ -179,8 +179,8 @@ remembered between sessions, and it works on the list the panel already has, so 
 
 **List options** (1.1.0). At the right end of the search box sits the options icon. Press it for a menu with *Show
 alch-only items* and the *Up colour* and *Down colour* swatches (the same two as in the settings menu). Alch-only
-untradeables never move, so by default they are not listed; tick the box to list them, always after every other
-row, whichever column you sort on. Searching finds an alch-only item either way. The tick changes the list and the
+untradeables never move, so by default they are not listed; tick the box to list them. Sorted by a change they come
+after every other row; sorted by *Item price* or *Stack price* they stand where their value puts them. Searching finds an alch-only item either way. The tick changes the list and the
 count under the card and nothing else: what the Bank value and the Net Worth History count is still decided by
 *Include alch-only untradeables*.
 
@@ -420,6 +420,14 @@ above): off by default. A row at an alch value is tagged *alch* where the moveme
 every other row. The ones at an alch value never appear in a percentage or a gp move: there is no earlier price to
 compare an alch value with.
 
+**Get reference price from.** Some untradeables are only worth something through what they can be made into, the
+Crystal shard for one. For the ones on the plugin's built-in list, right-click the row and choose *Get reference price
+from*. A side list opens: *High alch* first, then what the item can be made into, dearest first, each with the level
+it takes and its price for one of the item. The one you click becomes the item's price on this account, and the open row
+says *Price from* and its name. The price is the product less any other ingredients, so it moves and charts like any
+other row. Pick *High alch* to go back. A picked item is always counted and listed. A choice with no price is greyed
+out, and if the price of your pick cannot be worked out, the item shows its alch value until it can.
+
 **What you are carrying counts too.** *Include inventory and worn items* is **on by default**: the items in your
 inventory and the items you are wearing are valued and listed exactly like the bank's own stacks, by the same
 rules - noted stacks fold onto the item they note, coins and platinum tokens in hand are worth face value and
@@ -568,8 +576,8 @@ follows.
 | Show change in gp | The bank's gp change for the chosen window. |
 | Show change in % | The bank's percentage change for the chosen window. |
 | Include coins and platinum tokens | Coins and platinum tokens (1,000 gp each) count in the bank value. On by default. |
-| Include alch-only untradeables | Counts untradeables with no tradeable parts, at alch value, in the Bank value and the Net Worth History. Off by default. It does not decide whether they are listed - see *Show alch-only items*. Untradeables made from tradeable items always count, at their parts' prices. |
-| Show alch-only items | Lists untradeables with no tradeable parts, at alch value, after the other rows. Off by default. Searching finds them either way. The tick is in the *List options* menu at the end of the search box. |
+| Include alch-only untradeables | Counts untradeables with no tradeable parts, at alch value, in the Bank value and the Net Worth History. Off by default. It does not decide whether they are listed - see *Show alch-only items*. Untradeables made from tradeable items always count, at their parts' prices, and so does an item with a price picked under *Get reference price from*. |
+| Show alch-only items | Lists untradeables with no tradeable parts, at alch value. Off by default. Searching finds them either way. The tick is in the *List options* menu at the end of the search box. An item with a price picked under *Get reference price from* is listed either way. |
 | Include inventory and worn items | Items in your inventory and worn items count in the bank value and are listed with the bank's stacks. They are read when you open or close the bank, or press Refresh. On by default. |
 | Include Grand Exchange offers | Items in your Grand Exchange offers, and the coins committed to them or waiting to be collected, count in the bank value and are listed with the bank's stacks. They are read when you close the bank or press Refresh. On by default. |
 | Include bonds | Bonds count in the bank value and are listed with the bank's stacks: tradeable and untradeable, in the bank, the inventory, Grand Exchange offers and the bond pouch. An untradeable bond counts at 90% of a tradeable one. The pouch is read while the *Your Bonds* screen is open. On by default. |

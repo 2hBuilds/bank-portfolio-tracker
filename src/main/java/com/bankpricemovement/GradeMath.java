@@ -490,13 +490,16 @@ final class GradeMath {
 		LocalDate nowDay = null;
 		LocalDate thenDay = null;
 		for (BankItem.Part part : parts) {
-			GradedMove move = part == null || part.quantity <= 0L ? null : moveOf.apply(part.id);
+			GradedMove move = part == null || part.quantity == 0L ? null : moveOf.apply(part.id);
 			if (move == null || !move.hasFigure()) {
 				return new GradedMove(Grade.NONE, GradeWords.NO_TRADES, null, null, null, false, null, null, null, null,
 					null);
 			}
-			then = PortfolioMath.clampedAdd(then, clampedMultiply(move.thenMark(), part.quantity) / part.divisor());
-			now = PortfolioMath.clampedAdd(now, clampedMultiply(move.price(), part.quantity) / part.divisor());
+			// 1.4.0: an ingredient has a negative quantity and is taken off.
+			long sign = Long.signum(part.quantity);
+			long quantity = Math.abs(part.quantity);
+			then = PortfolioMath.clampedAdd(then, sign * (clampedMultiply(move.thenMark(), quantity) / part.divisor()));
+			now = PortfolioMath.clampedAdd(now, sign * (clampedMultiply(move.price(), quantity) / part.divisor()));
 			if (move.grade() == Grade.SOFT && grade == Grade.SOLID) {
 				grade = Grade.SOFT;
 				word = move.word();
@@ -507,8 +510,9 @@ final class GradeMath {
 				thenDay = move.thenDay();
 			}
 		}
-		if (then <= 0L) {
-			return new GradedMove(Grade.NONE, GradeWords.NO_TRADES, null, null, null, false, null, null, null, null, null);
+		if (then <= 0L || now <= 0L) {
+			// Every part traded, but a picked price's ingredients outweighed its product: a dash, and no word for it.
+			return new GradedMove(Grade.NONE, "", null, null, null, false, null, null, null, null, null);
 		}
 		return new GradedMove(grade, word, now / (double) then - 1.0d, then, now - then, fallback, null, null, nowDay,
 			thenDay, null);

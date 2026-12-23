@@ -7269,6 +7269,41 @@ public class BankPriceMovementWiringTest
 		f.set(plugin, value);
 	}
 
+	/**
+	 * Release 1.4.0: the picked reference prices are RuneLite's per-account setting, read when its account settings change.
+	 * At a logout RuneLite moves to NO account's settings while the plugin may still count the player as logged in: the picks
+	 * stand then, or every picked item would drop back to its alch value and a last reading would save that.
+	 */
+	@Test
+	public void theReferencePicksAreReadPerAccountAndStandAtALogout() throws Exception
+	{
+		final BankPriceMovementPlugin plugin = new BankPriceMovementPlugin();
+		final ConfigManager cm = mock(ConfigManager.class);
+		final PriceService service = mock(PriceService.class);
+		set(plugin, "configManager", cm);
+		set(plugin, "service", service);
+		set(plugin, "accountHash", -42L);
+		set(plugin, "sentLoggedIn", true);
+		when(cm.getRSProfileConfiguration(BankPriceMovementConfig.GROUP, "references")).thenReturn("23962=23685,1=2,junk");
+
+		plugin.onRuneScapeProfileChanged(new net.runelite.client.events.RuneScapeProfileChanged("rsprofile.a", null));
+		verify(service, never()).setReferences(any());
+
+		plugin.onRuneScapeProfileChanged(new net.runelite.client.events.RuneScapeProfileChanged(null, "rsprofile.a"));
+		verify(service).setReferences(Collections.singletonMap(23962, 23685));
+
+		final BankPriceMovementPanel.Prefs prefs = plugin.configPrefs();
+		prefs.saveReference(28285, 28307);
+		verify(cm).setRSProfileConfiguration(BankPriceMovementConfig.GROUP, "references", "23962=23685,28285=28307");
+		prefs.saveReference(23962, 0);
+		verify(cm).unsetRSProfileConfiguration(BankPriceMovementConfig.GROUP, "references");
+
+		// Nobody logged in: nothing is written.
+		set(plugin, "accountHash", 0L);
+		prefs.saveReference(28285, 28307);
+		verify(cm, times(1)).setRSProfileConfiguration(anyString(), anyString(), any());
+	}
+
 	private static Object field(BankPriceMovementPlugin plugin, String field) throws Exception
 	{
 		final Field f = BankPriceMovementPlugin.class.getDeclaredField(field);
