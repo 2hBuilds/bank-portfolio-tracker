@@ -1848,13 +1848,15 @@ public class BankPriceMovementPanelTest
 			// "Reset to default" is not among them - AH2 made it a button in the bottom row beside OK, so it is a child of
 			// that row and not an entry. (Addendum AH's "Show hover text" stood here, the last ITEM, until release 1.2.0.)
 			// 1.1.0 part C: the net worth chart's switch, last of the items, under its caption.
-			BankPriceMovementPanel.SINGLE_CHART_COLOUR_TEXT), itemTexts(menu));
+			BankPriceMovementPanel.SINGLE_CHART_COLOUR_TEXT,
+			"Sidebar icon", "Bars with 2h coin", "Bars only", "Stacks with 2h coin", "Stacks only",
+			"Bag with 2h coin", "Bag only"), itemTexts(menu));
 		// Z2: the switches, with the preset row among them and, under everything, addendum AB's OK row carrying AH2's
 		// "Reset to default" button at its left end.
 		assertEquals("eleven items and the list of six (release 1.2.4 moved the six switches into one list) (1.1.0 part A took Refresh and the"
 			+ " start-tab dots out, part B added the two colour rows, part C the Single chart colour row, part H the three colour presets,"
 			+ " part J Slot 1 and its save row; release 1.2.0 took the hover item out), the \"Net worth chart\" and \"Colour presets\""
-			+ " captions, the preset row, the OK row, the header and five separators (part J's above Up colour is the fifth)", 22,
+			+ " captions, the preset row, the sidebar icon list, the OK row, the header and six separators (part J's above Up colour is the fifth)", 24,
 			menu.getComponentCount());
 		assertTrue("1.0.8: the header's rule first, under the name and the version", menu.getComponent(1) instanceof JSeparator);
 		assertTrue("the second is between the colour presets and the list of six", menu.getComponent(14) instanceof JSeparator);
@@ -2639,7 +2641,10 @@ public class BankPriceMovementPanelTest
 			// Release 1.2.4: and Include bonds after that, the last of the group.
 			"Include bonds",
 			// 1.1.0 part C: the net worth chart's switch, under its caption and last of the items.
-			"Single chart colour"), texts);
+			"Single chart colour",
+			// Release 1.4.0: the sidebar button's picture, a list of six.
+			"Sidebar icon", "Bars with 2h coin", "Bars only", "Stacks with 2h coin", "Stacks only",
+			"Bag with 2h coin", "Bag only"), texts);
 		for (String gone : new String[]{"Show bank move (gp)", "Show bank move (%)", "Live prices",
 			"Count coins and platinum", "Count untradeable items", "Show holding value on rows"})
 		{
@@ -2662,7 +2667,7 @@ public class BankPriceMovementPanelTest
 		assertEquals("eleven items and the list of six (release 1.2.4 moved the six switches into one list) (1.0.9 part 3's Grand Exchange"
 			+ " switch, 1.1.0 part B's two colour rows, part C's Single chart colour row, part H's three colour presets and part J's"
 			+ " Slot 1 and save row among them; release 1.2.0 took the hover item out), the \"Net worth chart\" and \"Colour presets\""
-			+ " captions, the preset row, the OK row, the header and five separators", 22, panel.heroMenu().getComponentCount());
+			+ " captions, the preset row, the sidebar icon list, the OK row, the header and six separators", 24, panel.heroMenu().getComponentCount());
 	}
 
 	/**
@@ -3762,7 +3767,7 @@ public class BankPriceMovementPanelTest
 				lists.add(i);
 			}
 		}
-		assertEquals("exactly one list in the menu, at 15", Arrays.asList(15), lists);
+		assertEquals("the list of six at 15 and, since 1.4.0, the sidebar icon's at 22", Arrays.asList(15, 22), lists);
 		assertTrue("a rule above it", menu.getComponent(14) instanceof JSeparator);
 		assertTrue("and a rule below it", menu.getComponent(16) instanceof JSeparator);
 		final JMenu counts = (JMenu) menu.getComponent(15);
@@ -3808,7 +3813,7 @@ public class BankPriceMovementPanelTest
 		build();
 		final JPopupMenu menu = panel.heroMenu();
 		assertEquals("eleven items and the list of six (release 1.2.4 moved the six switches into one list), the \"Net worth chart\" and"
-			+ " \"Colour presets\" captions, the preset row, the OK row, the header and five separators", 22, menu.getComponentCount());
+			+ " \"Colour presets\" captions, the preset row, the sidebar icon list, the OK row, the header and six separators", 24, menu.getComponentCount());
 		// 1.0.8: the header (the name over the version) and its rule come first, so everything else sits two places
 		// lower than before it.
 		assertTrue("the header's rule", menu.getComponent(1) instanceof JSeparator);
@@ -3820,9 +3825,11 @@ public class BankPriceMovementPanelTest
 		assertTrue(menu.getComponent(18) instanceof JSeparator);
 		assertTrue(texts(menu.getComponent(19)).contains(BankPriceMovementPanel.NET_WORTH_CHART_TEXT));
 		assertEquals(BankPriceMovementPanel.SINGLE_CHART_COLOUR_TEXT, ((JMenuItem) menu.getComponent(20)).getText());
+		assertTrue("1.4.0: a rule, then the sidebar icon list", menu.getComponent(21) instanceof JSeparator);
+		assertTrue(menu.getComponent(22) instanceof SidebarIconMenu);
 		assertSame("and the OK row under all of those (AB2), the menu's last thing again - the user moved the version"
-			+ " lines to the top (2026-09-30)", panel.okRow(), menu.getComponent(21));
-		assertEquals(21, menu.getComponentCount() - 1);
+			+ " lines to the top (2026-09-30)", panel.okRow(), menu.getComponent(23));
+		assertEquals(23, menu.getComponentCount() - 1);
 		assertFalse("the row is no menu element - which is what makes the popup window focusable",
 			panel.presetRow() instanceof MenuElement);
 		assertEquals("the caption addendum AB line AB3 asks for, pinned", "Preset price ranges",
@@ -4292,7 +4299,7 @@ public class BankPriceMovementPanelTest
 			}
 		}
 		assertEquals("eleven items and the list of six (release 1.2.4 moved the six switches into one list), the \"Net worth chart\" and"
-			+ " \"Colour presets\" captions, the preset row, the OK row, the header and five rules", 22, menu.getComponentCount());
+			+ " \"Colour presets\" captions, the preset row, the sidebar icon list, the OK row, the header and six rules", 24, menu.getComponentCount());
 
 		final Container header = (Container) menu.getComponent(0);
 		assertEquals("the name, the version and the row of link marks", 3, header.getComponentCount());
@@ -4394,13 +4401,16 @@ public class BankPriceMovementPanelTest
 			// before 1.0.9 are in this record, so no item; since part C its one item is Single chart colour, under the
 			// caption), the rule above the caption, and the preset row above the rule (addendum AH's hover switch stood
 			// between them until release 1.2.0 deleted it).
-			assertEquals("directly under the 'Single chart colour' item", BankPriceMovementPanel.SINGLE_CHART_COLOUR_TEXT,
-				((JMenuItem) menu.getComponent(menu.getComponentCount() - 2)).getText());
+			assertTrue("1.4.0: directly under the sidebar icon list and its rule",
+				menu.getComponent(menu.getComponentCount() - 2) instanceof SidebarIconMenu
+					&& menu.getComponent(menu.getComponentCount() - 3) instanceof JSeparator);
+			assertEquals("under the 'Single chart colour' item", BankPriceMovementPanel.SINGLE_CHART_COLOUR_TEXT,
+				((JMenuItem) menu.getComponent(menu.getComponentCount() - 4)).getText());
 			assertTrue("...under the 'Net worth chart' caption",
-				texts(menu.getComponent(menu.getComponentCount() - 3)).contains(BankPriceMovementPanel.NET_WORTH_CHART_TEXT));
-			assertTrue("...under its rule", menu.getComponent(menu.getComponentCount() - 4) instanceof JSeparator);
+				texts(menu.getComponent(menu.getComponentCount() - 5)).contains(BankPriceMovementPanel.NET_WORTH_CHART_TEXT));
+			assertTrue("...under its rule", menu.getComponent(menu.getComponentCount() - 6) instanceof JSeparator);
 			assertSame("...and the preset row above that", panel.presetRow(),
-				menu.getComponent(menu.getComponentCount() - 5));
+				menu.getComponent(menu.getComponentCount() - 7));
 			assertFalse("a row and not a menu element, like the preset row above it",
 				panel.okRow() instanceof MenuElement);
 			assertEquals("the word addendum AB line AB2 asks for, pinned", "OK", BankPriceMovementPanel.OK_TEXT);
@@ -7047,9 +7057,9 @@ public class BankPriceMovementPanelTest
 			assertEquals("the Min box holds only its text field: no x", 1, panel.minField().getComponentCount());
 			box.setText("r");
 			assertFalse("typed in: the placeholder goes", box.getText().isEmpty());
-			assertEquals("the settings menu is 22 components (27 before release 1.2.4 moved the six switches into one list, 26 before"
+			assertEquals("the settings menu is 24 components (22 before release 1.4.0's sidebar icon list and its rule, 27 before release 1.2.4 moved the six switches into one list, 26 before"
 				+ " release 1.2.0 took the hover item out, 24 before 1.1.0 part J's rule and Slot 1 rows, 20 before part H's colour presets"
-				+ " caption and three rows, 21 before part A, 17 after it, 19 before part C)", 22,
+				+ " caption and three rows, 21 before part A, 17 after it, 19 before part C)", 24,
 				panel.heroMenu().getComponentCount());
 		});
 		assertTrue("nothing is stored for a search", prefs.saves.isEmpty() && prefs.optionSaves.isEmpty()

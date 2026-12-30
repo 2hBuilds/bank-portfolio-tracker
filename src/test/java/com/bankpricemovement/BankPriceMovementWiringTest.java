@@ -465,6 +465,52 @@ public class BankPriceMovementWiringTest
 	// ---------------------------------------------------------------- lifecycle
 
 	/**
+	 * Release 1.4.0: the button wears the picture the setting names, from start-up on, and a change swaps it for one with the
+	 * same words, place and panel. A change to the picture it already wears swaps nothing, and nothing happens after shutDown.
+	 */
+	@Test
+	public void theSidebarIconSettingSwapsTheButton() throws Exception
+	{
+		final Fixture f = new Fixture(false);
+		when(f.config.sidebarIcon()).thenReturn(SidebarIcon.STACKS_COIN);
+		onEdt(f.plugin::startUp);
+		final ArgumentCaptor<NavigationButton> nav = ArgumentCaptor.forClass(NavigationButton.class);
+		verify(f.clientToolbar).addNavigation(nav.capture());
+		final NavigationButton first = nav.getValue();
+		assertTrue("start-up reads the setting", samePixels(NavIcon.create(SidebarIcon.STACKS_COIN), first.getIcon()));
+
+		when(f.config.sidebarIcon()).thenReturn(SidebarIcon.MONEYBAG);
+		f.plugin.onConfigChanged(configChanged(BankPriceMovementConfig.GROUP, "sidebarIcon"));
+		onEdt(() -> { });
+		verify(f.clientToolbar).removeNavigation(first);
+		verify(f.clientToolbar, times(2)).addNavigation(nav.capture());
+		final NavigationButton second = nav.getValue();
+		assertTrue(samePixels(NavIcon.create(SidebarIcon.MONEYBAG), second.getIcon()));
+		assertEquals(first.getTooltip(), second.getTooltip());
+		assertEquals(first.getPriority(), second.getPriority());
+		assertEquals("the same sidebar behind it", first.getPanel(), second.getPanel());
+
+		f.plugin.onConfigChanged(configChanged(BankPriceMovementConfig.GROUP, "sidebarIcon"));
+		onEdt(() -> { });
+		verify(f.clientToolbar, times(2)).addNavigation(any());
+
+		f.plugin.configPrefs().saveSidebarIcon(SidebarIcon.BARS);
+		verify(f.configManager).setConfiguration(BankPriceMovementConfig.GROUP, "sidebarIcon", SidebarIcon.BARS);
+
+		onEdt(f.plugin::shutDown);
+		verify(f.clientToolbar).removeNavigation(second);
+		when(f.config.sidebarIcon()).thenReturn(SidebarIcon.BARS);
+		f.plugin.onConfigChanged(configChanged(BankPriceMovementConfig.GROUP, "sidebarIcon"));
+		onEdt(() -> { });
+		verify(f.clientToolbar, times(2)).addNavigation(any());
+	}
+
+	private static boolean samePixels(java.awt.image.BufferedImage a, java.awt.image.BufferedImage b)
+	{
+		return Arrays.equals(a.getRGB(0, 0, 16, 16, null, 0, 16), b.getRGB(0, 0, 16, 16, null, 0, 16));
+	}
+
+	/**
 	 * C36/C37 with every injected collaborator mocked: the sidebar button goes on, and {@code shutDown} takes
 	 * exactly it off again. Nothing here touches the disk - {@link PriceStore} creates its directory on the
 	 * first WRITE - and nothing runs on the executor, which is a mock.

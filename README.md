@@ -19,6 +19,7 @@
 - **Live prices:** guide prices plus the last 24 hours of trades.
 - **Sort, search and filter:** by change, price or stack value; by name; 100k+, 1m+, 10m+ or your own range.
 - **Your colours:** presets, including one for colour-blind players, or your own.
+- **Your icon:** bars, coin stacks or a moneybag on the sidebar button, with or without the 2h coin.
 - **Streamer mode:** the eye hides every gp amount.
 - **No lag while banking:** your bank is read once per visit.
 - **Every account apart:** each keeps its own bank and history.

@@ -224,7 +224,7 @@ public class SettingsMenuTidyTest
 			// part C: Single chart colour stands under the caption - one more; part H: the presets' caption and its three
 			// rows stand under the colour rows - four more; part J: a rule above the colour rows, and Slot 1 and the save
 			// row under the presets - three more.
-			assertEquals("release 1.2.4 moved the six switches into one list: 22, not 27", 22, c.length);
+			assertEquals("release 1.2.4 moved the six switches into one list, 1.4.0 added the sidebar icon list and its rule", 24, c.length);
 			assertFalse("the header is neither a rule nor an item", c[0] instanceof JSeparator
 				|| c[0] instanceof AbstractButton);
 			assertTrue(c[1] instanceof JSeparator);
@@ -261,7 +261,9 @@ public class SettingsMenuTidyTest
 			assertEquals(presets.getForeground(), caption.getForeground());
 			assertNull("no hover of its own", caption.getToolTipText());
 			assertEquals(BankPriceMovementPanel.SINGLE_CHART_COLOUR_TEXT, ((JCheckBoxMenuItem) c[20]).getText());
-			assertSame(panel.okRow(), c[21]);
+			assertTrue("1.4.0: a rule, then the sidebar icon list", c[21] instanceof JSeparator);
+			assertTrue(c[22] instanceof SidebarIconMenu);
+			assertSame(panel.okRow(), c[23]);
 			assertNull("no item yet", legacyItem());
 		});
 
@@ -269,13 +271,15 @@ public class SettingsMenuTidyTest
 		onEdt(() ->
 		{
 			final Component[] c = panel.heroMenu().getComponents();
-			assertEquals(23, c.length);
+			assertEquals(25, c.length);
 			assertEquals("Net worth chart", find(c[19], JLabel.class).getText());
 			assertEquals(BankPriceMovementPanel.SINGLE_CHART_COLOUR_TEXT, ((JCheckBoxMenuItem) c[20]).getText());
 			assertSame(legacyItem(), c[21]);
 			assertEquals(BankPriceMovementPanel.LEGACY_TEXT, ((JCheckBoxMenuItem) c[21]).getText());
 			assertEquals(Widgets.sans(12), c[21].getFont());
-			assertSame("the OK row is still last", panel.okRow(), c[22]);
+			assertTrue("1.4.0: a rule, then the sidebar icon list", c[22] instanceof JSeparator);
+			assertTrue(c[23] instanceof SidebarIconMenu);
+			assertSame("the OK row is still last", panel.okRow(), c[24]);
 		});
 	}
 
@@ -450,7 +454,7 @@ public class SettingsMenuTidyTest
 			assertNotNull("nothing has told the menu yet", legacyItem());
 			opens();
 			assertNull("the open synced it", legacyItem());
-			assertEquals(22, panel.heroMenu().getComponentCount());
+			assertEquals(24, panel.heroMenu().getComponentCount());
 		});
 
 		when(s.bankHistory()).thenReturn(withLegacyDays());
@@ -458,7 +462,7 @@ public class SettingsMenuTidyTest
 		{
 			opens();
 			assertNotNull(legacyItem());
-			assertEquals(23, panel.heroMenu().getComponentCount());
+			assertEquals(25, panel.heroMenu().getComponentCount());
 		});
 	}
 

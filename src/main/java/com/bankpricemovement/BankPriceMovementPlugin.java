@@ -372,6 +372,8 @@ public class BankPriceMovementPlugin extends Plugin {
 	 */
 	private volatile BankSnapshot lastBank;
 	private NavigationButton navButton;
+	/** The picture {@link #navButton} wears. EDT. */
+	private SidebarIcon shownIcon;
 
 	/**
 	 * The logged-in account's identity, cached on the CLIENT thread whenever it is read there and used off it
@@ -663,12 +665,7 @@ public class BankPriceMovementPlugin extends Plugin {
 			BpmDevBridge.handler = BpmDevBridge.factory.create(panel, service, gson, () -> accountHash,
 				() -> profileType, this::getPluginDirectory, panel::isShowing);
 		}
-		navButton = NavigationButton.builder()
-			.tooltip("2h Bank Portfolio Tracker")
-			.icon(NavIcon.create())
-			.priority(NAV_PRIORITY)
-			.panel(panel)
-			.build();
+		navButton = navigationButton(sidebarIconFromConfig());
 		clientToolbar.addNavigation(navButton);
 		bondHint = new BondHintOverlay(client, this::bondHintWanted, () -> System.nanoTime() / 1_000_000L);
 		overlayManager.add(bondHint);
@@ -702,6 +699,37 @@ public class BankPriceMovementPlugin extends Plugin {
 				notifyBankHold();
 			}
 		});
+	}
+
+	/** The sidebar button wearing {@code icon} (EDT); its words, place and panel are always the same. */
+	private NavigationButton navigationButton(SidebarIcon icon) {
+		shownIcon = icon;
+		return NavigationButton.builder()
+			.tooltip("2h Bank Portfolio Tracker")
+			.icon(NavIcon.create(icon))
+			.priority(NAV_PRIORITY)
+			.panel(panel)
+			.build();
+	}
+
+	private SidebarIcon sidebarIconFromConfig() {
+		SidebarIcon icon = config == null ? null : config.sidebarIcon();
+		return icon == null ? SidebarIcon.DEFAULT : icon;
+	}
+
+	/**
+	 * 1.4.0: the button wears the picture the setting names (EDT). A button's picture cannot change, so the button is
+	 * swapped, and {@link IconSwap} opens the new one if the sidebar was showing. Nothing after {@link #shutDown()}.
+	 */
+	private void applySidebarIcon() {
+		SidebarIcon wanted = sidebarIconFromConfig();
+		if (navButton == null || panel == null || wanted == shownIcon) { return; }
+		boolean showing = panel.isShowing();
+		panel.closeMenus();
+		NavigationButton old = navButton;
+		navButton = navigationButton(wanted);
+		new IconSwap<NavigationButton>(clientToolbar::removeNavigation, clientToolbar::addNavigation,
+			clientToolbar::openPanel, () -> navButton, SwingUtilities::invokeLater).swap(old, navButton, showing);
 	}
 
 	/**
@@ -1964,6 +1992,10 @@ public class BankPriceMovementPlugin extends Plugin {
 	public void onConfigChanged(ConfigChanged event) {
 		if (!BankPriceMovementConfig.GROUP.equals(event.getGroup())) { return; }
 		if (Thread.currentThread() == prefsWriter) { return; }
+		if (SIDEBAR_ICON_KEY.equals(event.getKey())) {
+			SwingUtilities.invokeLater(this::applySidebarIcon);
+			return;
+		}
 		if (isHeroKey(event.getKey())) {
 			HeroVisibility hero = heroFromConfig();
 			toPanel(card -> card.applyHeroVisibility(hero));
@@ -2566,6 +2598,16 @@ public class BankPriceMovementPlugin extends Plugin {
 			public void saveChartHintSeen() { saveColour("chartHintSeen", true); }
 
 			@Override
+			public SidebarIcon sidebarIcon() { return sidebarIconFromConfig(); }
+
+			// Not guarded as the others are: the change this write posts is what swaps the button, as from the settings page.
+			@Override
+			public void saveSidebarIcon(SidebarIcon icon) {
+				ConfigManager cm = configManager;
+				if (cm != null) { cm.setConfiguration(BankPriceMovementConfig.GROUP, SIDEBAR_ICON_KEY, icon); }
+			}
+
+			@Override
 			public Map<Integer, Integer> references() { return storedReferences(); }
 
 			@Override
@@ -2703,6 +2745,8 @@ public class BankPriceMovementPlugin extends Plugin {
 			prefsWriter = outer;
 		}
 	}
+
+	private static final String SIDEBAR_ICON_KEY = "sidebarIcon";
 
 	/** A stored setting of RuneLite's own per account, with no settings item (1.4.0). */
 	private static final String REFERENCES_KEY = "references";

@@ -663,13 +663,15 @@ public class SidebarViewPanelTest
 			final javax.swing.JCheckBoxMenuItem item = legacyItem();
 			assertNotNull(item);
 			assertSame("the OK row is still last", panel.okRow(), c[c.length - 1]);
-			assertSame("the item is directly above it", item, c[c.length - 2]);
+			assertTrue("1.4.0: the sidebar icon list is above it, under a rule", c[c.length - 2] instanceof SidebarIconMenu
+				&& c[c.length - 3] instanceof javax.swing.JSeparator);
+			assertSame("and the item above that", item, c[c.length - 4]);
 			// 1.1.0 part C: "Single chart colour" stands between the caption and the days item.
 			assertEquals("under the chart's own switch", BankPriceMovementPanel.SINGLE_CHART_COLOUR_TEXT,
-				((javax.swing.JCheckBoxMenuItem) c[c.length - 3]).getText());
+				((javax.swing.JCheckBoxMenuItem) c[c.length - 5]).getText());
 			assertEquals("under the caption", BankPriceMovementPanel.NET_WORTH_CHART_TEXT,
-				find(c[c.length - 4], JLabel.class).getText());
-			assertTrue("under a rule of its own", c[c.length - 5] instanceof javax.swing.JSeparator);
+				find(c[c.length - 6], JLabel.class).getText());
+			assertTrue("under a rule of its own", c[c.length - 7] instanceof javax.swing.JSeparator);
 			assertEquals(BankPriceMovementPanel.LEGACY_TEXT, item.getText());
 			assertEquals(12, item.getFont().getSize());
 			assertFalse("unticked", item.isSelected());
@@ -910,13 +912,13 @@ public class SidebarViewPanelTest
 	public void theSettingsMenuIsTwentyComponentsAndOneMoreWhileTheItemIsThere() throws Exception
 	{
 		build(new Asked(true));
-		onEdt(() -> assertEquals(22, panel.heroMenu().getComponentCount()));
+		onEdt(() -> assertEquals(24, panel.heroMenu().getComponentCount()));
 		publish(rows(3), status(withLegacyDays(), VALUE_NOW, NOW - 60_000L));
 		onEdt(() ->
 		{
 			panel.pressView(SidebarView.HISTORY);
 			assertTrue(legacyItemShows());
-			assertEquals(23, panel.heroMenu().getComponentCount());
+			assertEquals(25, panel.heroMenu().getComponentCount());
 		});
 	}
 

@@ -771,4 +771,15 @@ public interface BankPriceMovementConfig extends Config {
 	default boolean countBonds() {
 		return true;
 	}
+
+	/** Release 1.4.0, the last item: the sidebar button's picture. The settings menu has the same six choices. */
+	@ConfigItem(
+		position = 33,
+		keyName = "sidebarIcon",
+		name = "Sidebar icon",
+		description = "The picture on the sidebar button."
+	)
+	default SidebarIcon sidebarIcon() {
+		return SidebarIcon.DEFAULT;
+	}
 }

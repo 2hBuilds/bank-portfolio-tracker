@@ -102,7 +102,9 @@ public class BankPriceMovementConfigTest
 		"historyRange",
 		// Release 1.2.4: the bonds switch, the sixth field of the same ViewOptions and the thirty-third key - VISIBLE on the page,
 		// at position 14, directly after the Grand Exchange switch; every later item moved one place down.
-		"countBonds"
+		"countBonds",
+		// Release 1.4.0: the sidebar button's picture, the last item on the page and the thirty-fourth key.
+		"sidebarIcon"
 	);
 
 	/** Every zero-argument {@code @ConfigItem} method visible on the interface, inherited ones included. */
@@ -176,7 +178,7 @@ public class BankPriceMovementConfigTest
 		// Release 1.2.2 part 4's marker "opacity69Done" is no item at all (verification fix): a declared item is written back by
 		// RuneLite's own Reset, which would re-arm the one-time opacity move.
 		// Release 1.2.4 added "countBonds" at 14, after the Grand Exchange switch, and moved every later item one place down.
-		assertEquals("unexpected number of config items", 33, methods.size());
+		assertEquals("unexpected number of config items", 34, methods.size());
 	}
 
 	/**
@@ -491,7 +493,7 @@ public class BankPriceMovementConfigTest
 		{
 			final ConfigItem other = m.getAnnotation(ConfigItem.class);
 			assertTrue("\"" + other.name() + "\" is drawn below the change settings",
-				other.position() <= item("historyRange").position() || other.keyName().equals("countBonds"));
+				other.position() <= item("historyRange").position() || other.keyName().equals("sidebarIcon"));
 			assertTrue("\"" + other.name() + "\" is below livePrices but is not one of the last ten",
 				other.position() <= live.position() || other.keyName().equals("startTab")
 					|| other.keyName().equals("includeLegacyHistory") || other.keyName().equals("upColour")
@@ -499,7 +501,7 @@ public class BankPriceMovementConfigTest
 					|| other.keyName().equals("chartColour") || other.keyName().equals("hideAmounts")
 					|| other.keyName().equals("showAlchRows") || other.keyName().equals("slotUpColour")
 					|| other.keyName().equals("slotDownColour") || isChangeKey(other.keyName())
-					|| other.keyName().equals("countBonds"));
+					|| other.keyName().equals("countBonds") || other.keyName().equals("sidebarIcon"));
 		}
 		assertEquals(16, item("startTab").position());
 		assertEquals(17, item("includeLegacyHistory").position());
@@ -518,6 +520,7 @@ public class BankPriceMovementConfigTest
 		assertEquals(30, item("historyPctChangeSize").position());
 		assertEquals(31, item("historyGpOpacity").position());
 		assertEquals(32, item("historyRange").position());
+		assertEquals("release 1.4.0: the last item", 33, item("sidebarIcon").position());
 		assertEquals("release 1.2.4: the bonds switch sits directly after the Grand Exchange switch", 14, item("countBonds").position());
 	}
 
@@ -738,7 +741,7 @@ public class BankPriceMovementConfigTest
 					|| other.keyName().equals("hideAmounts") || other.keyName().equals("showAlchRows")
 					|| other.keyName().equals("slotUpColour") || other.keyName().equals("slotDownColour")
 					|| isChangeKey(other.keyName()) || other.keyName().equals("countBonds")
-					|| other.position() < legacy.position());
+					|| other.keyName().equals("sidebarIcon") || other.position() < legacy.position());
 			}
 		}
 	}

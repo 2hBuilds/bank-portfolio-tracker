@@ -587,6 +587,7 @@ follows.
 | Single chart colour | Draws the Net Worth History chart in one colour instead of the up and down colours. On by default. |
 | Chart colour | The chart's colour while *Single chart colour* is on. The 2h logo's gold by default. |
 | Hide amounts | Hides every gp amount and item quantity in the sidebar - the bank value, every gain or loss in gp, each item's stack value and count (its picture too), and the Net Worth History's totals - keeping item names, pictures and every percentage. The eye beside the Discord icon is the switch. Off by default; remembered. |
+| Sidebar icon | The picture on the sidebar button: bars, coin stacks or a moneybag, each with the 2h coin or without it. Bars with the coin by default. The settings menu has the same list, and changing it keeps the sidebar open. |
 
 Most of them are also controls in the panel's own **Options** menu, behind the settings icon in the card's
 top-right corner: the three that decide what the card draws, a line, and the *Up colour* and *Down colour* swatches,

@@ -34,7 +34,7 @@ public class NavIconTest
 	@Test
 	public void theIconIsSixteenSquareArgbWithTheCoinAndFourOrangeBars()
 	{
-		final BufferedImage img = NavIcon.create();
+		final BufferedImage img = NavIcon.create(SidebarIcon.BARS_COIN);
 		assertEquals(NavIcon.SIZE, img.getWidth());
 		assertEquals(NavIcon.SIZE, img.getHeight());
 		assertEquals("16 x 16 ARGB, what NavigationButton.builder().icon(...) takes",
@@ -84,8 +84,8 @@ public class NavIconTest
 	@Test
 	public void everyCallDrawsItsOwnImage()
 	{
-		final BufferedImage first = NavIcon.create();
-		final BufferedImage second = NavIcon.create();
+		final BufferedImage first = NavIcon.create(SidebarIcon.BARS_COIN);
+		final BufferedImage second = NavIcon.create(SidebarIcon.BARS_COIN);
 		assertNotSame(first, second);
 		// (15, 0), a pixel the coin does not cover: the read-back is of ground, not of the coin's rim.
 		final int was = second.getRGB(15, 0);
@@ -104,7 +104,7 @@ public class NavIconTest
 	@Test
 	public void theWholeIconIsThePixelsItWasBeforeTheCoinMovedOut()
 	{
-		final BufferedImage img = NavIcon.create();
+		final BufferedImage img = NavIcon.create(SidebarIcon.BARS_COIN);
 		final int[] pixels = img.getRGB(0, 0, NavIcon.SIZE, NavIcon.SIZE, null, 0, NavIcon.SIZE);
 		assertEquals("the 16 x 16 ARGB checksum", ICON_CHECKSUM, Arrays.hashCode(pixels));
 	}

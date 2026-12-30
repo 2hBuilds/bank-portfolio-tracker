@@ -195,7 +195,7 @@ public class StartTabTest
 		// Its part 2 added four more, the History tab's three twins and the chart's range: twenty-one and the eleven hidden ones.
 		// Release 1.2.2 part 4's opacity marker is a raw key and no item (verification fix): twenty-one and the eleven hidden ones.
 		// Release 1.2.4 added the visible "Include bonds" switch: twenty-two on the page and the eleven hidden ones.
-		assertEquals("twenty-two items on the page and the eleven hidden ones", 33, items);
+		assertEquals("twenty-three items on the page and the eleven hidden ones", 34, items);
 		assertEquals(11, hidden);
 	}
 

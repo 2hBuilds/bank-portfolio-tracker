@@ -346,6 +346,12 @@ public class BankPriceMovementPanel extends PluginPanel {
 		/** The player opened a row: the hint is done for good. */
 		default void saveChartHintSeen() { }
 
+		/** Release 1.4.0: the sidebar button's picture; never null. */
+		default SidebarIcon sidebarIcon() { return SidebarIcon.DEFAULT; }
+
+		/** Stores the picture picked in the settings menu; the plugin swaps the button when the setting changes. */
+		default void saveSidebarIcon(SidebarIcon icon) { }
+
 		/** Release 1.4.0: this account's picked reference prices, item id to product id; never null. */
 		default Map<Integer, Integer> references() { return Collections.emptyMap(); }
 
@@ -1967,6 +1973,13 @@ public class BankPriceMovementPanel extends PluginPanel {
 			pressLegacy();
 			renderLegacy();
 		});
+		// 1.4.0: the sidebar button's picture, six choices in a list that opens to the left as the counts' does.
+		menu.addSeparator();
+		SidebarIconMenu<SidebarIcon> iconMenu = new SidebarIconMenu<>(SidebarIcon.values(), NavIcon::create,
+			prefs::saveSidebarIcon);
+		iconMenu.getPopupMenu().setBorder(new EmptyBorder(5, 5, 5, 5));
+		iconMenu.setMenuLocation(-iconMenu.getPopupMenu().getPreferredSize().width - 3, 0);
+		menu.add(iconMenu);
 		// AB2: and under everything, the way out.
 		okRow = buildOkRow();
 		menu.add(okRow);
@@ -1977,6 +1990,7 @@ public class BankPriceMovementPanel extends PluginPanel {
 				// that was answered ("not saved"), and re-asking it on the next open would be the only place in
 				// this sidebar where a control kept text the plugin does not believe.
 				renderPresetFields();
+				iconMenu.select(prefs.sidebarIcon());
 				// 1.1.0 part A: ...and on the record it holds now - the days-before-1.0.9 item is in the menu exactly
 				// while the record has such days, and the menu is laid out only after this event.
 				syncLegacyItem();
@@ -2584,6 +2598,7 @@ public class BankPriceMovementPanel extends PluginPanel {
 		prefs.saveChartColour(chartColour);
 		prefs.saveChangeText(ChangeText.DEFAULT);
 		prefs.saveHistoryText(ChangeText.DEFAULT);
+		prefs.saveSidebarIcon(SidebarIcon.DEFAULT);
 	}
 
 	/**
@@ -6082,7 +6097,7 @@ public class BankPriceMovementPanel extends PluginPanel {
 	}
 
 	/** Takes down whichever of the panel's two menus is standing - the sidebar moving away closes both (Q1). */
-	private void closeMenus() {
+	void closeMenus() {
 		closeSortMenu();
 		closeGearMenu();
 		closeListMenu();

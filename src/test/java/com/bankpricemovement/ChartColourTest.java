@@ -422,7 +422,7 @@ public class ChartColourTest
 		onEdt(() ->
 		{
 			final Component[] c = panel.heroMenu().getComponents();
-			assertEquals("release 1.2.4 moved the six switches into one list: 22, not 27", 22, c.length);
+			assertEquals("release 1.2.4 moved the six switches into one list, 1.4.0 added the sidebar icon list and its rule", 24, c.length);
 			assertFalse(c[0] instanceof JSeparator || c[0] instanceof javax.swing.AbstractButton);
 			assertTrue(c[1] instanceof JSeparator);
 			assertSame(panel.showValueItem(), c[2]);
@@ -455,19 +455,23 @@ public class ChartColourTest
 			assertEquals("Single chart colour", ((SwatchRow) c[20]).getText());
 			assertEquals(BankPriceMovementPanel.SINGLE_CHART_COLOUR_TEXT, ((SwatchRow) c[20]).getText());
 			assertEquals(Widgets.sans(12), c[20].getFont());
-			assertSame(panel.okRow(), c[21]);
+			assertTrue("1.4.0: a rule, then the sidebar icon list", c[21] instanceof JSeparator);
+			assertTrue(c[22] instanceof SidebarIconMenu);
+			assertSame(panel.okRow(), c[23]);
 		});
 
 		load(withLegacyDays());
 		onEdt(() ->
 		{
 			final Component[] c = panel.heroMenu().getComponents();
-			assertEquals(23, c.length);
+			assertEquals(25, c.length);
 			assertEquals("Net worth chart", find(c[19], JLabel.class).getText());
 			assertEquals("Single chart colour", ((SwatchRow) c[20]).getText());
 			assertEquals(BankPriceMovementPanel.LEGACY_TEXT, ((JCheckBoxMenuItem) c[21]).getText());
 			assertFalse("an ordinary check item, not a swatch row", c[21] instanceof SwatchRow);
-			assertSame("the OK row is still last", panel.okRow(), c[22]);
+			assertTrue("1.4.0: a rule, then the sidebar icon list", c[22] instanceof JSeparator);
+			assertTrue(c[23] instanceof SidebarIconMenu);
+			assertSame("the OK row is still last", panel.okRow(), c[24]);
 		});
 	}
 
